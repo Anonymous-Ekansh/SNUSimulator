@@ -134,3 +134,9 @@ The final High, DPR 2 library spawn run at 1280 × 720 CSS pixels measured 6.41 
 ## Title typography, 17 December 2026
 
 The [desktop](screenshots/game-title.png) and [mobile](screenshots/game-mobile-title.png) titles use the same serif family and weight on both lines. SIMULATOR remains smaller to match the width of SNU. Reproduce with `npx playwright test tests/gameplay.spec.ts tests/revision.spec.ts --grep 'title screen, options|mobile touch controls|High fixed library' --workers=1 --timeout=75000`. All three checks passed without console or WebGL errors. The High DPR 2 fixed library spawn measured 15.04 ms/render, above the 10 ms target, at 78 calls and 715,656 triangles. This change affects title text and styling only.
+
+## Box Cricket rotation and front camera, 17 December 2026
+
+The user specified a 90° turn. The [turf](screenshots/g-turf.jpg) keeps the previous estimated corner nearest the road at G Block's right edge. The long side now runs perpendicular to the frontage. The estimated centre moves 6 m along the frontage and 6 m away from the road to account for swapping the 14.5 m and 8.5 m half-extents. The field, map, net collision, tree clearance and landing point use the rotated frame. Surveyed coordinates remain unresolved.
+
+Press C or select the camera button to toggle the [front view](screenshots/front-camera.jpg). It follows the final avatar pose and falls back to the usual view if a wall prevents a clear front angle. All four hairstyles were inspected. The build and four focused browser checks passed with no WebGL errors. High at DPR 2 measured 15.65 ms/render at the fixed library spawn, above the 10 ms target, with 78 calls and 724,844 triangles. Reproduce with `npx playwright test tests/front-view.spec.ts tests/revision.spec.ts tests/seating.spec.ts tests/gameplay.spec.ts --grep 'front camera|High fixed|pergola seating|walking, sprinting' --workers=1 --timeout=75000`.

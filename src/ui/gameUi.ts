@@ -29,6 +29,7 @@ export interface UiHandlers {
   onFullscreen(): void;
   onBikeToggle(): void;
   onViewToggle(): void;
+  onFrontToggle(): void;
   onMapOpen(): void;
   onMapClose(): void;
   onStyleChange(style: CharacterStyle): void;
@@ -269,6 +270,7 @@ export class GameUi {
         <div class="hud-actions">
           <button type="button" class="hud-btn" id="hud-pause" title="Pause menu (Esc)" aria-label="Pause"><span aria-hidden="true">←</span> <span class="hud-btn-label">Pause</span> <kbd>Esc</kbd></button>
           <button type="button" class="hud-btn" id="hud-map" title="Open campus map (M)" aria-label="Open campus map"><span aria-hidden="true">▦</span> <span class="hud-btn-label">Map</span> <kbd>M</kbd></button>
+          <button type="button" class="hud-btn" id="hud-front" title="Toggle front camera (C)" aria-label="Front camera" aria-pressed="false"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg><span class="hud-btn-label">Front</span><kbd>C</kbd></button>
         </div>
         <div class="place-banner" id="place-banner" aria-live="polite">
           <span class="place-mode"><span class="eyebrow" id="mode-label">Walk</span> <span class="eyebrow" id="place-category"></span></span>
@@ -463,6 +465,7 @@ export class GameUi {
                   <dt><kbd>Shift</kbd></dt><dd>Sprint (walk) or pedal faster (bike)</dd>
                   <dt><kbd>Space</kbd></dt><dd>Jump</dd>
                   <dt><kbd>B</kbd></dt><dd>Mount or leave the bicycle</dd>
+                  <dt><kbd>C</kbd></dt><dd>Show or hide the front camera</dd>
                   <dt><kbd>V</kbd></dt><dd>Switch first-person and third-person view</dd>
                   <dt><kbd>E</kbd></dt><dd>Use: enter or leave the Central Library ground floor</dd>
                   <dt><kbd>M</kbd></dt><dd>Open the campus map and destination search</dd>
@@ -684,6 +687,7 @@ export class GameUi {
     });
     q<HTMLButtonElement>('#btn-title').addEventListener('click', () => this.options.handlers.onReturnToTitle());
     q<HTMLButtonElement>('#hud-pause').addEventListener('click', () => this.options.handlers.onPauseRequest());
+    q<HTMLButtonElement>('#hud-front').addEventListener('click', () => this.options.handlers.onFrontToggle());
     q<HTMLButtonElement>('#hud-map').addEventListener('click', () => this.options.handlers.onMapOpen());
     q<HTMLButtonElement>('#minimap-expand').addEventListener('click', () => this.options.handlers.onMapOpen());
 

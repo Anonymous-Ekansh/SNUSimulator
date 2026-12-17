@@ -166,6 +166,7 @@ kbd {
   font: 600 12px/1 var(--sans); cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(20, 16, 14, .16);
 }
 .hud-btn:hover { background: #fff; }
+#hud-front[aria-pressed="true"] { background: var(--crimson); color: white; }
 .hud-btn kbd { border-color: rgba(41, 41, 35, .25); background: rgba(41, 41, 35, .05); }
 .place-banner {
   position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -12px);
@@ -453,7 +454,7 @@ body:has(#hud:not(.hidden)) .credit { display: none; }
   .screen-control { padding: 8px 10px; font-size: 12px; }
   .hud-actions { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); }
   .hud-btn { padding: 8px 10px; font-size: 11px; }
-  .hud-btn-label { display: none; }
+  .hud-btn-label, .hud-btn kbd { display: none; }
   .minimap-card { width: 132px; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 5px; }
   .place-banner { left: 10px; top: 56px; transform: translateY(-10px); max-width: calc(100vw - 158px); padding: 6px 10px 7px; justify-items: start; text-align: left; }
   .place-banner.visible { transform: translateY(0); }

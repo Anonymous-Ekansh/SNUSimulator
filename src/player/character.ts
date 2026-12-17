@@ -191,9 +191,19 @@ export function buildBodyGeometry(
     // Ears
     sphere(0.028, -0.128, 0.78, 0.0, c.skin),
     sphere(0.028, 0.128, 0.78, 0.0, c.skin),
-    // Minimal face: two eyes.
-    box(0.026, 0.03, 0.02, -0.048, 0.8, 0.128, 0x1d1a18),
-    box(0.026, 0.03, 0.02, 0.048, 0.8, 0.128, 0x1d1a18),
+    // Follow the curved front of the head, with a small highlight in each eye.
+    ...[-1, 1].flatMap(side => [
+      sphere(.023, side * .05, .791, .126, 0xfff5e4, 1.12, .91, .46),
+      sphere(.016, side * .048, .791, .134, 0x302324, .92, 1.12, .48),
+      sphere(.0048, side * .048 - .004, .798, .141, 0xffffff),
+      tube(side * .029, .825, .13, side * .069, .826, .112, .0055, 0x452b23, 6),
+      tube(side * .069, .826, .112, side * .08, .821, .103, .004, 0x452b23, 6),
+    ]),
+    sphere(.016, 0, .759, .135, c.skin, .85, 1.06, .95),
+    ...[-1, 1].flatMap(side => [
+      tube(0, .718, .127, side * .023, .72, .125, .0046, 0x602d2b, 6),
+      tube(side * .023, .72, .125, side * .039, .729, .122, .004, 0x602d2b, 6),
+    ]),
   );
   // Hair styles. Each keeps the same head silhouette from every side.
   if (style.hairStyle === 'long') {
@@ -212,16 +222,16 @@ export function buildBodyGeometry(
     );
   } else if (style.hairStyle === 'cap') {
     parts.push(
-      sphere(.148, 0, .845, 0, c.shirt, 1.02, .74, 1.06),
-      box(.22, .022, .14, 0, .822, .15, c.shirt),
-      box(.04, .026, .04, 0, .895, -.1, new THREE.Color(c.shirt).multiplyScalar(.8).getHex()),
+      sphere(.148, 0, .871, -.012, c.shirt, 1.02, .62, 1.06),
+      box(.22, .018, .14, 0, .858, .15, c.shirt),
+      box(.04, .026, .04, 0, .959, -.012, new THREE.Color(c.shirt).multiplyScalar(.8).getHex()),
       sphere(.13, 0, .74, -.03, c.hair, 1.0, .75, .85),
     );
   } else {
     parts.push(
       sphere(0.147, 0, 0.825, -0.049, c.hair, .99, 1.0, 1.04),
       ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
-        .884+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
+        .906+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
       sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
     );
   }
@@ -307,6 +317,7 @@ export interface CharacterPose {
 export interface CharacterHandle {
   root: THREE.Group;
   human: THREE.Group;
+  faceTarget(out: THREE.Vector3): THREE.Vector3;
   bike: THREE.Group;
   setColors(colors: CharacterColors): void;
   getColors(): CharacterColors;
@@ -488,6 +499,7 @@ export function createCharacter(
   return {
     root,
     human,
+    faceTarget: out => bodyMesh.localToWorld(out.set(0, 0.735, 0.08)),
     bike,
     setColors(next) {
       colors = { ...next };

@@ -158,6 +158,7 @@ export class PlayerController {
   camPitch = 0.26;
   facing = 0;
   firstPerson = false;
+  frontView = false;
   bike = false;
   sprinting = false;
   cameraDistance = 4.9;
@@ -189,6 +190,7 @@ export class PlayerController {
   }
 
   teleport(x: number, z: number, camYaw?: number): { x: number; z: number; moved: boolean } {
+    this.frontView = false;
     this.returnSpot = undefined;
     this.flying = this.rope.visible = false;
     const spot = this.collision.nearestFree(x, z, PLAYER_RADIUS);
@@ -214,9 +216,15 @@ export class PlayerController {
   }
 
   setFirstPerson(value: boolean): void {
+    this.frontView = false;
     this.firstPerson = value;
     this.character.setHidden(value);
     this.camPitch = Math.max(-0.6, Math.min(1.05, this.camPitch));
+  }
+
+  toggleFrontView(): void {
+    if (this.firstPerson) this.setFirstPerson(false);
+    this.frontView = !this.frontView;
   }
 
   toggleView(): boolean {
@@ -259,7 +267,6 @@ export class PlayerController {
         this.character.root.position.set(this.x, this.y, this.z);
         this.character.root.rotation.y = this.facing;
         this.character.update(dt, { seated: true, speed: 0, phase: 0, grounded: true, bike: false });
-        this.updateCamera(dt, false);
         return;
       }
     }
@@ -363,8 +370,6 @@ export class PlayerController {
       grounded: this.grounded,
       bike: this.bike,
     });
-
-    this.updateCamera(dt, true);
   }
 
   private camDist = 4.9;
@@ -377,7 +382,8 @@ export class PlayerController {
     this.camera.updateProjectionMatrix();
   }
 
-  private updateCamera(dt: number, smooth: boolean): void {
+  // Run after the final character height adjustment for paths and roads.
+  updateCamera(dt: number, smooth = !this.seated): void {
     const sitOffset = this.seated ? 1.23 : this.bike ? 1.42 : EYE_HEIGHT;
     if (this.firstPerson) {
       const eyeY = this.y + sitOffset;
@@ -392,6 +398,27 @@ export class PlayerController {
       this.cameraDistance = 0;
       this.cameraObstructed = false;
       return;
+    }
+
+    if (this.frontView) {
+      // Leave movement yaw untouched so the normal view can be restored.
+      const target = this.character.faceTarget(this.lookTarget);
+      const distance = Math.max(1.25, 0.74 / this.camera.aspect);
+      for (const offset of [0, 0.65, -0.65, 1.1, -1.1]) {
+        const yaw = this.facing + offset;
+        const x = target.x + Math.sin(yaw) * distance;
+        const z = target.z + Math.cos(yaw) * distance;
+        const clear = this.collision.cameraClearFraction(target.x, target.y, target.z, x, target.y + 0.09, z);
+        if (clear < 1) continue;
+        this.cameraObstructed = offset !== 0;
+        this.cameraDistance = distance;
+        this.camera.position.set(x, target.y + 0.09, z);
+        this.camera.lookAt(target);
+        this.setFov(35);
+        return;
+      }
+      // Against a wall there may be no usable angle in front of the face.
+      this.frontView = false;
     }
 
     const targetY = this.y + (this.seated ? 0.95 : this.bike ? 1.4 : 1.52);

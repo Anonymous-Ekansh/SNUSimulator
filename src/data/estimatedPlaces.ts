@@ -43,13 +43,13 @@ export const PARKING3: EstimatedPad = {
  */
 export const BOX_CRICKET: EstimatedPad = {
   id: 'est/box-cricket',
-  // Estimated from G's right corner (way/1330195551). Align the
-  // right net with that edge and clear the parallel service road.
-  center: [39.45 - 14.5 * G_BLOCK_FRONT_DIR[0] - 24 * G_BLOCK_FRONT_DIR[1],
-    -290.04 - 14.5 * G_BLOCK_FRONT_DIR[1] + 24 * G_BLOCK_FRONT_DIR[0]],
+  // Quarter turn requested by the user. Keep the road-facing right
+  // corner fixed at its previous estimated setback (24 - 8.5 m).
+  center: [39.45 - 8.5 * G_BLOCK_FRONT_DIR[0] - 30 * G_BLOCK_FRONT_DIR[1],
+    -290.04 - 8.5 * G_BLOCK_FRONT_DIR[1] + 30 * G_BLOCK_FRONT_DIR[0]],
   halfWidth: 14.5,
   halfDepth: 8.5,
-  dir: G_BLOCK_FRONT_DIR,
+  dir: [-G_BLOCK_FRONT_DIR[1], G_BLOCK_FRONT_DIR[0]],
 };
 
 /**

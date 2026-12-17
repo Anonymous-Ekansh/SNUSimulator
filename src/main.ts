@@ -522,7 +522,12 @@ async function start(): Promise<void> {
     }
   }
 
+  let frontActive = false;
   function pushHud(dt: number): void {
+    if (frontActive !== player.frontView) {
+      frontActive = player.frontView;
+      document.getElementById('hud-front')?.setAttribute('aria-pressed', String(frontActive));
+    }
     const facingX = Math.sin(player.facing);
     const facingZ = Math.cos(player.facing);
     const camX = -Math.sin(player.camYaw);
@@ -796,6 +801,7 @@ async function start(): Promise<void> {
         const riding = player.toggleBike();
         ui.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
       },
+      onFrontToggle: () => player.toggleFrontView(),
       onViewToggle: () => {
         if (mode !== 'explore') return;
         const firstPerson = player.toggleView();
@@ -845,6 +851,7 @@ async function start(): Promise<void> {
     }
     if (mode !== 'explore') return;
     if (action === 'map') openMap();
+    else if (action === 'front') player.toggleFrontView();
     else if (action === 'fly') ui.showToast(player.toggleFlight());
     else if (action === 'rope') ui.showToast(player.toggleRope());
     else if (action === 'interact') doInteract();
@@ -1008,6 +1015,7 @@ async function start(): Promise<void> {
         character.root.position.y = index.pathClearance(player.x,player.z,false) <= 0 ? .215
           : index.pathClearance(player.x,player.z,true) <= 0 ? .17 : .04;
       }
+      player.updateCamera(dt);
       updateInteraction();
       if (!insideLibrary && multiplayer.connected) {
         multiplayer.sendState({ name: localName, x: player.x, y: player.y, z: player.z,
