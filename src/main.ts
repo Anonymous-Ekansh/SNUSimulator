@@ -484,6 +484,7 @@ async function start(): Promise<void> {
       camZ,
       destination: dest,
       destinationDistance: destDist,
+      motion: player.flying ? 'Fly' : player.bike ? 'Bike' : player.sprinting ? 'Run' : 'Walk',
     }, dt);
   }
 
@@ -683,6 +684,14 @@ async function start(): Promise<void> {
     initialSpawnId: spawnId,
     initialColors: colors,
     initialStyle: style,
+    stats: {
+      features: world.stats.features,
+      buildings: world.stats.buildings,
+      roads: world.stats.roads,
+      paths: world.stats.paths,
+      trees: world.stats.trees,
+      landmarks: world.stats.replacedBuildings,
+    },
     handlers: {
       onExplore: (id) => enterExplore(id, false),
       onResume: () => resume(),
@@ -754,6 +763,17 @@ async function start(): Promise<void> {
       onLeaveMultiplayer: () => {
         multiplayer.leave();
         clearRemote();
+      },
+      onQuickMode: (mode) => {
+        if (mode === 'run') {
+          const on = input.toggleSprintMode();
+          ui?.showToast(on ? 'Sprint mode on · walk to run faster' : 'Sprint mode off');
+        } else if (mode === 'fly') {
+          ui?.showToast(player.toggleFlight());
+        } else if (mode === 'bike') {
+          const riding = player.toggleBike();
+          ui?.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
+        }
       },
     },
   });

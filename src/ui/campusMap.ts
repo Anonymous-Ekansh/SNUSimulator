@@ -294,108 +294,137 @@ export class CampusMap {
     return path;
   }
 
+  /**
+   * Snoopy-inspired light pastel map drawn from our own OSM dataset: cream
+   * paper, mint campus and parks, pastel buildings coloured by directory
+   * category, lavender roads and an orange dashed campus boundary.
+   */
+  private buildingPalette(feature: CampusFeature): [string, string] {
+    if (feature.properties.name === 'Central Library') return ['#f0c56a', '#c08f2a'];
+    const entry = this.directory.find((r) => r.geometry_ref === feature.id && !r.shared);
+    const { kind } = classify(feature);
+    const category = entry?.category ?? '';
+    if (kind === 'hostel' || category === 'hostel') return ['#8a95df', '#5c68b6'];
+    if (kind === 'academic' || category === 'academic') return ['#e48e9c', '#bc5b70'];
+    if (kind === 'dining' || category === 'food' || category === 'dining') return ['#eba97e', '#bf7a4d'];
+    if (kind === 'sports' || category === 'sports') return ['#9ac78d', '#679f62'];
+    if (kind === 'services' || category === 'essential' || category === 'healthcare') return ['#b79ad8', '#8966ad'];
+    if (kind === 'library') return ['#f0c56a', '#c08f2a'];
+    if (kind === 'landmark') return ['#dcc9a4', '#a78c62'];
+    return ['#e7dcc6', '#b3a58c'];
+  }
+
   private renderBase(index: LandscapeIndex): void {
     const ctx = this.base.getContext('2d')!;
     const W = this.base.width;
     const H = this.base.height;
     const pxPerM = W / this.spanX;
-    ctx.fillStyle = '#15231e';
+    // Warm cream paper with a faint hint of surrounding fields.
+    ctx.fillStyle = '#f2efe4';
     ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(214, 208, 186, .22)';
+    for (let i = 0; i < 7; i += 1) {
+      const x = ((i * 197) % W + W) % W;
+      const y = ((i * 311 + 90) % H + H) % H;
+      ctx.fillRect(x - 120, y - 70, 240 + i * 22, 130 + i * 9);
+    }
 
-    // Campus interior and boundary.
+    // Campus interior and dashed orange boundary.
     const boundaryPath = new Path2D();
     index.boundary.forEach(([x, z], i) => {
       if (i === 0) boundaryPath.moveTo(this.pxX(x, W), this.pxY(z, H));
       else boundaryPath.lineTo(this.pxX(x, W), this.pxY(z, H));
     });
     boundaryPath.closePath();
-    ctx.fillStyle = '#263d32';
+    ctx.fillStyle = '#edf0df';
     ctx.fill(boundaryPath, 'evenodd');
-    ctx.strokeStyle = 'rgba(214, 199, 166, .55)';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([7, 5]);
-    ctx.stroke(boundaryPath);
-    ctx.setLineDash([]);
 
     // Vegetation, parking, sports, water.
     for (const feature of this.dataset.features) {
       const p = feature.properties;
       if (p.class !== 'vegetation' && p.class !== 'amenity' && p.class !== 'sports' && p.class !== 'water') continue;
-      let fill = '#33543f';
+      let fill = '#d3e5bc';
       if (p.class === 'vegetation') {
         const tags = p.tags;
-        fill = tags.natural === 'forest' || tags.natural === 'scrub' ? '#1f3d2f'
-          : tags.leisure === 'park' ? '#32573e'
-            : tags.leisure === 'recreation_ground' ? '#355b41' : '#3a6045';
+        fill = tags.natural === 'forest' || tags.natural === 'scrub' ? '#bcd6a5'
+          : tags.leisure === 'park' ? '#cfe2b5'
+            : tags.leisure === 'recreation_ground' ? '#d6e7c1' : '#dceac8';
       } else if (p.class === 'amenity') {
-        if (p.tags.amenity === 'parking') fill = '#3a4741';
+        if (p.tags.amenity === 'parking') fill = '#e7e3d6';
         else continue;
       } else if (p.class === 'sports') {
-        fill = '#42654b';
+        fill = '#c0e0b2';
       } else {
-        fill = '#2f6b7d';
+        fill = '#9ecbdd';
       }
       for (const rings of polygonsOf(feature)) {
         const path = this.ringPath(rings, W, H);
         ctx.fillStyle = fill;
         ctx.fill(path, 'evenodd');
         if (p.class === 'water') {
-          ctx.strokeStyle = 'rgba(180, 222, 228, .35)';
+          ctx.strokeStyle = '#6ba9bf';
           ctx.lineWidth = 1.2;
           ctx.stroke(path);
         } else if (p.class === 'sports') {
-          ctx.strokeStyle = 'rgba(230, 224, 200, .22)';
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = '#88b488';
+          ctx.lineWidth = 1.1;
           ctx.stroke(path);
         }
       }
     }
 
-    // Footways.
+    // Footways: pale casing under an off-white path.
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const strokeLines = (feature: CampusFeature, width: number, colour: string): void => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      for (const line of linesOf(feature)) {
+        ctx.beginPath();
+        line.forEach(([x, z], i) => {
+          if (i === 0) ctx.moveTo(this.pxX(x, W), this.pxY(z, H));
+          else ctx.lineTo(this.pxX(x, W), this.pxY(z, H));
+        });
+        ctx.stroke();
+      }
+    };
     for (const feature of this.dataset.features) {
       if (feature.properties.class !== 'path') continue;
-      const width = Math.max(1.3, widthFromFeature(feature) * pxPerM);
-      ctx.strokeStyle = '#cdbfa4';
-      ctx.lineWidth = width;
-      for (const line of linesOf(feature)) {
-        ctx.beginPath();
-        line.forEach(([x, z], i) => {
-          if (i === 0) ctx.moveTo(this.pxX(x, W), this.pxY(z, H));
-          else ctx.lineTo(this.pxX(x, W), this.pxY(z, H));
-        });
-        ctx.stroke();
-      }
+      strokeLines(feature, Math.max(1.6, widthFromFeature(feature) * pxPerM) + 1.1, '#d8d1c0');
     }
-    // Roads.
+    for (const feature of this.dataset.features) {
+      if (feature.properties.class !== 'path') continue;
+      strokeLines(feature, Math.max(1.3, widthFromFeature(feature) * pxPerM), '#fdfcf7');
+    }
+    // Roads: lavender casing under a pale periwinkle road.
     for (const feature of this.dataset.features) {
       if (feature.properties.class !== 'road') continue;
-      const width = Math.max(2.4, widthFromFeature(feature) * pxPerM);
-      ctx.strokeStyle = '#7d8881';
-      ctx.lineWidth = width;
-      for (const line of linesOf(feature)) {
-        ctx.beginPath();
-        line.forEach(([x, z], i) => {
-          if (i === 0) ctx.moveTo(this.pxX(x, W), this.pxY(z, H));
-          else ctx.lineTo(this.pxX(x, W), this.pxY(z, H));
-        });
-        ctx.stroke();
-      }
+      strokeLines(feature, Math.max(2.8, widthFromFeature(feature) * pxPerM) + 1.4, '#b7c0dd');
     }
-    // Buildings (library highlighted in gold).
+    for (const feature of this.dataset.features) {
+      if (feature.properties.class !== 'road') continue;
+      strokeLines(feature, Math.max(2.2, widthFromFeature(feature) * pxPerM), '#e6eaf7');
+    }
+    // Buildings coloured by directory category; Central Library in gold.
     for (const feature of this.dataset.features) {
       if (feature.properties.class !== 'building') continue;
+      const [fill, stroke] = this.buildingPalette(feature);
       const library = feature.properties.name === 'Central Library';
       for (const rings of polygonsOf(feature)) {
         const path = this.ringPath(rings, W, H);
-        ctx.fillStyle = library ? '#f6e8ca' : '#e6dac2';
+        ctx.fillStyle = fill;
         ctx.fill(path, 'evenodd');
-        ctx.strokeStyle = library ? '#e6b56a' : 'rgba(14, 25, 20, .6)';
-        ctx.lineWidth = library ? 2.4 : 0.9;
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = library ? 2.4 : 1.05;
         ctx.stroke(path);
       }
     }
+    // Orange dashed boundary on top of the map.
+    ctx.strokeStyle = '#e2643f';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([9, 6]);
+    ctx.stroke(boundaryPath);
+    ctx.setLineDash([]);
   }
 
   placeAt(x: number, z: number, target?: MapPlace | null): MapPlace | null {
@@ -482,12 +511,12 @@ export class CampusMap {
     ctx.drawImage(this.base, x0, y0, x1 - x0, y1 - y0, dx + (x0 - sx) * scaleX, dy + (y0 - sy) * scaleY, (x1 - x0) * scaleX, (y1 - y0) * scaleY);
   }
 
-  private drawDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string): void {
+  private drawDiamond(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, fill: string, stroke = '#ffffff'): void {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = fill;
-    ctx.strokeStyle = '#14231d';
+    ctx.strokeStyle = stroke;
     ctx.lineWidth = Math.max(1.5, size * 0.28);
     ctx.fillRect(-size, -size, size * 2, size * 2);
     ctx.strokeRect(-size, -size, size * 2, size * 2);
@@ -504,9 +533,9 @@ export class CampusMap {
     ctx.lineTo(-size * 0.4, 0);
     ctx.lineTo(-size * 0.85, -size * 0.85);
     ctx.closePath();
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#14231d';
-    ctx.lineWidth = Math.max(1.5, size * 0.3);
+    ctx.fillStyle = '#963741';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.5, size * 0.34);
     ctx.lineJoin = 'round';
     ctx.fill();
     ctx.stroke();
@@ -521,7 +550,7 @@ export class CampusMap {
     const padX = 4 * dpr;
     const h = fontPx * 1.35;
     ctx.lineWidth = 3.5 * dpr;
-    ctx.strokeStyle = 'rgba(15, 27, 22, .88)';
+    ctx.strokeStyle = 'rgba(255, 253, 247, .92)';
     ctx.lineJoin = 'round';
     ctx.strokeText(text, x, y);
     ctx.fillStyle = colour;
@@ -541,7 +570,7 @@ export class CampusMap {
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#15231e';
+    ctx.fillStyle = '#f2efe4';
     ctx.fillRect(0, 0, size, size);
 
     const radiusM = 130;
@@ -562,7 +591,7 @@ export class CampusMap {
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, size * 0.26, camAngle - 0.52, camAngle + 0.52);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(241, 238, 228, .14)';
+    ctx.fillStyle = 'rgba(150, 55, 65, .12)';
     ctx.fill();
     ctx.restore();
 
@@ -581,15 +610,15 @@ export class CampusMap {
       if (!place.primary) {
         ctx.beginPath();
         ctx.arc(px, py, 1.7 * dpr, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(241, 238, 228, .7)';
+        ctx.fillStyle = 'rgba(64, 66, 58, .5)';
         ctx.fill();
         continue;
       }
       ctx.beginPath();
       ctx.arc(px, py, 3 * dpr, 0, Math.PI * 2);
-      ctx.fillStyle = '#e6b56a';
-      ctx.strokeStyle = '#14231d';
-      ctx.lineWidth = 1.2 * dpr;
+      ctx.fillStyle = '#963741';
+      ctx.strokeStyle = '#fffdf7';
+      ctx.lineWidth = 1.4 * dpr;
       ctx.fill();
       ctx.stroke();
       const w = ctx.measureText(place.shortName).width;
@@ -597,7 +626,7 @@ export class CampusMap {
       const box = { x0: px + 4 * dpr, y0: py - fontPx * 0.8, x1: px + 10 * dpr + w, y1: py + fontPx * 0.8 };
       if (boxes.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))) continue;
       boxes.push(box);
-      this.drawLabel(ctx, place.shortName, px + 5 * dpr, py, fontPx, '#f1eee4', dpr);
+      this.drawLabel(ctx, place.shortName, px + 5 * dpr, py, fontPx, '#2c302d', dpr);
     }
 
     // Destination marker.
@@ -608,7 +637,7 @@ export class CampusMap {
       const maxR = center - 12 * dpr;
       if (len > 1) {
         const f = len > maxR ? maxR / len : 1;
-        this.drawDiamond(ctx, center + dx * f, center + dz * f, 4.2 * dpr, '#e6b56a');
+        this.drawDiamond(ctx, center + dx * f, center + dz * f, 4.2 * dpr, '#963741');
       }
     }
 
@@ -620,18 +649,22 @@ export class CampusMap {
     ctx.translate(size - 15 * dpr, 15 * dpr);
     ctx.beginPath();
     ctx.arc(0, 0, 10 * dpr, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(15, 27, 22, .8)';
+    ctx.fillStyle = 'rgba(255, 253, 247, .92)';
     ctx.fill();
-    ctx.fillStyle = '#f1eee4';
+    ctx.strokeStyle = 'rgba(44, 48, 45, .28)';
+    ctx.lineWidth = 1 * dpr;
+    ctx.stroke();
+    ctx.fillStyle = '#963741';
     ctx.beginPath();
     ctx.moveTo(0, -7 * dpr);
     ctx.lineTo(2.6 * dpr, -2 * dpr);
     ctx.lineTo(-2.6 * dpr, -2 * dpr);
     ctx.closePath();
     ctx.fill();
-    ctx.font = `700 ${Math.round(8.5 * dpr)}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${Math.round(8.5 * dpr)}px Georgia, serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2c302d';
     ctx.fillText('N', 0, 3.4 * dpr);
     ctx.restore();
   }
@@ -662,15 +695,15 @@ export class CampusMap {
       if (place.primary) continue;
       ctx.beginPath();
       ctx.arc(X(place.x), Y(place.z), Math.max(1.6, 2.2 * dpr * scale), 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(241, 238, 228, .82)';
+      ctx.fillStyle = 'rgba(52, 55, 49, .55)';
       ctx.fill();
     }
     for (const place of this.places) {
       if (!place.primary) continue;
       ctx.beginPath();
       ctx.arc(X(place.x), Y(place.z), Math.max(2.2, 3.3 * dpr * scale), 0, Math.PI * 2);
-      ctx.fillStyle = '#e6b56a';
-      ctx.strokeStyle = '#14231d';
+      ctx.fillStyle = '#963741';
+      ctx.strokeStyle = '#fffdf7';
       ctx.lineWidth = 1.4 * dpr * scale;
       ctx.fill();
       ctx.stroke();
@@ -699,9 +732,12 @@ export class CampusMap {
       ctx.arcTo(box.x0, box.y1, box.x0, box.y0, r);
       ctx.arcTo(box.x0, box.y0, box.x1, box.y0, r);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(15, 27, 22, .72)';
+      ctx.fillStyle = 'rgba(255, 253, 247, .84)';
       ctx.fill();
-      ctx.fillStyle = '#f1eee4';
+      ctx.strokeStyle = 'rgba(44, 48, 45, .16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#2c302d';
       ctx.fillText(label.text, px, py + 0.5 * dpr * scale);
     }
 
@@ -711,14 +747,14 @@ export class CampusMap {
       if (selected) {
         ctx.beginPath();
         ctx.arc(X(selected.x), Y(selected.z), 12 * dpr * scale, 0, Math.PI * 2);
-        ctx.strokeStyle = '#e6b56a';
+        ctx.strokeStyle = '#963741';
         ctx.lineWidth = 2.2 * dpr * scale;
         ctx.stroke();
       }
     }
 
     if (state.destination) {
-      this.drawDiamond(ctx, X(state.destination.x), Y(state.destination.z) - 0, 6 * dpr * scale, '#e6b56a');
+      this.drawDiamond(ctx, X(state.destination.x), Y(state.destination.z), 6 * dpr * scale, '#963741');
     }
     this.drawPlayerArrow(ctx, X(state.x), Y(state.z), state.facingX, state.facingZ, 8.5 * dpr * scale);
   }

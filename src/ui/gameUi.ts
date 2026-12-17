@@ -14,7 +14,7 @@ import {
 import type { CampusMap, MapPlace } from './campusMap';
 
 export type AppMode = 'loading' | 'title' | 'explore' | 'paused' | 'map' | 'free';
-export type SheetName = 'settings' | 'character' | 'controls' | 'multiplayer' | 'credits';
+export type SheetName = 'settings' | 'character' | 'controls' | 'multiplayer' | 'credits' | 'starts' | 'walks' | 'fieldguide' | 'stats';
 
 export interface UiHandlers {
   onExplore(spawnId: string): void;
@@ -37,6 +37,7 @@ export interface UiHandlers {
   onJoinInvite(name: string, code: string): Promise<string>;
   onAcceptAnswer(code: string, name: string): Promise<void>;
   onLeaveMultiplayer(): void;
+  onQuickMode?(mode: 'run' | 'fly' | 'bike'): void;
 }
 
 export interface GameUiOptions {
@@ -48,6 +49,7 @@ export interface GameUiOptions {
   initialSpawnId: string;
   initialColors: CharacterColors;
   initialStyle: CharacterStyle;
+  stats?: { features: number; buildings: number; roads: number; paths: number; trees: number; landmarks: number };
   handlers: UiHandlers;
 }
 
@@ -60,6 +62,7 @@ export interface HudState {
   camZ: number;
   destination: MapPlace | null;
   destinationDistance: number | null;
+  motion?: string;
 }
 
 const QUALITY_HINTS: Record<QualityLevel, string> = {
@@ -84,10 +87,34 @@ const TOURS: GuiTour[] = [
 
 const SHEET_TITLES: Record<SheetName, string> = {
   settings: 'Graphics and time',
-  character: 'Character customisation',
+  character: 'Player settings',
   controls: 'Controls',
   multiplayer: 'Invite-only multiplayer',
   credits: 'Credits and sources',
+  starts: 'Choose starting point',
+  walks: 'Campus walks',
+  fieldguide: 'Field guide',
+  stats: 'Source stats',
+};
+
+// Snoopy-style category chips for the map list.
+const MAP_CHIPS: { id: string; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'hostel', label: 'Hostels' },
+  { id: 'academic', label: 'Academics' },
+  { id: 'essential', label: 'Essentials' },
+  { id: 'food', label: 'Food' },
+  { id: 'healthcare', label: 'Healthcare' },
+  { id: 'dining', label: 'Dining Hall' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'landmark', label: 'Landmarks' },
+  { id: 'green-space', label: 'Green Places' },
+];
+
+const CHIP_BY_KIND: Record<string, string> = {
+  hostel: 'hostel', academic: 'academic', library: 'academic', dining: 'dining',
+  sports: 'sports', park: 'green-space', lake: 'green-space', services: 'essential',
+  landmark: 'landmark', parking: 'landmark',
 };
 
 function formatHour(value: number): string {
@@ -134,6 +161,7 @@ export class GameUi {
   private colors: CharacterColors;
   private style: CharacterStyle;
   private interaction: string | null = null;
+  private categoryFilter = 'all';
   private walkTotal = 0;
   private bannerTimer = 0;
   private toastTimer = 0;
@@ -184,46 +212,66 @@ export class GameUi {
     root.innerHTML = `
       <section id="title-screen" class="overlay title-screen" aria-label="Title screen">
         <div class="title-scrim"></div>
-        <div class="title-top">
-          <span class="brand-mark" aria-hidden="true">SNU</span>
-          <span class="brand-note">Shiv Nadar University · interactive campus</span>
+        <div class="title-corners">
+          <div class="title-location">
+            <span class="title-mark" aria-hidden="true">SNU</span>
+            <span class="title-location-text">Shiv Nadar University<br><b>Dadri · Uttar Pradesh</b></span>
+          </div>
+          <div class="title-options">
+            <button type="button" class="screen-control" data-open-sheet="character" aria-label="Player settings"><span aria-hidden="true">◉</span> Player</button>
+            <button type="button" class="screen-control" data-open-sheet="controls" aria-label="Game controls"><span aria-hidden="true">⌨</span> Controls</button>
+          </div>
         </div>
-        <div class="title-content">
-          <p class="eyebrow">Delhi NCR &nbsp; / &nbsp; India</p>
-          <h1><span>SNU</span> Simulator</h1>
+        <section class="title-menu">
+          <p class="eyebrow title-eyebrow">Delhi NCR · India</p>
+          <h1 id="game-name"><span>SNU</span>
+            <span class="h1-sub">Simulator</span></h1>
           <p class="tagline">Walk the lawns, courtyards and lakeside paths of a living SNU campus.</p>
-          <div class="title-actions">
-            <label class="field">
+          <div id="start-actions" class="title-actions">
+            <button id="btn-explore" class="btn primary play-game" type="button"><span aria-hidden="true">▶</span> Play <kbd>↵</kbd></button>
+            <button type="button" class="choose-start" id="choose-start" data-open-sheet="starts"><span aria-hidden="true">⌖</span> Choose starting point</button>
+          </div>
+          <div class="title-start-line">
+            <label class="field start-field">
               <span>Start at</span>
               <select id="title-spawn">${spawnOptions(options.spawns)}</select>
             </label>
-            <button id="btn-explore" class="btn primary" type="button">Play <kbd>↵</kbd></button>
-          </div>
-          <div class="title-pills" role="group" aria-label="Time of day">
-            <span class="pill-label">Time</span>
-            ${TIME_PRESETS.map((p) => `<button type="button" class="pill" data-title-hour="${p.hour}">${p.label}</button>`).join('')}
+            <div class="title-pills" role="group" aria-label="Time of day">
+              <span class="pill-label">Time</span>
+              ${TIME_PRESETS.map((p) => `<button type="button" class="pill" data-title-hour="${p.hour}">${p.label}</button>`).join('')}
+            </div>
           </div>
           <nav class="title-links" aria-label="Options">
-            <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
-            <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
-            <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
-            <button type="button" class="btn ghost" data-open-sheet="multiplayer">Multiplayer</button>
-            <button type="button" class="btn ghost" data-open-sheet="credits">Credits</button>
-            <button type="button" class="btn ghost" id="share">Copy start link</button>
-            <button type="button" class="btn ghost" id="title-fullscreen" >Fullscreen</button>
+            <button type="button" data-open-sheet="settings">Graphics &amp; Time</button>
+            <button type="button" data-open-sheet="multiplayer">Multiplayer</button>
+            <button type="button" id="share">Copy start link</button>
+            <button type="button" id="title-fullscreen">Fullscreen</button>
           </nav>
           <p class="title-meta" id="title-time-label"></p>
+        </section>
+        <div class="title-bottom">
+          <div class="title-credit" aria-label="Featured starting points">
+            <button type="button" id="featured-prev" aria-label="Previous featured starting point">‹</button>
+            <span id="featured-start" aria-live="polite">Central Library Forecourt</span>
+            <button type="button" id="featured-next" aria-label="Next featured starting point">›</button>
+          </div>
+          <nav class="title-nav" aria-label="Game information">
+            <button type="button" data-open-sheet="walks">Campus walks</button>
+            <button type="button" data-open-sheet="fieldguide">Field guide</button>
+            <button type="button" data-open-sheet="stats">Source stats</button>
+            <button type="button" data-open-sheet="credits">Credits</button>
+          </nav>
         </div>
         <p class="title-foot">© OpenStreetMap contributors · Directory by Rohit J G, Snoopy · Unofficial simulation</p>
       </section>
 
       <section id="hud" class="hud hidden" aria-label="Exploration heads-up display">
         <div class="hud-actions">
-          <button type="button" class="hud-btn" id="hud-pause" title="Pause (Esc)" aria-label="Pause">Pause <kbd>Esc</kbd></button>
-          <button type="button" class="hud-btn" id="hud-map" title="Open campus map (M)" aria-label="Open campus map">Map <kbd>M</kbd></button>
+          <button type="button" class="hud-btn" id="hud-pause" title="Pause menu (Esc)" aria-label="Pause"><span aria-hidden="true">←</span> <span class="hud-btn-label">Pause</span> <kbd>Esc</kbd></button>
+          <button type="button" class="hud-btn" id="hud-map" title="Open campus map (M)" aria-label="Open campus map"><span aria-hidden="true">▦</span> <span class="hud-btn-label">Map</span> <kbd>M</kbd></button>
         </div>
         <div class="place-banner" id="place-banner" aria-live="polite">
-          <span class="eyebrow" id="place-category"></span>
+          <span class="place-mode"><span class="eyebrow" id="mode-label">Walk</span> <span class="eyebrow" id="place-category"></span></span>
           <strong id="place-name"></strong>
         </div>
         <button type="button" id="interact-prompt" class="interact-prompt hidden" aria-live="polite">
@@ -238,6 +286,11 @@ export class GameUi {
             <button type="button" id="dest-clear" class="dest-clear hidden" aria-label="Clear destination">×</button>
           </div>
         </aside>
+        <div class="quick-modes" aria-label="Movement shortcuts">
+          <button type="button" data-quick-mode="run" aria-pressed="false">Run</button>
+          <button type="button" data-quick-mode="fly" aria-pressed="false">Fly</button>
+          <button type="button" data-quick-mode="bike" aria-pressed="false">Bike</button>
+        </div>
         <div class="hud-hint" id="hud-hint" aria-hidden="true">
           <span><kbd>W A S D</kbd> move</span>
           <span><kbd>Shift</kbd> sprint</span>
@@ -308,6 +361,9 @@ export class GameUi {
           </header>
           <div class="map-body">
             <aside class="map-side">
+              <div id="map-chips" class="map-chips" role="group" aria-label="Place categories">
+                ${MAP_CHIPS.map((c) => `<button type="button" class="map-chip${c.id === 'all' ? ' active' : ''}" data-chip="${c.id}" aria-pressed="${c.id === 'all'}">${c.label}</button>`).join('')}
+              </div>
               <div class="search-box">
                 <input id="map-search" type="search" placeholder="Search destinations…" aria-label="Search destinations" autocomplete="off" spellcheck="false">
                 <span id="map-count"></span>
@@ -329,7 +385,7 @@ export class GameUi {
                 <button data-zoom="0.714" aria-label="Zoom out">−</button>
                 <button data-zoom="0">Fit</button>
               </div>
-              <p class="map-tip">Gold diamond: destination · White arrow: you. Click the map or list to set a destination.</p>
+              <p class="map-tip">Crimson diamond: destination · Crimson arrow: you. Click the map or list to set a destination.</p>
             </div>
           </div>
         </div>
@@ -425,7 +481,7 @@ export class GameUi {
                   <dt>View</dt><dd>Switch first-person and third-person view</dd>
                   <dt>Map</dt><dd>Map, search and destination planning</dd>
                 </dl>
-                <p class="hint">You cannot walk through buildings, into the lake or through the campus boundary.</p>
+                <p class="hint">Free roam is on: you can walk everywhere on the campus, through buildings, across the lake and past the boundary.</p>
               </div>
             </section>
           </div>
@@ -478,7 +534,7 @@ export class GameUi {
             </section>
             <section>
               <h3>Campus directory</h3>
-              <p>Place names follow <a href="https://snoopy.rohitjg.com/" target="_blank" rel="noopener">Snoopy</a> by Rohit J G. Snoopy was used as an organisation reference only; its coordinates are not copied into this project.</p>
+              <p>Place names and the light pastel map style are inspired by <a href="https://snoopy.rohitjg.com/" target="_blank" rel="noopener">Snoopy</a> by Rohit J G. The in-game map is drawn from our own OpenStreetMap extract; no Snoopy tiles, coordinates or artwork are copied into this project.</p>
             </section>
             <section>
               <h3>Visual references</h3>
@@ -486,7 +542,7 @@ export class GameUi {
             </section>
             <section>
               <h3>Design and technical benchmark</h3>
-              <p>Harvard Simulator by dev1niscool guided the feature set and performance approach. No Harvard assets, artwork, branding or code were copied.</p>
+              <p>Harvard Simulator by dev1niscool guided the feature set, title screen layout and performance approach. No Harvard assets, artwork, branding or code were copied.</p>
             </section>
             <section>
               <h3>Software</h3>
@@ -494,6 +550,41 @@ export class GameUi {
             </section>
             <p class="hint">SNU Simulator is an unofficial student project and is not affiliated with Shiv Nadar University.</p>
           </div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="starts" aria-label="Choose starting point">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Start here</p><h2>Choose starting point</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body" id="starts-body"></div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="walks" aria-label="Campus walks">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Guided visits</p><h2>Campus walks</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body" id="walks-body"></div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="fieldguide" aria-label="Field guide">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Directory</p><h2>Field guide</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body">
+            <input id="fieldguide-search" class="text-input fieldguide-search" type="search" placeholder="Search all 64 places…" aria-label="Search the field guide" autocomplete="off" spellcheck="false">
+            <div id="fieldguide-list" class="guide-list"></div>
+          </div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="stats" aria-label="Source stats">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Evidence</p><h2>Source stats</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body credits-body" id="stats-body"></div>
         </section>
       </div>
     `;
@@ -525,9 +616,17 @@ export class GameUi {
       controls: root.querySelector('[data-sheet="controls"]')!,
       multiplayer: root.querySelector('[data-sheet="multiplayer"]')!,
       credits: root.querySelector('[data-sheet="credits"]')!,
+      starts: root.querySelector('[data-sheet="starts"]')!,
+      walks: root.querySelector('[data-sheet="walks"]')!,
+      fieldguide: root.querySelector('[data-sheet="fieldguide"]')!,
+      stats: root.querySelector('[data-sheet="stats"]')!,
     };
 
     this.buildCharacterSheet();
+    this.buildStartsSheet();
+    this.buildWalksSheet();
+    this.buildFieldGuide();
+    this.buildStatsSheet();
     this.transformMap = mapGestures(this.fullmap);
     this.bindEvents();
     this.setSettings(this.quality, this.hour);
@@ -548,6 +647,8 @@ export class GameUi {
     q<HTMLSelectElement>('#title-spawn').addEventListener('change', (e) => {
       this.setSpawn((e.target as HTMLSelectElement).value);
     });
+    q<HTMLButtonElement>('#featured-prev').addEventListener('click', () => this.cycleSpawn(-1));
+    q<HTMLButtonElement>('#featured-next').addEventListener('click', () => this.cycleSpawn(1));
     q<HTMLSelectElement>('#pause-spawn').addEventListener('change', (e) => {
       this.setSpawn((e.target as HTMLSelectElement).value);
     });
@@ -595,6 +696,17 @@ export class GameUi {
 
     // Full map overlay.
     q<HTMLButtonElement>('#map-close').addEventListener('click', () => this.options.handlers.onMapClose());
+    q('#map-chips').addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-chip]');
+      if (!button) return;
+      this.categoryFilter = button.dataset.chip ?? 'all';
+      document.querySelectorAll<HTMLButtonElement>('#map-chips [data-chip]').forEach((chip) => {
+        const active = chip.dataset.chip === this.categoryFilter;
+        chip.classList.toggle('active', active);
+        chip.setAttribute('aria-pressed', String(active));
+      });
+      this.renderMapResults();
+    });
     this.mapSearch.addEventListener('input', () => this.renderMapResults());
     this.mapSearch.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -646,12 +758,24 @@ export class GameUi {
         this.showToast('Tour ended');
         return;
       }
-      const tour = TOURS.find((item) => item.id === tourSelect.value) ?? TOURS[0];
-      this.walk = tour.stops.flatMap(name => this.map.places.filter(p => p.name === name));
-      this.walkTotal = this.walk.length;
-      this.advanceWalk();
+      this.startTour(tourSelect.value);
       this.options.handlers.onMapClose();
     };
+
+    // HUD quick modes mirror the Harvard-style Run / Fly / Web shortcuts.
+    document.querySelectorAll<HTMLButtonElement>('[data-quick-mode]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const mode = button.dataset.quickMode as 'run' | 'fly' | 'bike';
+        if (mode === 'run') {
+          const next = button.getAttribute('aria-pressed') !== 'true';
+          button.setAttribute('aria-pressed', String(next));
+          button.classList.toggle('active', next);
+        } else {
+          button.classList.toggle('active');
+        }
+        this.options.handlers.onQuickMode?.(mode);
+      });
+    });
 
     // Interaction prompt (public interior doors).
     q<HTMLButtonElement>('#interact-prompt').addEventListener('click', () => {
@@ -856,6 +980,174 @@ export class GameUi {
     body.append(note);
   }
 
+  private buildStartsSheet(): void {
+    const body = document.querySelector<HTMLElement>('#starts-body')!;
+    body.innerHTML = '';
+    const intro = document.createElement('p');
+    intro.className = 'hint';
+    intro.textContent = 'Pick one of the eight public starting points. You can also travel between them from the map.';
+    const list = document.createElement('div');
+    list.className = 'guide-list';
+    for (const spawn of this.options.spawns) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'result-row start-option';
+      row.dataset.startId = spawn.id;
+      const icon = document.createElement('span');
+      icon.className = 'result-icon';
+      icon.textContent = '⌖';
+      const text = document.createElement('span');
+      text.className = 'result-text';
+      const strong = document.createElement('strong');
+      strong.textContent = spawn.name;
+      const small = document.createElement('small');
+      small.textContent = spawn.description;
+      text.append(strong, small);
+      const go = document.createElement('span');
+      go.className = 'result-go';
+      go.textContent = 'Select';
+      row.append(icon, text, go);
+      row.addEventListener('click', () => {
+        this.setSpawn(spawn.id);
+        this.closeSheet();
+        this.showToast('Start set: ' + spawn.name);
+      });
+      list.append(row);
+    }
+    body.append(intro, list);
+  }
+
+  private buildWalksSheet(): void {
+    const body = document.querySelector<HTMLElement>('#walks-body')!;
+    body.innerHTML = '';
+    const intro = document.createElement('p');
+    intro.className = 'hint';
+    intro.textContent = 'Guided routes through the reconstructed campus. Each stop becomes your destination; the next stop starts when you arrive.';
+    const list = document.createElement('div');
+    list.className = 'guide-list';
+    for (const tour of TOURS) {
+      const card = document.createElement('div');
+      card.className = 'walk-card';
+      const head = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = tour.name;
+      const small = document.createElement('small');
+      small.textContent = tour.stops.join(' → ');
+      head.append(strong, small);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn ghost';
+      button.dataset.tourId = tour.id;
+      button.textContent = 'Start walk';
+      button.addEventListener('click', () => this.launchTour(tour.id));
+      card.append(head, button);
+      list.append(card);
+    }
+    body.append(intro, list);
+  }
+
+  private buildFieldGuide(): void {
+    const list = document.querySelector<HTMLElement>('#fieldguide-list');
+    const search = document.querySelector<HTMLInputElement>('#fieldguide-search');
+    if (!list || !search) return;
+    const render = (query: string): void => {
+      const lower = query.trim().toLowerCase();
+      list.innerHTML = '';
+      let shown = 0;
+      for (const row of this.map.directory) {
+        const haystack = `${row.name} ${row.category} ${row.status}`.toLowerCase();
+        if (lower && !lower.split(/\s+/).every(token => haystack.includes(token))) continue;
+        const place = row.shared
+          ? this.map.places.find(p => p.id === 'poi/' + row.id)
+          : this.map.places.find(p => p.id === row.geometry_ref);
+        const card = document.createElement('article');
+        card.className = 'guide-card';
+        const head = document.createElement('div');
+        head.className = 'guide-card-head';
+        const strong = document.createElement('strong');
+        strong.textContent = row.name;
+        const tags = document.createElement('span');
+        tags.className = 'guide-tags';
+        const cat = document.createElement('span');
+        cat.className = 'guide-tag';
+        cat.textContent = row.category.replace('-', ' ');
+        const status = document.createElement('span');
+        status.className = 'guide-tag status-' + row.status;
+        status.textContent = row.status;
+        tags.append(cat, status);
+        head.append(strong, tags);
+        const text = document.createElement('p');
+        text.textContent = place
+          ? guideEntry(place)
+          : row.status === 'unresolved' ? 'Location unconfirmed. No mapped footprint matches this name.' : 'No mapped pin yet.';
+        card.append(head, text);
+        list.append(card);
+        shown += 1;
+      }
+      if (!shown) {
+        const empty = document.createElement('p');
+        empty.className = 'hint';
+        empty.textContent = 'No places match this search.';
+        list.append(empty);
+      }
+    };
+    render('');
+    search.addEventListener('input', () => render(search.value));
+  }
+
+  private buildStatsSheet(): void {
+    const body = document.querySelector<HTMLElement>('#stats-body');
+    if (!body) return;
+    const locations = this.map.directory;
+    const count = (status: string) => locations.filter((row: { status: string }) => row.status === status).length;
+    const stats = this.options.stats ?? { features: 0, buildings: 0, roads: 0, paths: 0, trees: 0, landmarks: 0 };
+    body.innerHTML = `
+      <section>
+        <h3>Directory</h3>
+        <div class="stat-grid">
+          <div><strong>${locations.length}</strong><span>named places</span></div>
+          <div><strong>${count('verified')}</strong><span>verified names</span></div>
+          <div><strong>${count('estimated')}</strong><span>estimated names</span></div>
+          <div><strong>${count('unresolved')}</strong><span>unresolved names</span></div>
+        </div>
+      </section>
+      <section>
+        <h3>OpenStreetMap extract</h3>
+        <div class="stat-grid">
+          <div><strong>${stats.features}</strong><span>features</span></div>
+          <div><strong>${stats.buildings}</strong><span>building footprints</span></div>
+          <div><strong>${stats.roads}</strong><span>road lines</span></div>
+          <div><strong>${stats.paths}</strong><span>paths</span></div>
+        </div>
+        <p class="hint">Trees and planting are rule-based estimates (${Math.round(stats.trees).toLocaleString()} planted instances). Terrain is a flat placeholder datum.</p>
+      </section>
+      <section>
+        <h3>Method</h3>
+        <p>Geometry comes from a bounded OpenStreetMap extract (ODbL). Every spatial or architectural statement is classified as verified, estimated or unresolved. The map is drawn from the same dataset in a light pastel style inspired by Snoopy; no Snoopy tiles are redistributed. The Research Block design is estimated from a supplied photograph.</p>
+      </section>`;
+  }
+
+  private cycleSpawn(delta: number): void {
+    const spawns = this.options.spawns;
+    if (!spawns.length) return;
+    const index = Math.max(0, spawns.findIndex(s => s.id === this.spawnId));
+    const next = spawns[(index + delta + spawns.length) % spawns.length];
+    this.setSpawn(next.id);
+  }
+
+  private startTour(id: string): void {
+    const tour = TOURS.find((item) => item.id === id) ?? TOURS[0];
+    this.walk = tour.stops.flatMap(name => this.map.places.filter(p => p.name === name));
+    this.walkTotal = this.walk.length;
+    this.advanceWalk();
+  }
+
+  private launchTour(id: string): void {
+    this.closeSheet();
+    if (this.mode === 'title') this.options.handlers.onExplore(this.spawnId);
+    this.startTour(id);
+  }
+
   // -------------------------------------------------------------------------
   // State updates called by the app
   // -------------------------------------------------------------------------
@@ -967,13 +1259,20 @@ export class GameUi {
     });
   }
 
+  private placeMatchesChip(place: MapPlace): boolean {
+    if (this.categoryFilter === 'all') return true;
+    const category = this.map.entryFor(place.id)?.category;
+    const chip = category ?? CHIP_BY_KIND[place.kind] ?? 'landmark';
+    return chip === this.categoryFilter;
+  }
+
   private renderMapResults(): void {
     const query = this.mapSearch.value.trim();
     const lower = query.toLowerCase();
     this.mapResults.innerHTML = '';
-    const spawns = this.options.spawns.filter((spawn) =>
-      !lower || `${spawn.name} ${spawn.description}`.toLowerCase().includes(lower));
-    const places = this.map.search(query);
+    const spawns = this.categoryFilter === 'all' ? this.options.spawns.filter((spawn) =>
+      !lower || `${spawn.name} ${spawn.description}`.toLowerCase().includes(lower)) : [];
+    const places = this.map.search(query).filter((place) => this.placeMatchesChip(place));
 
     const addSection = (title: string): void => {
       const head = document.createElement('p');
@@ -1044,6 +1343,7 @@ export class GameUi {
     }
 
     const pending = this.map.directory.filter(item => !this.map.places.some(p => p.id === item.geometry_ref)
+      && (this.categoryFilter === 'all' || item.category === this.categoryFilter)
       && lower.split(/\s+/).every(token => (item.name + ' ' + item.category).toLowerCase().includes(token)));
     if (pending.length) {
       addSection('Location unconfirmed');
@@ -1069,6 +1369,11 @@ export class GameUi {
     const pauseSel = document.querySelector<HTMLSelectElement>('#pause-spawn');
     if (titleSel) titleSel.value = id;
     if (pauseSel) pauseSel.value = id;
+    const featured = document.querySelector<HTMLElement>('#featured-start');
+    if (featured) {
+      const spawn = this.options.spawns.find((s) => s.id === id) ?? this.options.spawns[0];
+      if (spawn) featured.textContent = spawn.name;
+    }
   }
 
   getSpawnId(): string {
@@ -1257,6 +1562,8 @@ export class GameUi {
       camZ: state.camZ,
       destination: state.destination,
     });
+    const modeLabel = document.querySelector<HTMLElement>('#mode-label');
+    if (modeLabel && state.motion) modeLabel.textContent = state.motion;
     this.hudTextAccum += dt;
     if (state.destination && state.destinationDistance !== null && this.hudTextAccum > 0.15) {
       this.hudTextAccum = 0;

@@ -1,4 +1,5 @@
 import { buildAcademicBlocks } from './academic';
+import { buildResearchBlock } from './researchBlock';
 import * as THREE from 'three';
 import type { CampusDataset, Position2 } from '../data/types';
 import {
@@ -312,6 +313,15 @@ export function buildCampusArchetypes(
   replacedIds.push(...academic);
   for (const spec of specs) {
     if (academic.has(spec.featureId)) continue;
+    // Research Annexe (R Block): dedicated photo-estimated design.
+    if (spec.name === 'Research Annexe') {
+      const research = buildResearchBlock(spec.ring, materials, vertexProps);
+      if (research) {
+        group.add(research);
+        replacedIds.push(spec.featureId);
+        continue;
+      }
+    }
     replacedIds.push(spec.featureId);
     if (spec.style === 'isc') buildSportsShell(spec, sports, windows);
     else if (spec.style === 'dining') buildInstitutionalBlock(spec, dining, windows);

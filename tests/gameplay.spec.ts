@@ -287,7 +287,7 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     expect(spawn.place, spawn.id).not.toBeNull();
   }
 
-  // Library wall: start just north of the facade, walk south, stop at the wall.
+  // Free roam: start north of the library facade and walk straight through the building.
   await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     dev.startExplore('library-forecourt');
@@ -306,30 +306,34 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
   });
   await page.keyboard.up('KeyW');
   expect(wall.free).toBe(true);
-  expect(wall.insideBuilding).toBe(false);
-  expect(wall.state.blocked).toBe('building');
-  expect(wall.state.z).toBeGreaterThan(-27.5);
-  expect(wall.state.z).toBeLessThan(-22.9);
+  expect(wall.insideBuilding).toBe(true);
+  expect(wall.state.blocked).toBeNull();
+  expect(wall.state.z).toBeGreaterThan(-22.9);
   await page.waitForTimeout(300);
 
-  // Water: walk from the lake shore toward the lake; stop at the bank.
+  // Water: walk from the lake shore into the lake; the lake centre is walkable too.
   await page.evaluate(() => window.__SNU_DEV__!.startExplore('lake-shore'));
+  const beforeLake = await page.evaluate(() => window.__SNU_DEV__!.playerState()!);
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(3200);
-  const water = await page.evaluate(() => {
+  await page.waitForTimeout(4000);
+  const water = await page.evaluate((before) => {
     const dev = window.__SNU_DEV__!;
     const state = dev.playerState()!;
+    const lake = dev.map!.places.find(p => p.name === 'Lake SNU')!;
     return {
       state,
       free: dev.collisionWorld!.blockReason(state.x, state.z, 0.36) === null,
-      inWater: dev.environment.index.pointInAny(dev.environment.index.water, state.x, state.z),
+      lakeFree: dev.collisionWorld!.blockReason(lake.x, lake.z, 0.36) === null,
+      lakeInWater: dev.environment.index.pointInAny(dev.environment.index.water, lake.x, lake.z),
+      moved: Math.hypot(state.x - before.x, state.z - before.z),
     };
-  });
+  }, beforeLake);
   await page.keyboard.up('KeyW');
   expect(water.free).toBe(true);
-  expect(water.inWater).toBe(false);
-  expect(water.state.blocked).toBe('water');
-  expect(water.state.x).toBeLessThan(300);
+  expect(water.state.blocked).toBeNull();
+  expect(water.lakeInWater).toBe(true);
+  expect(water.lakeFree).toBe(true);
+  expect(water.moved).toBeGreaterThan(8);
   await page.waitForTimeout(300);
 
   // Campus boundary: walk outward from just inside the edge; stay inside.
@@ -364,12 +368,13 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     };
   });
   await page.keyboard.up('KeyW');
-  expect(edge.inside).toBe(true);
+  expect(edge.inside).toBe(false);
   expect(edge.free).toBe(true);
-  expect(edge.state.blocked).toBe('boundary');
+  expect(edge.state.blocked).toBeNull();
+  expect(edge.state.y).toBeLessThan(-0.5);
   await page.waitForTimeout(300);
 
-  // Props and tree trunks block movement.
+  // Free roam: props and tree trunks no longer block the player.
   const obstacle = await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     for (const item of dev.environment.obstacles) {
@@ -377,8 +382,8 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
         const a = (k * Math.PI) / 4;
         const px = item.x + Math.cos(a) * (item.r + 2.2);
         const pz = item.z + Math.sin(a) * (item.r + 2.2);
-        if (!dev.collisionWorld!.isFree(px, pz, 0.36)) continue;
-        if (!dev.collisionWorld!.isFree((px + item.x) / 2, (pz + item.z) / 2, 0.36)) continue;
+        if (dev.collisionWorld!.blockReasonStrict(px, pz, 0.36) !== null) continue;
+        if (dev.collisionWorld!.blockReasonStrict((px + item.x) / 2, (pz + item.z) / 2, 0.36) !== null) continue;
         const yaw = Math.atan2(-(item.x - px), -(item.z - pz));
         dev.player!.teleport(px, pz, yaw);
         return { ok: true, x: item.x, z: item.z, r: item.r };
@@ -387,40 +392,36 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     return { ok: false, x: 0, z: 0, r: 0 };
   });
   expect(obstacle.ok).toBe(true);
+  const beforeObstacle = await page.evaluate(() => window.__SNU_DEV__!.playerState()!);
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(1500);
-  const atObstacle = await page.evaluate(() => {
+  const atObstacle = await page.evaluate((before) => {
     const dev = window.__SNU_DEV__!;
     const state = dev.playerState()!;
-    return { state, free: dev.collisionWorld!.blockReason(state.x, state.z, 0.36) === null };
-  });
+    return {
+      state,
+      free: dev.collisionWorld!.blockReason(state.x, state.z, 0.36) === null,
+      moved: Math.hypot(state.x - before.x, state.z - before.z),
+    };
+  }, beforeObstacle);
   await page.keyboard.up('KeyW');
   expect(atObstacle.free).toBe(true);
-  expect(atObstacle.state.blocked).toBe('obstacle');
-  const gap = Math.hypot(atObstacle.state.x - obstacle.x, atObstacle.state.z - obstacle.z);
-  expect(gap).toBeGreaterThanOrEqual(obstacle.r + 0.36 - 0.05);
-  expect(gap).toBeLessThanOrEqual(obstacle.r + 0.36 + 0.35);
+  expect(atObstacle.state.blocked).toBeNull();
+  expect(atObstacle.moved).toBeGreaterThan(3.5);
   await page.waitForTimeout(300);
 
-  // Camera obstruction: standing near the library wall with the camera behind
-  // pulls the camera in so it never enters the building.
+  // Free roam: the camera stays at its normal distance next to walls too.
   await page.evaluate(() => window.__SNU_DEV__!.player!.teleport(-4, -26, 0));
   await page.waitForTimeout(600);
-  const blockedCam = await page.evaluate(() => {
+  const nearWallCam = await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     const state = dev.playerState()!;
     const cam = dev.camera.position;
-    return {
-      state,
-      cam,
-      inside: dev.collisionWorld!.buildingHeightAt(cam.x, cam.z) > 0,
-    };
+    return { state, cam };
   });
-  expect(blockedCam.state.cameraObstructed).toBe(true);
-  expect(blockedCam.state.cameraDistance).toBeLessThan(3.0);
-  expect(blockedCam.state.cameraDistance).toBeGreaterThan(0.8);
-  expect(blockedCam.cam.y).toBeGreaterThan(0.4);
-  expect(blockedCam.inside).toBe(false);
+  expect(nearWallCam.state.cameraObstructed).toBe(false);
+  expect(nearWallCam.state.cameraDistance).toBeGreaterThan(4.4);
+  expect(nearWallCam.cam.y).toBeGreaterThan(0.4);
 
   await page.evaluate(() => window.__SNU_DEV__!.player!.teleport(-130, -128, 0));
   await page.waitForTimeout(900);
@@ -451,7 +452,7 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     for (let i = 0; i < 600 && out.length < 16; i += 1) {
       const x = bounds[0] + rnd() * (bounds[2] - bounds[0]);
       const z = bounds[1] + rnd() * (bounds[3] - bounds[1]);
-      if (!dev.collisionWorld!.isFree(x, z, 0.36)) continue;
+      if (dev.collisionWorld!.blockReasonStrict(x, z, 0.36) !== null) continue;
       out.push({ x, z, yaw: rnd() * Math.PI * 2 });
     }
     return out;
@@ -468,18 +469,17 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
       const cam = dev.camera.position;
       return {
         free: dev.collisionWorld!.blockReason(state.x, state.z, 0.36) === null,
-        inside: dev.collisionWorld!.insideBoundary(state.x, state.z),
+        blocked: state.blocked,
         grounded: state.grounded,
         y: state.y,
-        camInside: dev.collisionWorld!.buildingHeightAt(cam.x, cam.z) > 0 && cam.y < 3,
-        camAboveGround: cam.y > 0.35,
+        camAboveGround: cam.y > -0.2,
       };
     });
     expect(check.free).toBe(true);
-    expect(check.inside).toBe(true);
+    expect(check.blocked).toBeNull();
     expect(check.grounded).toBe(true);
-    expect(check.y).toBe(0);
-    expect(check.camInside).toBe(false);
+    expect(check.y).toBeLessThanOrEqual(0.01);
+    expect(check.y).toBeGreaterThanOrEqual(-0.63);
     expect(check.camAboveGround).toBe(true);
   }
   await page.keyboard.up('KeyW');

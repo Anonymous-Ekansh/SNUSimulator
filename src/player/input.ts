@@ -181,6 +181,11 @@ export class InputManager {
     this.touchSprint = active;
   }
 
+  toggleSprintMode(): boolean {
+    this.touchSprint = !this.touchSprint;
+    return this.touchSprint;
+  }
+
   queueJump(): void {
     if (this.enabled) this.jumpQueued = true;
   }

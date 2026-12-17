@@ -95,6 +95,10 @@ export class InteriorCollision {
     return 0;
   }
 
+  groundHeight(_x: number, _z: number, base: number): number {
+    return base;
+  }
+
   cameraClearFraction(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
     const dx = bx - ax;
     const dy = by - ay;

@@ -168,7 +168,7 @@ export class PlayerController {
     const spot = this.collision.nearestFree(x, z, PLAYER_RADIUS);
     this.x = spot.x;
     this.z = spot.z;
-    this.y = terrainHeight(this.x, this.z);
+    this.y = this.collision.groundHeight(this.x, this.z, terrainHeight(this.x, this.z));
     this.vx = 0;
     this.vz = 0;
     this.vy = 0;
@@ -282,7 +282,7 @@ export class PlayerController {
     this.speed = actualSpeed;
 
     // Terrain-aware placement: feet follow the terrain sampler and never drop below it.
-    const ground = terrainHeight(this.x, this.z);
+    const ground = this.collision.groundHeight(this.x, this.z, terrainHeight(this.x, this.z));
     if (!this.grounded && !this.flying) {
       this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
@@ -378,7 +378,7 @@ export class PlayerController {
     let camX = this.x + backX * cosP * dist;
     let camZ = this.z + backZ * cosP * dist;
     let camY = targetY + sinP * dist;
-    const floor = terrainHeight(camX, camZ) + 0.4;
+    const floor = this.collision.groundHeight(camX, camZ, terrainHeight(camX, camZ)) + 0.4;
     if (camY < floor) camY = floor;
     this.camera.position.set(camX, camY, camZ);
     this.lookTarget.set(this.x, targetY + 0.12, this.z);

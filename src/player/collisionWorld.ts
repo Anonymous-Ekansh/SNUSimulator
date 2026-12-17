@@ -38,6 +38,9 @@ export class CollisionWorld {
   readonly obstacles: ObstacleCircle[];
   readonly buildingCount: number;
   readonly waterCount: number;
+  /** Free roam (default): the player can walk everywhere on the map, through buildings, water and props. */
+  readonly freeRoam = true;
+  readonly worldLimit = 1600;
   private readonly buildings: PolyShape[];
   private readonly water: PolyShape[];
   private readonly boundary: Position2[];
@@ -75,8 +78,21 @@ export class CollisionWorld {
     return pointInRing(x, z, this.boundary);
   }
 
-  /** Returns the reason a player circle cannot stand at (x, z), or null when free. */
-  blockReason(x: number, z: number, radius: number): BlockReason {
+  /**
+   * Returns the reason a player circle cannot stand at (x, z), or null when free.
+   * Free roam lets the player move everywhere within the rendered farmland
+   * around campus; buildings, water, props and the OSM boundary do not block.
+   */
+  blockReason(x: number, z: number, _radius: number): BlockReason {
+    if (this.freeRoam) {
+      if (Math.abs(x) > this.worldLimit || Math.abs(z) > this.worldLimit) return 'boundary';
+      return null;
+    }
+    return this.blockReasonStrict(x, z, _radius);
+  }
+
+  /** Original evidence-dataset collision test. Used to pick clear landing spots. */
+  blockReasonStrict(x: number, z: number, radius: number): BlockReason {
     // Campus boundary: keep the whole footprint inside the mapped boundary.
     if (!this.insideBoundary(x, z)) return 'boundary';
     for (let i = 0; i < 8; i += 1) {
@@ -148,9 +164,9 @@ export class CollisionWorld {
     return { x, z, blockedX, blockedZ, hit };
   }
 
-  /** Find the nearest free spot around (x, z). Used for spawn safety and push-out. */
+  /** Find the nearest open spot around (x, z). Used for spawn safety and map travel. */
   nearestFree(x: number, z: number, radius: number): { x: number; z: number; moved: boolean } {
-    if (this.isFree(x, z, radius)) return { x, z, moved: false };
+    if (this.blockReasonStrict(x, z, radius) === null) return { x, z, moved: false };
     const radii = [0.5, 1, 1.8, 3, 4.5, 6.5, 9, 12, 16, 22, 30, 42, 60, 90, 140];
     for (const r of radii) {
       const samples = r < 3 ? 12 : 24;
@@ -158,10 +174,15 @@ export class CollisionWorld {
         const a = (i / samples) * Math.PI * 2;
         const px = x + Math.cos(a) * r;
         const pz = z + Math.sin(a) * r;
-        if (this.isFree(px, pz, radius)) return { x: px, z: pz, moved: true };
+        if (this.blockReasonStrict(px, pz, radius) === null) return { x: px, z: pz, moved: true };
       }
     }
     return { x, z, moved: false };
+  }
+
+  /** Ground height: campus datum inside the boundary, farmland level outside. */
+  groundHeight(x: number, z: number, base: number): number {
+    return this.insideBoundary(x, z) ? base : Math.min(base, -0.62);
   }
 
   /** Highest building at (x, z), or 0 when in the open. */
@@ -179,6 +200,7 @@ export class CollisionWorld {
    * camera position (B) that is clear of building walls. Returns 1 when clear.
    */
   cameraClearFraction(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+    if (this.freeRoam) return 1;
     const dx = bx - ax;
     const dy = by - ay;
     const dz = bz - az;
