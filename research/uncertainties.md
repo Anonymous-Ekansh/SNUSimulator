@@ -36,3 +36,13 @@
 - The official 42-second campus video was frame-reviewed. A later third-party 4K drone tour was identified, but full frame inspection was incomplete because the public source throttled retrieval.
 - Supplied photographs do not carry capture dates, lens information or explicit reuse terms. They are treated as reference-only.
 
+
+## Architectural modelling assumptions recorded in this phase
+
+- **Central Library entrance orientation:** estimated on the north-west façade, facing the OSM pedestrian path (way 454615136) and the Central Vista / Management Block axis. Survey confirmation is still required.
+- **Central Library colonnade, roof overhang and rooftop block:** form verified from the supplied photograph; overhang depth (5.6 m), column spacing (10.5 m), clerestory band and forecourt layout are estimates made to match the photo, not measured drawings.
+- **Hostel bay rhythm, floor heights and entrance placement:** window bay spacing (3.4 m), floor height (3.35 m), brick band height (6.7 m) and courtyard-facing entrances are estimates derived from `hostel1.jpeg` and `hostel2.jpeg`.
+- **Hostel clusters 4–6:** unnamed OSM dormitory footprints are modelled with the documented 6-storey cream/red-brick type. The name mapping (Manas, Marine, Mudumalai, Betla, Bandipur, Bandhavgarh, Sariksa, Satpura) remains unresolved.
+- **Dining Hall 3 conflict:** both OSM "Dining Hall 3" footprints receive the dining-pavilion archetype as placeholders; the duplicate naming conflict is still unresolved.
+- **Large unnamed service/dining footprints:** classified as estimated dining-pavilion or academic archetypes (no verified names). No verified landmark (SARC/UARC, F/G/R, Shopping Arcade, Eagle Nest, Towers 6/9) has been invented or placed.
+- **Courtyard lawns, hedges, walkways and library forecourt planting:** estimated landscape design matching the supplied photos; not surveyed assets.

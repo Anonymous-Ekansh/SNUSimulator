@@ -44,3 +44,18 @@ Environment: installed Chrome driven by Playwright, headless, 1440×1000 viewpor
 | Building batches | 26 |
 
 This is the final acceptance run including all five road and five path area surfaces. The base geometry remains well inside the phase budget; later façade, vegetation, shadow and landmark work must preserve that headroom.
+
+## Landmark reconstruction measurement — 2026-12-17
+
+Environment: same Playwright/Chrome headless setup at 1440×1000.
+
+| Metric | Base world | With landmark reconstruction |
+|---|---:|---:|
+| Explicit render average (3 runs) | 2.54 ms/frame | 1.93 / 2.62 / 3.03 ms/frame |
+| Draw calls | 95 | 113 |
+| Triangles | 6,935 | 352,078 |
+| Landmark geometry | — | 347,528 triangles, 34 draw calls |
+| Replaced procedural extrusions | — | 37 |
+| Console / WebGL errors | 0 / 0 | 0 / 0 |
+
+Shared flat materials, merged geometry per material system and global instancing (windows, columns, plinths, hedges, trees) keep the full reconstruction inside the 150 draw-call budget. The triangle total is well inside the 1–2 million scene budget. Spawn-view frame time remains within noise of the 10 ms target.

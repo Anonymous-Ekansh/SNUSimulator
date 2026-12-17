@@ -40,6 +40,15 @@ export function installDevTools(
       for (let index = 0; index < count; index += 1) renderFrame();
       return renderer.info.render;
     },
+    setView(position: [number, number, number], target: [number, number, number], fov = 42) {
+      camera.fov = fov;
+      camera.position.set(position[0], position[1], position[2]);
+      camera.updateProjectionMatrix();
+      controls.target.set(target[0], target[1], target[2]);
+      controls.update();
+      renderFrame();
+      return renderer.info.render;
+    },
     setAerial() {
       camera.position.set(700, 980, 960);
       controls.target.set(20, 0, -80);

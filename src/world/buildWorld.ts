@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CampusDataset, CampusFeature, Position2, WorldBounds } from '../data/types';
 import { CampusCollisionIndex } from './collision';
 import { CHUNK_SIZE_METRES, PALETTE } from './constants';
+import { buildLandmarks } from '../landmarks';
 import {
   extrudedPolygonGeometry,
   flatPolygonGeometry,
@@ -21,6 +22,9 @@ export interface WorldStats {
   roads: number;
   paths: number;
   uncertainHeights: number;
+  landmarkTriangles: number;
+  landmarkCalls: number;
+  replacedBuildings: number;
   terrain: 'flat-placeholder';
   chunkSizeMetres: number;
   bounds: WorldBounds;
@@ -227,7 +231,7 @@ function addTransport(root: THREE.Group, dataset: CampusDataset): { roads: numbe
   return { roads, paths };
 }
 
-function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: CampusCollisionIndex): { chunks: number; buildings: number; uncertain: number; uncertainLayer: THREE.Group } {
+function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: CampusCollisionIndex, replacedIds: Set<string>): { chunks: number; buildings: number; uncertain: number; uncertainLayer: THREE.Group; replaced: number } {
   const layer = new THREE.Group();
   layer.name = 'buildings-chunked-225m';
   const uncertainLayer = new THREE.Group();
@@ -236,6 +240,7 @@ function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: Camp
   const uncertainOutlines: THREE.BufferGeometry[] = [];
   let buildings = 0;
   let uncertain = 0;
+  let replaced = 0;
   for (const feature of dataset.features) {
     if (feature.properties.class !== 'building') continue;
     for (const rings of asPolygons(feature)) {
@@ -243,13 +248,17 @@ function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: Camp
       const area = feature.properties.area_m2 ?? polygonArea(rings[0]);
       const heightResult = buildingHeight(feature, area);
       const centroid = feature.properties.centroid_local_xz_m ?? ringCentroid(rings[0]);
+      collision.add({ id: feature.id, name: feature.properties.name, height: heightResult.height, rings }, centroid);
+      buildings += 1;
+      if (replacedIds.has(feature.id)) {
+        replaced += 1;
+        continue;
+      }
       const key = `${heightResult.confidence}:${chunkKey(centroid)}`;
       const geometry = extrudedPolygonGeometry(rings, heightResult.height);
       const bucket = buckets.get(key) ?? [];
       bucket.push(geometry);
       buckets.set(key, bucket);
-      collision.add({ id: feature.id, name: feature.properties.name, height: heightResult.height, rings }, centroid);
-      buildings += 1;
       if (heightResult.confidence === 'estimated') {
         uncertain += 1;
         uncertainOutlines.push(flatPolygonGeometry(rings, heightResult.height + 0.08));
@@ -276,7 +285,7 @@ function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: Camp
     uncertainLayer.add(outline);
   }
   root.add(layer, uncertainLayer);
-  return { chunks: buckets.size, buildings, uncertain, uncertainLayer };
+  return { chunks: buckets.size, buildings, uncertain, uncertainLayer, replaced };
 }
 
 export function buildWorld(dataset: CampusDataset): WorldResult {
@@ -287,7 +296,9 @@ export function buildWorld(dataset: CampusDataset): WorldResult {
   addFarmland(root);
   addLandCover(root, dataset);
   const transport = addTransport(root, dataset);
-  const buildingResult = addBuildings(root, dataset, collision);
+  const landmarks = buildLandmarks(dataset);
+  root.add(landmarks.group);
+  const buildingResult = addBuildings(root, dataset, collision, landmarks.replacedIds);
   return {
     root,
     collision,
@@ -300,6 +311,9 @@ export function buildWorld(dataset: CampusDataset): WorldResult {
       roads: transport.roads,
       paths: transport.paths,
       uncertainHeights: buildingResult.uncertain,
+      landmarkTriangles: landmarks.triangles,
+      landmarkCalls: landmarks.calls,
+      replacedBuildings: buildingResult.replaced,
       terrain: 'flat-placeholder',
       chunkSizeMetres: CHUNK_SIZE_METRES,
       bounds,

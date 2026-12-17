@@ -40,7 +40,18 @@ Phase 3 remains gated on review/acceptance of the unresolved footprint and eleva
 - Road/path widths, paving, Central Vista, lawns, tree belts and sports surfaces.
 - Review from player height against reference views.
 
-## Phase 4 — Landmark modelling
+## Phase 4 — Landmark modelling (in progress)
+
+### Implemented 2026-12-17
+
+- Central Library custom model: curved body, extended roof canopy, off-white columns, sandstone cladding, teal glazing, red base, entrance glazing, platform/stairs/ramp, signage, forecourt landscape.
+- Parameterised hostel system applied to every hostel footprint (individual footprints, 6 levels, wing geometry, courtyards) with cream upper floors, brick lower floors, piers, recessed panels, subtle arched windows, cornices, parapets, towers and entrances.
+- Archetype builders for academic blocks A–D, Management Block, Research Annexe, dining halls, large unnamed institutional/service footprints and the Indoor Sports Centre barrel-vault shell.
+- Shared materials, merged geometry and instanced windows/columns/hedges/trees: 113 draw calls, 352k triangles, ~1.9–3.0 ms/frame headless.
+- Visual comparison loop completed for Central Library and hostel cluster 1 against the supplied photographs; comparison sheets and discrepancy notes in `research/landmark-validation.md`.
+- Still open: verify unresolved footprints (SARC, F/G/R, Shopping Arcade, DH3), further match hostel connecting wings and library cornice detail after review.
+
+### Remaining goals
 
 - One isolated builder per verified landmark or building cluster.
 - Photo-matched Central Library, academic core, hostels, ISC, dining and recreation landmarks.
