@@ -26,6 +26,7 @@ import { MultiplayerSession, type NetPlayerState } from './multiplayer/multiplay
 import { InputManager } from './player/input';
 import { SPAWN_POINTS, findSpawn } from './player/spawns';
 import { CampusMap, type MapPlace } from './ui/campusMap';
+import { BOX_CRICKET, INNER_GATE, PARKING3, rectRing, type EstimatedPad } from './data/estimatedPlaces';
 import { GameUi, type AppMode, type SheetName } from './ui/gameUi';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -325,12 +326,36 @@ async function start(): Promise<void> {
     },
   });
 
+  // Estimated places placed from the user's relative-position report (17 Dec 2026):
+  // simple schematic pads for Parking 3 and Box Cricket, plus the Inner Gate marker.
+  function estimatedPadPlace(pad: EstimatedPad, name: string, kind: MapPlace['kind'], category: string): MapPlace {
+    const ring = rectRing(pad);
+    const xs = ring.map((p) => p[0]);
+    const zs = ring.map((p) => p[1]);
+    const poly = {
+      id: pad.id, name, rings: [ring],
+      bbox: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as [number, number, number, number],
+      area: pad.halfWidth * pad.halfDepth * 4, tags: {},
+    };
+    return {
+      id: pad.id, name, shortName: name, category, kind,
+      x: pad.center[0], z: pad.center[1], poly,
+      trigger: Math.max(16, Math.max(pad.halfWidth, pad.halfDepth)), primary: true, area: poly.area,
+    };
+  }
+  const estimatedPlaces: MapPlace[] = [
+    estimatedPadPlace(PARKING3, 'Parking 3', 'parking', 'Parking'),
+    estimatedPadPlace(BOX_CRICKET, 'Box Cricket', 'sports', 'Sports'),
+    { id: INNER_GATE.id, name: 'Inner Gate', shortName: 'Inner Gate', category: 'Landmark', kind: 'landmark',
+      x: INNER_GATE.center[0], z: INNER_GATE.center[1], poly: null, trigger: 14, primary: true, area: 0 },
+  ];
   // Estimated navigation waypoints that have no OSM polygon (UI labels only, not geometry).
   const navPlaces: MapPlace[] = [
     { id: 'nav-hostel-1-courtyard', name: 'Hostel 1 Courtyard', shortName: 'Hostel 1', category: 'Courtyard', kind: 'hostel', x: -147.3, z: 60, poly: null, trigger: 17, primary: false, area: 0 },
     { id: 'nav-sports-courts', name: 'Sports Courts', shortName: 'Sports Courts', category: 'Sports area', kind: 'sports', x: -248, z: 76, poly: null, trigger: 18, primary: false, area: 0 },
     { id: 'nav-central-vista', name: 'Central Vista Walk', shortName: 'Central Vista', category: 'Campus axis', kind: 'landmark', x: -9.6, z: -73, poly: null, trigger: 20, primary: false, area: 0 },
     { id: 'nav-academic-blocks', name: 'Academic Blocks', shortName: 'Academic Blocks', category: 'Academic area', kind: 'academic', x: 96, z: -140, poly: null, trigger: 18, primary: false, area: 0 },
+    ...estimatedPlaces,
   ];
   const map = new CampusMap(dataset, world.environment.index, navPlaces);
   // Shareable location link: ?place=<place id or exact name> starts there.

@@ -24,7 +24,7 @@ test('resolved directory places, deep links and themed guided tours', async ({ p
   await page.click('#btn-explore');
   await page.waitForFunction(() => window.__SNU_DEV__!.mode === 'explore');
   expect(await page.evaluate(() => window.__SNU_DEV__!.ui!.getDestination()?.name)).toBe('Central Library');
-  expect(await page.evaluate(() => window.__SNU_DEV__!.map!.directory.filter((r: { status: string }) => r.status === 'unresolved').length)).toBe(7);
+  expect(await page.evaluate(() => window.__SNU_DEV__!.map!.directory.filter((r: { status: string }) => r.status === 'unresolved').length)).toBe(2);
 
   await page.keyboard.press('KeyM');
   await expect(page.locator('#map-overlay')).toBeVisible();
@@ -36,13 +36,30 @@ test('resolved directory places, deep links and themed guided tours', async ({ p
   await page.click('#map-chips [data-chip="academic"]');
   await expect(page.locator('.result-row.destination', { hasText: 'Central Library' })).toHaveCount(1);
   await page.click('#map-chips [data-chip="all"]');
-  // Shivaji Park is no longer named, and the Management Block footprint is shown as G Block.
+  // Renamed and newly placed places from the user report; Fruits Shop is removed.
   await page.fill('#map-search', 'Shivaji');
   await expect(page.locator('#map-results')).toContainText('No places match');
   await page.fill('#map-search', 'Management');
   await expect(page.locator('#map-results')).toContainText('No places match');
+  await page.fill('#map-search', 'Fruits');
+  await expect(page.locator('#map-results')).toContainText('No places match');
   await page.fill('#map-search', 'G Block');
   await expect(page.locator('.result-row.destination', { hasText: 'G Block' })).toHaveCount(1);
+  await page.fill('#map-search', 'Main Arena');
+  await page.locator('.result-row.destination', { hasText: 'Main Arena' }).first().click();
+  await expect(page.locator('#guide-info')).toContainText('green ground');
+  await page.fill('#map-search', 'F Block');
+  await page.locator('.result-row.destination', { hasText: 'F Block' }).first().click();
+  await expect(page.locator('#guide-info')).toContainText('white building');
+  await page.fill('#map-search', 'Parking 3');
+  await page.locator('.result-row.destination', { hasText: 'Parking 3' }).first().click();
+  await expect(page.locator('#guide-info')).toContainText('in front of G Block');
+  await page.fill('#map-search', 'Box Cricket');
+  await page.locator('.result-row.destination', { hasText: 'Box Cricket' }).first().click();
+  await expect(page.locator('#guide-info')).toContainText('directly in front of G Block');
+  await page.fill('#map-search', 'Inner Gate');
+  await page.locator('.result-row.destination', { hasText: 'Inner Gate' }).first().click();
+  await expect(page.locator('#guide-info')).toContainText('green gate');
   await page.fill('#map-search', 'Shopping Arcade');
   await page.locator('.result-row.destination', { hasText: 'Shopping Arcade' }).first().click();
   await expect(page.locator('#guide-info')).toContainText('health centre');

@@ -534,7 +534,7 @@ export class GameUi {
             </section>
             <section>
               <h3>Campus directory</h3>
-              <p>Place names follow a 64-name campus directory compiled from student sources. The in-game map is drawn from our own OpenStreetMap extract; no third-party map tiles, coordinates or artwork are included.</p>
+              <p>Place names follow a campus directory compiled from student sources. The in-game map is drawn from our own OpenStreetMap extract; no third-party map tiles, coordinates or artwork are included.</p>
             </section>
             <section>
               <h3>Visual references</h3>
@@ -570,7 +570,7 @@ export class GameUi {
             <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
           </div>
           <div class="sheet-body">
-            <input id="fieldguide-search" class="text-input fieldguide-search" type="search" placeholder="Search all 64 places…" aria-label="Search the field guide" autocomplete="off" spellcheck="false">
+            <input id="fieldguide-search" class="text-input fieldguide-search" type="search" placeholder="Search all places…" aria-label="Search the field guide" autocomplete="off" spellcheck="false">
             <div id="fieldguide-list" class="guide-list"></div>
           </div>
         </section>

@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "source": "https://snoopy.rohitjg.com/",
-  "note": "Geometry references use licensed features. Estimated host links describe a building or outdoor destination only, not an entrance or unit. See research/campus-coverage.md.",
+  "note": "Geometry references use licensed features. Estimated host links describe a building or outdoor destination only, not an entrance or unit. Estimated point and pad references (est/*) were placed from a user report on 17 December 2026. See research/campus-coverage.md.",
   "locations": [
     {
       "id": "sunderbans-1a",
@@ -176,8 +176,8 @@
       "id": "f-block",
       "name": "F Block",
       "category": "academic",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1330195548",
+      "status": "estimated"
     },
     {
       "id": "g-block",
@@ -214,13 +214,6 @@
       "category": "essential",
       "geometry_ref": "node/3729705215",
       "status": "estimated"
-    },
-    {
-      "id": "fruits-shop",
-      "name": "Fruits Shop",
-      "category": "essential",
-      "geometry_ref": null,
-      "status": "unresolved"
     },
     {
       "id": "cnd",
@@ -272,7 +265,8 @@
       "name": "Health and Wellness Center",
       "category": "healthcare",
       "geometry_ref": "way/1330195548",
-      "status": "verified"
+      "status": "verified",
+      "shared": true
     },
     {
       "id": "dh1",
@@ -377,8 +371,8 @@
       "id": "box-cricket",
       "name": "Box Cricket",
       "category": "sports",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "est/box-cricket",
+      "status": "estimated"
     },
     {
       "id": "gate-1",
@@ -419,8 +413,8 @@
       "id": "inner-gate",
       "name": "Inner Gate",
       "category": "landmark",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "est/inner-gate",
+      "status": "estimated"
     },
     {
       "id": "central-vista",
@@ -440,8 +434,15 @@
       "id": "parking-3",
       "name": "Parking 3",
       "category": "landmark",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "est/parking-3",
+      "status": "estimated"
+    },
+    {
+      "id": "main-arena",
+      "name": "Main Arena",
+      "category": "green-space",
+      "geometry_ref": "way/1039250649",
+      "status": "estimated"
     },
     {
       "id": "biodiversity-park",

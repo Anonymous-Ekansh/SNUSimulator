@@ -2,6 +2,13 @@ import type { MapPlace } from './campusMap';
 
 // Observations in research/visual-review.json and the landmark evidence notes.
 export function guideEntry(place: MapPlace): string {
+  if (place.name === 'F Block') return 'Simple rectangular white building between the Cricket Ground and Auctus Supermarket/Pharmacy. The placement follows a user report; height and window layout are estimates.';
+  if (place.name === 'Health and Wellness Center') return 'The campus health centre is inside F Block, the simple white building between the Cricket Ground and Auctus Supermarket.';
+  if (place.name === 'Main Arena') return 'Open green ground west of the Cricket Ground. The outline follows the mapped park polygon; the Main Arena name comes from a user report.';
+  if (place.name === 'Parking 3') return 'Surface parking in front of G Block, beside Auctus Supermarket and the Pharmacy. Position, pad size and bays are estimated from a user report.';
+  if (place.name === 'Box Cricket') return 'Cricket turf directly in front of G Block, with Parking 3 on its left and Auctus Supermarket/Pharmacy beyond. Size and net layout are estimated from a user report.';
+  if (place.name === 'Inner Gate') return 'Short green gate across the road from the Cricket Ground side toward Hostel 3A. Position and gate size are estimated from a user report.';
+  if (place.name === 'G Block') return 'Academic block tagged as Management Block in OpenStreetMap. The G Block name follows a user report.';
   if (place.name === 'Gym') return 'The university lists the gym on the first floor. Travel takes you to the exterior.';
   if (place.name === 'CnD') return 'Food outlets between C and D blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';
   if (place.name === 'AnB') return 'Food outlets between A and B blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';

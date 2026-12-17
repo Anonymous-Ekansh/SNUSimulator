@@ -59,15 +59,15 @@ const AMBIGUOUS_OR_GENERIC = new Set([
   'Dining Hall 3', // Only the audited residential-cluster match is exposed.
   'Stage', 'Belleza', 'HDFC Bank', 'Mini Mart', 'PNB ATM',
   'Ground', '2011 Street', 'Circular Road', 'Shiv Nadar University',
-  // Name removed from the map by request; the park polygon stays as open space.
-  'Shivaji park',
+  // Display names come from the directory: OSM "Shivaji park" is Main Arena and
+  // "Health and wellness centre, SNU" is F Block, per user reports.
+  'Shivaji park', 'Health and wellness centre, SNU',
 ]);
 
 const SHORT_NAMES: Record<string, string> = {
   'Central Library': 'Library',
   'Indoor Sports Complex': 'ISC',
   'SNU Biodiversity Park': 'Biodiversity Park',
-  'Health and wellness centre, SNU': 'Health Centre',
   'Shiv Nadar University Post Office': 'Post Office',
   'Entrance Security Office': 'Security Office',
   'Hostel 1A': 'H1A', 'Hostel 1B': 'H1B', 'Hostel 1C': 'H1C',
@@ -76,9 +76,10 @@ const SHORT_NAMES: Record<string, string> = {
 };
 
 const PRIMARY_NAMES = new Set([
-  'Central Library', 'G Block', 'Indoor Sports Complex', 'Lake SNU',
+  'Central Library', 'G Block', 'F Block', 'Indoor Sports Complex', 'Lake SNU',
   'Block A', 'Block B', 'Block C', 'Block D',
   'Dining Hall 1', 'Dining Hall 2', 'Auctus Supermarket', 'Research Annexe',
+  'Main Arena', 'Parking 3', 'Box Cricket', 'Inner Gate',
   'SNU Biodiversity Park', 'Cricket Ground', 'Football Ground',
   'Tennis Courts', 'Basketball Courts', 'Squash Courts', 'Amphitheatre',
 ]);
@@ -222,9 +223,11 @@ export class CampusMap {
       const base = classify(feature);
       const { kind, category } = entry?.id === 'uac'
         ? { kind: 'landmark' as const, category: 'Student activities' }
-        : entry && entry.category === 'food'
-          ? { kind: 'dining' as const, category: 'Food court' }
-          : base;
+        : entry?.id === 'f-block'
+          ? { kind: 'academic' as const, category: 'Academic block' }
+          : entry && entry.category === 'food'
+            ? { kind: 'dining' as const, category: 'Food court' }
+            : base;
       const [x, z] = centroidOf(feature, poly);
       const trigger = kind === 'library' ? 42 : kind === 'lake' ? 10 : kind === 'sports' ? 8 : kind === 'park' ? 8 : 13;
       const shortName = SHORT_NAMES[displayName] ?? displayName;
@@ -308,6 +311,8 @@ export class CampusMap {
     if (feature.properties.name === 'Central Library' || feature.properties.name === 'Management Block') {
       return ['#f1c56c', '#963741'];
     }
+    // F Block: simple rectangular white building.
+    if (feature.properties.name === 'Health and wellness centre, SNU') return ['#f8f6f1', '#a8a398'];
     const entry = this.directory.find((r) => r.geometry_ref === feature.id && !r.shared);
     const { kind } = classify(feature);
     const category = entry?.category ?? '';
@@ -438,6 +443,17 @@ export class CampusMap {
         ctx.lineJoin = 'round';
         ctx.stroke(path);
       }
+    }
+    // Estimated pads without an OSM footprint (Parking 3, Box Cricket).
+    for (const place of this.places) {
+      if (!place.poly || !place.id.startsWith('est/')) continue;
+      const path = this.ringPath(place.poly.rings, W, H);
+      const isSport = place.kind === 'sports';
+      ctx.fillStyle = isSport ? '#a9d49a' : '#e6e1d5';
+      ctx.fill(path, 'evenodd');
+      ctx.strokeStyle = isSport ? '#6b9c62' : '#b3a990';
+      ctx.lineWidth = 1.1;
+      ctx.stroke(path);
     }
     // Bold dashed crimson boundary on top of the map.
     ctx.strokeStyle = '#b3404a';

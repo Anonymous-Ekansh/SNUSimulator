@@ -12,6 +12,8 @@ import {
 import { buildCentralLibrary } from './centralLibrary';
 import { buildHostelSystem, type HostelSpec } from './hostels';
 import { buildCampusArchetypes, type BlockSpec } from './archetypes';
+import { buildFBlock } from './fBlock';
+import { buildCampusExtras } from './campusExtras';
 import type { PolygonRings } from '../world/geometry';
 import type { MaterialLibrary } from '../environment/materials';
 import type { LandscapeRequests } from '../environment/requests';
@@ -105,6 +107,19 @@ export function buildLandmarks(
     replacedIds.add(libraryFeature.id);
     libraryEntrance = library.entrance;
   }
+
+  // --- F Block: simple rectangular white building (OSM clinic footprint) ---
+  const fBlockFeature = buildings.find((f) => f.properties.name === 'Health and wellness centre, SNU');
+  if (fBlockFeature) {
+    const fBlock = buildFBlock(asPolygons(fBlockFeature)[0][0], libraryMaterials.vertexProps);
+    if (fBlock) {
+      group.add(fBlock);
+      replacedIds.add(fBlockFeature.id);
+    }
+  }
+
+  // --- Estimated extras from the user report: Parking 3, Box Cricket and Inner Gate ---
+  group.add(buildCampusExtras(libraryMaterials.vertexProps));
 
   // --- Hostel clusters: named OSM hostels plus unnamed dormitory footprints ---
   const dormitoryFeatures = buildings.filter((f) => {
