@@ -36,6 +36,13 @@ test('resolved directory places, deep links and themed guided tours', async ({ p
   await page.click('#map-chips [data-chip="academic"]');
   await expect(page.locator('.result-row.destination', { hasText: 'Central Library' })).toHaveCount(1);
   await page.click('#map-chips [data-chip="all"]');
+  // Shivaji Park is no longer named, and the Management Block footprint is shown as G Block.
+  await page.fill('#map-search', 'Shivaji');
+  await expect(page.locator('#map-results')).toContainText('No places match');
+  await page.fill('#map-search', 'Management');
+  await expect(page.locator('#map-results')).toContainText('No places match');
+  await page.fill('#map-search', 'G Block');
+  await expect(page.locator('.result-row.destination', { hasText: 'G Block' })).toHaveCount(1);
   await page.fill('#map-search', 'Shopping Arcade');
   await page.locator('.result-row.destination', { hasText: 'Shopping Arcade' }).first().click();
   await expect(page.locator('#guide-info')).toContainText('health centre');

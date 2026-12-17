@@ -80,7 +80,7 @@ const TIME_PRESETS: { label: string; hour: number; name: string }[] = [
 interface GuiTour { id: string; name: string; stops: string[]; }
 const TOURS: GuiTour[] = [
   { id: 'highlights', name: 'Campus highlights', stops: ['Central Vista Walk', 'Central Library', 'Academic Blocks', 'Lake SNU'] },
-  { id: 'academics', name: 'Academic core', stops: ['Academic Blocks', 'Block A', 'CnD', 'Management Block', 'Central Library'] },
+  { id: 'academics', name: 'Academic core', stops: ['Academic Blocks', 'Block A', 'CnD', 'G Block', 'Central Library'] },
   { id: 'residential', name: 'Residential quarter', stops: ['Hostel 1 Courtyard', 'Shopping Arcade', 'Dining Hall 1', 'Dining Hall 2'] },
   { id: 'sports', name: 'Sports and outdoors', stops: ['Sports Courts', 'Cricket Ground', 'Indoor Sports Complex', 'Chess Garden', 'Lake SNU'] },
 ];
@@ -385,7 +385,7 @@ export class GameUi {
                 <button data-zoom="0.714" aria-label="Zoom out">−</button>
                 <button data-zoom="0">Fit</button>
               </div>
-              <p class="map-tip">Gold diamond: destination · Crimson arrow: you. Click the map or list to set a destination.</p>
+              <p class="map-tip">Click a place to show its name. Gold diamond: destination · Crimson arrow: you.</p>
             </div>
           </div>
         </div>

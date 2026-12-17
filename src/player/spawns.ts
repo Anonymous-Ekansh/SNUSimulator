@@ -59,8 +59,8 @@ export const SPAWN_POINTS: SpawnPoint[] = [
   },
   {
     id: 'management-block',
-    name: 'Management Block',
-    description: 'On the lawn approach facing the Management Block.',
+    name: 'G Block',
+    description: 'On the lawn approach facing G Block.',
     x: -8, z: -285, yaw: -0.157,
   },
 ];
