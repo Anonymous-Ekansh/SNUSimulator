@@ -130,3 +130,7 @@ This supersedes the previous wall pass-through setting and the earlier Library a
 - **Verification** — Run `npx playwright test tests/seating.spec.ts tests/revision.spec.ts --workers=1`. Compare [sitting](screenshots/pergola-seating.jpg), [library](screenshots/library-d-block.jpg) and [turf](screenshots/g-turf.jpg).
 
 The final High, DPR 2 library spawn run at 1280 × 720 CSS pixels measured 6.41 ms per render over 60 renders, 78 calls and 715,656 triangles. Headless Chrome displayed about 27 fps with a median frame interval of 33.3 ms. The preceding single-worker run measured 9.78 ms per render. No WebGL errors or browser errors were reported in the final focused checks. The timing measures repeated rendering separately from displayed frame cadence.
+
+## Title typography, 17 December 2026
+
+The [desktop](screenshots/game-title.png) and [mobile](screenshots/game-mobile-title.png) titles use the same serif family and weight on both lines. SIMULATOR remains smaller to match the width of SNU. Reproduce with `npx playwright test tests/gameplay.spec.ts tests/revision.spec.ts --grep 'title screen, options|mobile touch controls|High fixed library' --workers=1 --timeout=75000`. All three checks passed without console or WebGL errors. The High DPR 2 fixed library spawn measured 15.04 ms/render, above the 10 ms target, at 78 calls and 715,656 triangles. This change affects title text and styling only.

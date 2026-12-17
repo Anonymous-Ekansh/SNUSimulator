@@ -19,7 +19,10 @@ test('title screen, options, exploration start and pause menu', async ({ page })
   await page.waitForSelector('#loading.hidden', { timeout: 40_000 });
 
   await expect(page.locator('#title-screen')).toBeVisible();
-  await expect(page.locator('#title-screen h1')).toHaveText('SNU Simulator');
+  await expect(page.locator('#title-screen h1')).toHaveText('SNU SIMULATOR');
+  const fonts = await page.locator('#game-name span').evaluateAll(parts =>
+    parts.map(el => [getComputedStyle(el).fontFamily, getComputedStyle(el).fontWeight]));
+  expect(fonts[1]).toEqual(fonts[0]);
   await expect(page.locator('.dev-panel')).toHaveCount(0);
   await expect(page.locator('.env-panel')).toHaveCount(0);
   await expect(page.locator('#hud')).toBeHidden();
