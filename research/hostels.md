@@ -6,3 +6,13 @@
 - **Unresolved** — the actual entrance and stair volume positions, assignment of the supplied stills to wings, correspondence between current names and OSM identifiers, precise height, and construction progress. The current model repeats courtyard bays on long outside faces and simplifies short returns. It omits unsupported rooftop tank locations and corner towers. The upper parapet openings use dark insets. No sign is assigned by inference.
 
 Reproduce the courtyard and side views with the landmark Playwright test. The earlier facade screenshot showed detached rooftop geometry, castellations and flat black window stamps.
+
+## Courtyard and material revision
+
+The previous courtyard screenshots showed a circular pavement hiding the mapped paths, featureless upper walls above the lobbies, and nearly black glass in shade. The new pass keeps the existing OSM ground and path layers exposed. Lamp and bench estimates still use the courtyard centres.
+
+- **Verified visually** in hostel1.jpeg and 04:33 of realrecordedvideo.mp4 — the central lobby bay has grouped divided glazing at the top, with smaller openings below. The upper cornice stops at the glazing. The close view at 05:54 and hostel2.jpeg show staggered masonry joints and deep reveals. The landscaped edge and lawn trees are visible at 04:33 and in hostel1.jpeg.
+- **Estimated** — the builder centres the larger bay over the existing proxy lobby and fits its openings to the inherited floor spacing. Running bond proportions use a repeat of eight bricks across 1.92 m and 32 courses over 2.56 m, scaled to the available bay width. Reflectance uses the shared campus glass treatment. Low clipped shrubs and occasional small flowering trees follow courtyard-facing wall runs with building, road and pedestrian clearance checks. Heights and spacing follow the apparent scale against two lower storeys. They are illustrative landscaping, not individual tree records.
+- **Unresolved** — accurate per-wing portal locations, stair silhouettes, species and path completeness. The lamp, bench and planting positions remain approximations. No identity is inferred from a shared architectural treatment.
+
+The shell and two repeated room layers share three architecture draws across all twenty buildings. Shrubs use a separate shared landscaping batch. A construction-only check with one centroid test anchor per building measured at most 13,598 architectural triangles. This test uses synthetic observer anchors only to exercise the builder, so final game counts can differ.

@@ -31,7 +31,7 @@ test('registry, path normals, shared starts, zoom, walk and aerial movement', as
   await page.keyboard.press('g');
   await page.waitForFunction(() => window.__SNU_DEV__!.player!.grounded);
   await page.keyboard.press('m');
-  await page.fill('#map-search','Eagle Nest');
+  await page.fill('#map-search','Inner Gate');
   await expect(page.locator('#map-results')).toContainText('Location unconfirmed');
   await page.fill('#map-search','Sunderbans');
   await expect(page.locator('#map-results')).toContainText('Estimated');

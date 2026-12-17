@@ -802,7 +802,7 @@ export class GameUi {
         const text = document.createElement('span');
         text.className = 'result-text';
         const strong = document.createElement('strong');
-        const entry = this.map.directory.find(item => item.geometry_ref === place.id);
+        const entry = this.map.entryFor(place.id);
         strong.textContent = entry && entry.name !== place.name ? place.name + ' · ' + entry.name : place.name;
         const small = document.createElement('small');
         small.textContent = [place.category, entry?.status === 'estimated' && 'Estimated', this.visited.has(place.id) && 'Visited', active && 'Destination'].filter(Boolean).join(' · ');
@@ -932,7 +932,11 @@ export class GameUi {
     document.querySelector('#tour')!.textContent = this.walk.length ? 'End walk' : 'Guided walk';
     document.querySelector('#guide')!.classList.toggle('hidden', !place);
     document.querySelector('#guide-name')!.textContent = place?.name ?? '';
-    document.querySelector('#guide-info')!.textContent = place ? guideEntry(place) : '';
+    document.querySelector('#guide-info')!.textContent = place ? [
+      this.map.entryFor(place.id)?.status === 'estimated' ? 'Estimated location.' : '',
+      place.host ? 'At ' + this.map.places.find(p => p.id === place.host)?.name + '.' : '',
+      guideEntry(place),
+    ].filter(Boolean).join(' ') : '';
     this.destination = place;
     this.destClear.classList.toggle('hidden', !place);
     this.lastDestText = '';

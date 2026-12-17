@@ -2,6 +2,11 @@ import type { MapPlace } from './campusMap';
 
 // Observations in research/visual-review.json and the landmark evidence notes.
 export function guideEntry(place: MapPlace): string {
+  if (place.name === 'Gym') return 'The university lists the gym on the first floor. Travel takes you to the exterior.';
+  if (place.host) return 'Travel takes you to the shared building. The exact unit and doorway are unconfirmed.';
+  if (place.id === 'node/3729705215') return 'This convenience store shares a residential block with a bank and salon.';
+  if (place.id === 'node/10801539736') return 'Main campus gate. Access is restricted. Travel stays inside the campus boundary.';
+  if (place.name === 'UAC') return 'Student activities and recreation. Search for SARC Food Court to select the food destination here.';
   const levels = place.poly?.tags['building:levels'];
   const facts = levels ? levels + ' mapped levels. ' : '';
   if (place.kind === 'library') return 'Look along the curved façade for the pale canopy, round columns and narrow bands of teal glass. The ramp and steps lead to the modelled entrance.';

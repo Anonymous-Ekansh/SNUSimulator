@@ -1,7 +1,7 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "source": "https://snoopy.rohitjg.com/",
-  "note": "OSM name matches including translations and abbreviations. Estimated hostel aliases use block numbers. Central Vista uses the existing walk waypoint. Status applies to identification only.",
+  "note": "Geometry references use licensed features. Estimated host links describe a building or outdoor destination only, not an entrance or unit. See research/campus-coverage.md.",
   "locations": [
     {
       "id": "sunderbans-1a",
@@ -21,8 +21,9 @@
       "id": "kaziranga-2bx",
       "name": "Kaziranga 2BX",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/369217548",
+      "status": "estimated",
+      "shared": true
     },
     {
       "id": "kaziranga-2b",
@@ -70,64 +71,64 @@
       "id": "manas-4a",
       "name": "Manas 4A",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676591",
+      "status": "estimated"
     },
     {
       "id": "marine-4b",
       "name": "Marine 4B",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676590",
+      "status": "estimated"
     },
     {
       "id": "mudumalai-4c",
       "name": "Mudumalai 4C",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676586",
+      "status": "estimated"
     },
     {
       "id": "betla-5a",
       "name": "Betla 5A",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676588",
+      "status": "estimated"
     },
     {
       "id": "bandhavgarh-5c",
       "name": "Bandhavgarh 5C",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676587",
+      "status": "estimated"
     },
     {
       "id": "bandipur-5b",
       "name": "Bandipur 5B",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676589",
+      "status": "estimated"
     },
     {
       "id": "sariska-6a",
       "name": "Sariksa 6A",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676598",
+      "status": "estimated"
     },
     {
       "id": "satpura-6b",
       "name": "Satpura 6B",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676597",
+      "status": "estimated"
     },
     {
       "id": "eagle-nest",
       "name": "Eagle Nest",
       "category": "hostel",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/369149874",
+      "status": "estimated"
     },
     {
       "id": "tower-6",
@@ -182,15 +183,15 @@
       "id": "g-block",
       "name": "G Block",
       "category": "academic",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1330195551",
+      "status": "estimated"
     },
     {
       "id": "r-block",
       "name": "R Block",
       "category": "academic",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/369231611",
+      "status": "estimated"
     },
     {
       "id": "central-library",
@@ -210,8 +211,8 @@
       "id": "minimart",
       "name": "24/7 Minimart",
       "category": "essential",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "node/3729705215",
+      "status": "estimated"
     },
     {
       "id": "fruits-shop",
@@ -238,22 +239,25 @@
       "id": "sarc-food-court",
       "name": "SARC Food Court",
       "category": "food",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1283357960",
+      "status": "estimated",
+      "shared": true
     },
     {
       "id": "grub-square",
       "name": "Grub Square",
       "category": "food",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1330195551",
+      "status": "estimated",
+      "shared": true
     },
     {
       "id": "nescafe",
       "name": "Nescafe",
       "category": "food",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/369149870",
+      "status": "estimated",
+      "shared": true
     },
     {
       "id": "pharmacy",
@@ -287,8 +291,8 @@
       "id": "dh3",
       "name": "DH 3",
       "category": "dining",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1473676593",
+      "status": "estimated"
     },
     {
       "id": "football-ground",
@@ -364,8 +368,9 @@
       "id": "gym",
       "name": "Gym",
       "category": "sports",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/454615138",
+      "status": "verified",
+      "shared": true
     },
     {
       "id": "box-cricket",
@@ -378,8 +383,8 @@
       "id": "gate-1",
       "name": "Gate 1 (Main Gate)",
       "category": "landmark",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "node/10801539736",
+      "status": "verified"
     },
     {
       "id": "india-post",
@@ -392,8 +397,8 @@
       "id": "uac",
       "name": "UAC",
       "category": "landmark",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1283357960",
+      "status": "estimated"
     },
     {
       "id": "chess-garden",
@@ -427,8 +432,8 @@
       "id": "parking-2",
       "name": "Parking 2",
       "category": "landmark",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/547223027",
+      "status": "estimated"
     },
     {
       "id": "parking-3",

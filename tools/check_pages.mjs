@@ -33,7 +33,7 @@ try {
   await page.click('#btn-explore');
   await page.waitForSelector('#hud',{state:'visible'});
   await page.keyboard.press('m');
-  await page.fill('#map-search','Eagle Nest');
+  await page.fill('#map-search','Inner Gate');
   await page.getByText('Location unconfirmed').waitFor();
   assert.deepEqual(errors,[]);
   console.log({ready,files,compressedBytes:[...files.values()].reduce((a,b)=>a+b,0)});

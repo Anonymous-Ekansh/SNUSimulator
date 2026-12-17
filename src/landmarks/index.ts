@@ -6,10 +6,7 @@ import {
   centroidOf,
   countGroup,
   createLandmarkMaterials,
-  flatRings,
-  mergeParts,
   pointInPolygon,
-  unitBoxGeometry,
   type LandmarkMaterials,
 } from './facadeKit';
 import { buildCentralLibrary } from './centralLibrary';
@@ -92,7 +89,6 @@ export function buildLandmarks(
 
   // Shared instanced details across every landmark system.
   const windows = new DetailInstancer(archedWindowGeometry(), materials.glassDark);
-  const hedges = new DetailInstancer(unitBoxGeometry(), materials.hedge);
 
   const buildings = dataset.features.filter(
     (f) => f.properties.class === 'building' && asPolygons(f).length > 0,
@@ -172,52 +168,16 @@ export function buildLandmarks(
     });
   }
 
-  // Shared hostel courtyard lawns, paths and hedges.
-  const courtyardParts: { lawn: THREE.BufferGeometry[]; path: THREE.BufferGeometry[] } = { lawn: [], path: [] };
+  // Keep mapped ground and walks visible. The estimated open lawn centres
+  // inform the existing lamp/bench pass, without painting a circular walkway.
   const courtyardAnchors: CourtyardAnchor[] = [];
   for (const cluster of clusters) {
-    const centroids = cluster.features.map(centroidOfFeature);
-    const rings = cluster.features.map((f) => asPolygons(f)[0][0]);
-    const courtyard = findCourtyard(centroids, rings);
-    if (!courtyard) continue;
-    const { centre, radius } = courtyard;
-    courtyardAnchors.push({ centre, radius });
-    // Lawn disc approximated as a 20-sided ring.
-    const lawnRing: Position2[] = [];
-    for (let i = 0; i <= 20; i += 1) {
-      const a = (i / 20) * Math.PI * 2;
-      lawnRing.push([centre[0] + Math.cos(a) * radius, centre[1] + Math.sin(a) * radius]);
-    }
-    courtyardParts.lawn.push(flatRings([lawnRing], 0.19));
-    // Paved perimeter walkway around the open lawn (annulus between two 20-sided rings).
-    const outerRing: Position2[] = [];
-    const innerRing: Position2[] = [];
-    for (let i = 0; i <= 20; i += 1) {
-      const a = (i / 20) * Math.PI * 2;
-      outerRing.push([centre[0] + Math.cos(a) * (radius + 4.2), centre[1] + Math.sin(a) * (radius + 4.2)]);
-      // Inner ring wound opposite so it becomes a hole in the ShapeGeometry.
-      const b = -((i / 20) * Math.PI * 2);
-      innerRing.push([centre[0] + Math.cos(b) * (radius + 0.2), centre[1] + Math.sin(b) * (radius + 0.2)]);
-    }
-    courtyardParts.path.push(flatRings([outerRing, innerRing], 0.25));
-    // Clipped hedge segments along the outer edge of the lawn, leaving openings open.
-    const hedgeRadius = radius + 1.5;
-    const segments = 16;
-    for (let i = 0; i < segments; i += 1) {
-      if (i === 0 || i === 4 || i === 8 || i === 12) continue;
-      const a = (i / segments) * Math.PI * 2;
-      const hx = centre[0] + Math.cos(a) * hedgeRadius;
-      const hz = centre[1] + Math.sin(a) * hedgeRadius;
-      const m = new THREE.Matrix4().compose(
-        new THREE.Vector3(hx, 0.72, hz),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2),
-        new THREE.Vector3(4.6, 0.85, 1.0),
-      );
-      hedges.add(m);
-    }
+    const courtyard = findCourtyard(cluster.features.map(centroidOfFeature),
+      cluster.features.map((feature) => asPolygons(feature)[0][0]));
+    if (courtyard) courtyardAnchors.push(courtyard);
   }
 
-  const hostels = buildHostelSystem(hostelSpecs, materials, windows, hedges);
+  const hostels = buildHostelSystem(hostelSpecs, materials, dataset, requests, libraryMaterials.vertexVegetation);
   group.add(hostels.group);
   hostels.replacedIds.forEach((id) => replacedIds.add(id));
 
@@ -254,30 +214,13 @@ export function buildLandmarks(
       });
     }
   }
-  const archetypes = buildCampusArchetypes(blockSpecs, materials, windows);
+  const archetypes = buildCampusArchetypes(blockSpecs, materials, windows, dataset, libraryMaterials.vertexProps);
   group.add(archetypes.group);
   archetypes.replacedIds.forEach((id) => replacedIds.add(id));
-
-  // Courtyard landscape batch.
-  const landscape = new THREE.Group();
-  landscape.name = 'hostel-courtyards';
-  if (courtyardParts.lawn.length > 0) {
-    const lawn = new THREE.Mesh(mergeParts(courtyardParts.lawn), materials.lawn);
-    lawn.receiveShadow = true;
-    landscape.add(lawn);
-  }
-  if (courtyardParts.path.length > 0) {
-    const path = new THREE.Mesh(mergeParts(courtyardParts.path), materials.paving);
-    path.receiveShadow = true;
-    landscape.add(path);
-  }
-  group.add(landscape);
 
   // Build shared instanced meshes.
   const windowMesh = windows.build('landmark-windows');
   if (windowMesh) group.add(windowMesh);
-  const hedgeMesh = hedges.build('landmark-hedges');
-  if (hedgeMesh) group.add(hedgeMesh);
 
   const counts = countGroup(group);
   return {

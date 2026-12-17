@@ -82,6 +82,8 @@ def feature_class(t: dict[str, str]) -> str | None:
         return "vegetation"
     if "highway" in t:
         return "path" if t["highway"] in {"footway", "path", "pedestrian", "steps", "cycleway"} else "road"
+    if t.get("barrier") == "gate" and t.get("name"):
+        return "amenity"
     if "amenity" in t or "shop" in t:
         return "amenity"
     return None
@@ -120,13 +122,14 @@ def local_geometry(geometry: dict[str, Any]) -> dict[str, Any]:
 features: list[dict[str, Any]] = []
 osm_index: dict[str, list[dict[str, Any]]] = {}
 
+campus_gates = {"10801539736", "10801539738"}  # Named OSM gate nodes just outside the fence ring.
 for node in root.findall("node"):
     t = tags(node)
     cls = feature_class(t)
     if not cls:
         continue
     coord = nodes[node.attrib["id"]]
-    if not point_in_polygon((coord[0], coord[1]), boundary_coords) and cls not in {"road"}:
+    if not point_in_polygon((coord[0], coord[1]), boundary_coords) and cls not in {"road"} and node.attrib["id"] not in campus_gates:
         continue
     geom = {"type": "Point", "coordinates": coord}
     props = {

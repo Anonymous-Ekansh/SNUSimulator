@@ -15,6 +15,7 @@ export type PlaceKind =
 
 export interface MapPlace {
   id: string;
+  host?: string;
   name: string;
   shortName: string;
   category: string;
@@ -55,7 +56,7 @@ export interface MinimapState {
 }
 
 const AMBIGUOUS_OR_GENERIC = new Set([
-  'Dining Hall 3', // two conflicting OSM matches; unresolved (research/uncertainties.md)
+  'Dining Hall 3', // Only the audited residential-cluster match is exposed.
   'Stage', 'Belleza', 'HDFC Bank', 'Mini Mart', 'PNB ATM',
   'Ground', '2011 Street', 'Circular Road', 'Shiv Nadar University',
 ]);
@@ -158,8 +159,16 @@ export class CampusMap {
 
     const seen = new Set<string>();
     for (const feature of dataset.features) {
-      const name = feature.properties.name;
-      if (!name || AMBIGUOUS_OR_GENERIC.has(name)) continue;
+      const entry = this.directory.find(r => r.geometry_ref === feature.id && !r.shared);
+      const raw = feature.properties.name;
+      const name = raw && !AMBIGUOUS_OR_GENERIC.has(raw) ? raw : entry?.name;
+      if (!name) continue;
+      if (feature.properties.local_geometry.type === 'Point' && entry) {
+        const [x,z] = feature.properties.local_geometry.coordinates as Position2;
+        this.places.push({id: feature.id, name: entry.name, shortName: name, x,z, poly:null,
+          category: entry.category, kind:'services', trigger:12, primary:true, area:0});
+        continue;
+      }
       if (!['building', 'water', 'sports', 'vegetation', 'amenity'].includes(feature.properties.class)) continue;
       const polys = polygonsOf(feature);
       if (polys.length === 0) continue;
@@ -180,14 +189,22 @@ export class CampusMap {
       const key = `${displayName}|${classify(feature).kind}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const { kind, category } = classify(feature);
+      const { kind, category } = entry?.id === 'uac'
+        ? {kind: 'landmark' as const, category:'Student activities'} : classify(feature);
       const [x, z] = centroidOf(feature, poly);
       const trigger = kind === 'library' ? 42 : kind === 'lake' ? 10 : kind === 'sports' ? 8 : kind === 'park' ? 8 : 13;
       const shortName = SHORT_NAMES[displayName] ?? displayName;
       this.places.push({
         id: feature.id, name: displayName, shortName, category, kind, x, z, poly, trigger,
-        primary: PRIMARY_NAMES.has(displayName) || kind === 'library', area: poly.area,
+        primary: PRIMARY_NAMES.has(displayName) || kind === 'library' || (!!entry && !raw), area: poly.area,
       });
+    }
+    // Shared businesses have their own search/discovery identity. The host
+    // supplies the shape, with no guessed storefront or duplicate building.
+    for (const row of this.directory.filter(r => r.shared)) {
+      const host = this.places.find(p => p.id === row.geometry_ref);
+      if (host) this.places.push({...host, id: 'poi/' + row.id, host: host.id,
+        name: row.name, shortName: row.name, category: row.category, primary: false});
     }
     // Navigation waypoints that are not OSM features (for example a courtyard
     // gathering spot). They are estimated UI labels, never geometry.
@@ -350,10 +367,13 @@ export class CampusMap {
     }
   }
 
-  placeAt(x: number, z: number): MapPlace | null {
+  placeAt(x: number, z: number, target?: MapPlace | null): MapPlace | null {
+    if (target?.poly && polyDistance(target.poly,x,z) <= target.trigger) return target;
+    if (target && !target.poly && Math.hypot(target.x-x,target.z-z) <= target.trigger) return target;
     let best: MapPlace | null = null;
     let bestScore = Infinity;
     for (const place of this.places) {
+      if (place.host) continue;
       const d = place.poly ? polyDistance(place.poly, x, z) : Math.hypot(place.x - x, place.z - z);
       if (d > place.trigger) continue;
       // Waypoints without an OSM polygon always lose to a real mapped place when both are close.
@@ -384,13 +404,17 @@ export class CampusMap {
     return nearest;
   }
 
+  entryFor(id: string) {
+    return this.directory.find(r => (r.shared ? 'poi/' + r.id : r.geometry_ref) === id);
+  }
+
   search(query: string): MapPlace[] {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
       return [...this.places].sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name));
     }
     const matches = this.places.filter((place) => {
-      const alias = this.directory.find(entry => entry.geometry_ref === place.id);
+      const alias = this.entryFor(place.id);
       const haystack = `${place.name} ${place.category} ${alias?.name ?? ''} ${alias?.category ?? ''}`.toLowerCase();
       return tokens.every((token) => haystack.includes(token));
     });

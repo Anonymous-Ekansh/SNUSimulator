@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import type { Position2 } from '../data/types';
+import type { LandscapeRequests } from '../environment/requests';
+import { LandscapeIndex } from '../environment/spatial';
+import type { CampusDataset, Position2 } from '../data/types';
 import {
   DetailInstancer,
   centroidOf,
@@ -29,18 +31,89 @@ const BASE = FLOOR * 2;
 const PITCH = 3.4;
 const PLASTER = 0xf2e9d8;
 const TRIM = 0xfff6e2;
-const BRICK = 0xba604d;
+const BRICK = 0xd06a53;
 const REVEAL = 0xb5a58d;
 const FRAME = 0x433436;
 const GLASS = 0x53616a;
 
+// Mipmapped running bond, generated once for every residential wing.
+// Neutral white at the origin lets untextured trim share the same batch.
+function brickTile() {
+  const size = 256;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const row = y >> 3;
+      const sx = (x + 16 * (row % 2)) % size;
+      const mortar = sx % 32 === 0 || y % 8 === 0;
+      const tone = 173 + ((row * 53 + (sx >> 5) * 31) % 51) + ((sx * 19 + y * 7) % 9);
+      const k = (y * size + x) * 4;
+      pixels[k] = mortar ? 255 : tone;
+      pixels[k + 1] = mortar ? 255 : tone;
+      pixels[k + 2] = mortar ? 255 : tone;
+      pixels[k + 3] = 255;
+    }
+  const tile = new THREE.DataTexture(pixels, size, size);
+  tile.generateMipmaps = true;
+  tile.minFilter = THREE.LinearMipmapLinearFilter;
+  tile.magFilter = THREE.LinearFilter;
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+  tile.needsUpdate = true;
+  return tile;
+}
+
+// Project along the face tangent so that the brick courses stay level on
+// curved wings. Bake a soft contact gradient below the courses and at grade.
+function finish(g: THREE.BufferGeometry) {
+  const { position: p, normal: n, color: c } = g.attributes;
+  const uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
+  const brick = new THREE.Color(BRICK);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const isBrick = Math.abs(c.getX(i) - brick.r) < 0.0001 && Math.abs(c.getY(i) - brick.g) < 0.0001;
+    if (isBrick && Math.abs(n.getY(i)) < 0.1) {
+      const u = p.getX(i) * n.getZ(i) - p.getZ(i) * n.getX(i);
+      uv.setXY(i, u / 1.92, y / 2.56);
+    } else uv.setXY(i, 0.5 / 256, 0.5 / 256);
+    const shade = (y < 0.25 ? 0.75 : y < 0.9 ? 0.85 : 1) * (y >= BASE - 0.45 && y <= BASE ? 0.78 : 1);
+    c.setXYZ(i, c.getX(i) * shade, c.getY(i) * shade, c.getZ(i) * shade);
+  }
+  g.setAttribute('uv', uv);
+  return g;
+}
+
+// Clipped shrubs, with small irregularities around the pruning envelope.
+function hedgeModule() {
+  const g = new THREE.BoxGeometry(1, 1, 1, 6, 2, 3);
+  const pos = g.attributes.position;
+  const color = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i),
+      y = pos.getY(i),
+      z = pos.getZ(i);
+    const f = Math.sin(x * 147 + y * 41 + z * 77) * 0.5 + 0.5;
+    const edge = Math.max(0, Math.abs(x) - 0.37) + Math.max(0, Math.abs(z) - 0.3);
+    pos.setXYZ(i, x * (1 + 0.045 * f), y * (1 - 0.48 * edge) + 0.06 * f, z * (1 + 0.09 * f));
+    const tint = new THREE.Color(0x607e33).multiplyScalar((y + 0.84) * (0.52 + f * 0.62));
+    color.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  g.computeVertexNormals();
+  g.setAttribute('color', color);
+  return g;
+}
+
 // Single repeated bay in metre units. The outer face looks along +Z.
 // Build only visible faces, including the inside returns of the openings.
-function roomBay(levels: number): THREE.BufferGeometry {
+function roomBay(levels: number) {
+  const panes: number[] = [];
   const vertices: number[] = [],
     colors: number[] = [];
   type Point = [number, number, number];
   function quad(tint: number, a: Point, b: Point, c: Point, d: Point) {
+    if (tint === GLASS) {
+      panes.push(...a, ...b, ...c, ...a, ...c, ...d);
+      return;
+    }
     const color = new THREE.Color(tint);
     for (const p of [a, b, c, a, c, d]) {
       vertices.push(...p);
@@ -105,14 +178,18 @@ function roomBay(levels: number): THREE.BufferGeometry {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  return geometry;
+  const glazing = new THREE.BufferGeometry();
+  glazing.setAttribute('position', new THREE.Float32BufferAttribute(panes, 3));
+  glazing.computeVertexNormals();
+  return { opaque: finish(geometry), glazing };
 }
 
 export function buildHostelSystem(
   specs: HostelSpec[],
   materials: LandmarkMaterials,
-  _windows: DetailInstancer,
-  hedges: DetailInstancer,
+  dataset: CampusDataset,
+  requests: LandscapeRequests,
+  shrubMaterial: THREE.MeshStandardMaterial,
 ) {
   const group = new THREE.Group();
   group.name = 'landmark-hostels';
@@ -120,7 +197,15 @@ export function buildHostelSystem(
   const surface = materials.cream.clone();
   surface.color.set(0xffffff);
   surface.vertexColors = true;
-  const modules = new Map<number, DetailInstancer>();
+  surface.map = brickTile();
+  const modules = new Map<number, { walls: DetailInstancer; glass: DetailInstancer }>();
+  const garden = new LandscapeIndex(dataset);
+  const hedges = new DetailInstancer(hedgeModule(), shrubMaterial);
+  const clear = (x: number, z: number, r: number) =>
+    garden.pathClearance(x, z, false) > r &&
+    garden.pathClearance(x, z, true) > r &&
+    garden.nearestPolyDistance(garden.buildings, x, z, r) > r;
+
   const replacedIds: string[] = [];
 
   for (const spec of specs) {
@@ -133,7 +218,13 @@ export function buildHostelSystem(
     const centre = centroidOf(ring);
     const levels = spec.levels;
     const roof = levels * FLOOR;
-    if (!modules.has(levels)) modules.set(levels, new DetailInstancer(roomBay(levels), surface));
+    if (!modules.has(levels)) {
+      const { opaque, glazing } = roomBay(levels);
+      modules.set(levels, {
+        walls: new DetailInstancer(opaque, surface),
+        glass: new DetailInstancer(glazing, materials.glassDark),
+      });
+    }
     const bays = modules.get(levels)!;
     const walls = wallSegments(ring, centre);
     // A centroid test incorrectly reverses inward-facing courtyard walls.
@@ -184,7 +275,20 @@ export function buildHostelSystem(
       course(TRIM, BASE + 0.005, 0.82, 0.16);
       course(BRICK, BASE + 0.29, 0.74, 0.41);
       course(TRIM, BASE + 0.54, 0.79, 0.1);
-      course(TRIM, roof - FLOOR, 0.48, 0.24);
+      const portal = wall === entranceWall;
+      if (portal) {
+        // The central two-storey glazing interrupts the top string course.
+        const halfWidth = mid - 2.27;
+        part(TRIM, (halfWidth - left * 0.48) / 2, roof - FLOOR, 0.48, halfWidth + left * 0.48, 0.24);
+        part(
+          TRIM,
+          wall.length - (halfWidth - right * 0.48) / 2,
+          roof - FLOOR,
+          0.48,
+          halfWidth + right * 0.48,
+          0.24,
+        );
+      } else course(TRIM, roof - FLOOR, 0.48, 0.24);
       course(TRIM, roof, 0.42, 0.19);
       course(TRIM, roof + 1.04, 0.36, 0.16);
       for (const [extension, direction, at] of [
@@ -202,7 +306,6 @@ export function buildHostelSystem(
           roof - BASE,
         );
       }
-      const portal = wall === entranceWall;
       const spans = portal ? 2 : 1;
       const length = (wall.length - (portal ? 5.4 : 0)) / spans;
       for (let side = 0; side < spans; side++) {
@@ -219,10 +322,59 @@ export function buildHostelSystem(
         }
         for (let b = 0; b < count; b++) {
           const along = start + 0.21 + (b + 0.5) * width;
-          bays.box(wall.ax + wall.dx * along, 0, wall.az + wall.dz * along, wall.yaw, width / PITCH, 1, 1);
+          for (const layer of [bays.walls, bays.glass])
+            layer.box(wall.ax + wall.dx * along, 0, wall.az + wall.dz * along, wall.yaw, width / PITCH, 1, 1);
+        }
+      }
+      // Courtyard planting follows clear wall runs, broken wherever a mapped
+      // path crosses a prospective hedge. Never obstruct the proxy entrance.
+      if (
+        anchor &&
+        (anchor[0] - wall.midpoint[0]) * wall.nx + (anchor[1] - wall.midpoint[1]) * wall.nz > 0 &&
+        distance(wall) < 45
+      ) {
+        for (let k = 2; k < wall.length - 1.5; k += 2.5) {
+          if (portal && Math.abs(k - mid) < 4.2) continue;
+          const x = wall.ax + wall.dx * k + wall.nx * 2.1;
+          const z = wall.az + wall.dz * k + wall.nz * 2.1;
+          if ([-1, 0, 1].every((d) => clear(x + wall.dx * d, z + wall.dz * d, 0.75))) {
+            hedges.box(x, 0.48, z, wall.yaw, 2.52, 0.83, 1);
+          }
+          const tx = x + wall.nx * 2.3,
+            tz = z + wall.nz * 2.3;
+          if (
+            clear(tx, tz, 1.45) &&
+            garden.nearestPolyDistance(garden.buildings, tx, tz, 2.8) > 2.8 &&
+            requests.trees.every((t) => Math.hypot(t.x - tx, t.z - tz) > 9)
+          ) {
+            requests.trees.push({
+              x: tx,
+              z: tz,
+              height: 5.6 + (index % 3) * 0.6,
+              crownScale: 3.2,
+              flowering: index % 3 === 0,
+            });
+          }
         }
       }
       if (!portal) continue;
+      // Paired lower windows and a two-level gridded light over the lobby.
+      // See hostel1.jpeg and contemporary 04:33, 05:51.
+      for (let i = 2; i < levels - 2; i++) {
+        for (let j = -1; j <= 1; j++) {
+          const x = mid + j * 1.65;
+          part(FRAME, x, (i + 0.52) * FLOOR, 0.06, 1.42, 1.68);
+          for (const side of [-1, 1])
+            part(GLASS, x + side * 0.33, (i + 0.52) * FLOOR, 0.025, 0.59, 1.52, 0.06);
+        }
+      }
+      part(FRAME, mid, roof - FLOOR, 0.09, 4.58, 4.95);
+      for (let p = -1.5; p <= 1.5; p++)
+        for (const sign of [-1, 1]) {
+          part(0x587583, mid + p * 1.12, roof - FLOOR + sign * 1.22, 0.04, 1.05, 2.34, 0.09);
+        }
+      part(TRIM, mid, roof + 1.28, 0.4, 5.4, 0.46);
+      part(TRIM, mid, roof + 1.55, 0.56, 5.6, 0.14);
       // Recessed metal-framed vestibule and transom, contemporary 05:51.
       part(FRAME, mid, BASE / 2, 0.08, 5.4, BASE);
       for (let p = -1.5; p <= 1.5; p++) {
@@ -235,39 +387,23 @@ export function buildHostelSystem(
       for (let i = 0; i < 3; i++)
         part(0x766e64, mid, 0.06 * (3 - i), 0.4, 4.8, 0.12 * (3 - i), 0.12 + 0.4 * i);
     }
-
-    if (!entranceWall) continue;
-    const entranceAlong = entranceWall.length / 2;
-    const ex = entranceWall.nx,
-      ez = entranceWall.nz;
-    const portalWidth = 5.4;
-    // Low hedge strips along the courtyard-facing wall base (estimated landscaping).
-    const hedgeWall = entranceWall;
-    for (const side of [-1, 1]) {
-      for (let k = 0; k < 3; k += 1) {
-        const along = entranceAlong + side * (portalWidth / 2 + 3.2 + k * 3.4);
-        if (along < 2 || along > hedgeWall.length - 2) continue;
-        const hx = hedgeWall.ax + hedgeWall.dx * along + ex * 2.0;
-        const hz = hedgeWall.az + hedgeWall.dz * along + ez * 2.0;
-        const m = new THREE.Matrix4().compose(
-          new THREE.Vector3(hx, 0.55, hz),
-          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), hedgeWall.yaw),
-          new THREE.Vector3(2.8, 0.8, 1.1),
-        );
-        hedges.add(m);
-      }
-    }
   }
-
+  const hedgeMesh = hedges.build('landmark-hedges');
+  if (hedgeMesh) group.add(hedgeMesh);
   if (shell.length) {
-    const mesh = new THREE.Mesh(mergeColored(shell), surface);
+    const mesh = new THREE.Mesh(finish(mergeColored(shell)), surface);
     mesh.name = 'hostels-shell';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
   for (const [levels, bays] of modules) {
-    const mesh = bays.build('hostels-bays-' + levels);
-    if (mesh) group.add(mesh);
+    for (const [name, layer] of Object.entries(bays)) {
+      const mesh = layer.build('hostels-' + name + '-' + levels);
+      if (mesh) {
+        if (name === 'glass') mesh.castShadow = false;
+        group.add(mesh);
+      }
+    }
   }
   return { group, replacedIds };
 }

@@ -327,13 +327,13 @@ export function createLightingRig(
     if (useSun) {
       activeDir.copy(sunDir);
       lerpHex(a.sunColor, b.sunColor, blend, sun.color);
-      sun.intensity = sunIntensity;
+      sun.intensity = sunIntensity * .94;
     } else {
       activeDir.copy(MOON_DIR);
       lerpHex(a.moonColor, b.moonColor, blend, sun.color);
       sun.intensity = moonIntensity;
     }
-    hemisphere.intensity = a.hemi + (b.hemi - a.hemi) * blend;
+    hemisphere.intensity = (a.hemi + (b.hemi - a.hemi) * blend) * (1 + .32 * dayFactor);
     lerpHex(a.hemiSky, b.hemiSky, blend, hemisphere.color);
     lerpHex(a.hemiGround, b.hemiGround, blend, hemisphere.groundColor);
 

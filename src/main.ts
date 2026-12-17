@@ -323,7 +323,7 @@ async function start(): Promise<void> {
 
   function refreshPlace(force = false): void {
     placeAccum = 0;
-    const place = map.placeAt(player.x, player.z);
+    const place = map.placeAt(player.x, player.z, ui.getDestination());
     if (force || place?.id !== currentPlace?.id) {
       currentPlace = place;
       ui.setPlace(place);

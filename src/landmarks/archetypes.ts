@@ -1,6 +1,6 @@
 import { buildAcademicBlocks } from './academic';
 import * as THREE from 'three';
-import type { Position2 } from '../data/types';
+import type { CampusDataset, Position2 } from '../data/types';
 import {
   DetailInstancer,
   centroidOf,
@@ -299,6 +299,8 @@ export function buildCampusArchetypes(
   specs: BlockSpec[],
   materials: LandmarkMaterials,
   windows: DetailInstancer,
+  dataset: CampusDataset,
+  vertexProps: THREE.MeshStandardMaterial,
 ) {
   const group = new THREE.Group();
   group.name = 'landmark-archetypes';
@@ -306,10 +308,11 @@ export function buildCampusArchetypes(
   const institutional = newBuckets();
   const dining = newBuckets();
   const sports = newBuckets();
-  const academic = buildAcademicBlocks(specs, materials, group);
+  const academic = buildAcademicBlocks(specs, materials, group, dataset, vertexProps);
+  replacedIds.push(...academic);
   for (const spec of specs) {
-    replacedIds.push(spec.featureId);
     if (academic.has(spec.featureId)) continue;
+    replacedIds.push(spec.featureId);
     if (spec.style === 'isc') buildSportsShell(spec, sports, windows);
     else if (spec.style === 'dining') buildInstitutionalBlock(spec, dining, windows);
     else buildInstitutionalBlock(spec, institutional, windows);

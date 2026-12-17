@@ -986,6 +986,64 @@
     },
     {
       "type": "Feature",
+      "id": "node/10801539736",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5763023,
+          28.5334583
+        ]
+      },
+      "properties": {
+        "osm_type": "node",
+        "osm_id": 10801539736,
+        "class": "amenity",
+        "name": "SNU Gate No. 1",
+        "tags": {
+          "access": "private",
+          "barrier": "gate",
+          "name": "SNU Gate No. 1"
+        },
+        "local_geometry": {
+          "type": "Point",
+          "coordinates": [
+            196.43,
+            -936.64
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/10801539738",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          77.5809242,
+          28.5304298
+        ]
+      },
+      "properties": {
+        "osm_type": "node",
+        "osm_id": 10801539738,
+        "class": "amenity",
+        "name": "SNU Gate No. 2",
+        "tags": {
+          "access": "private",
+          "barrier": "gate",
+          "name": "SNU Gate No. 2"
+        },
+        "local_geometry": {
+          "type": "Point",
+          "coordinates": [
+            648.48,
+            -601.77
+          ]
+        }
+      }
+    },
+    {
+      "type": "Feature",
       "id": "node/11907748600",
       "geometry": {
         "type": "Point",
