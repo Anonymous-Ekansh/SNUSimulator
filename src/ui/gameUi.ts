@@ -210,6 +210,7 @@ export class GameUi {
 
     const root = document.createElement('div');
     root.id = 'game-ui';
+    root.classList.toggle('touch', this.coarsePointer);
     root.innerHTML = `
       <section id="title-screen" class="overlay title-screen" aria-label="Title screen">
         <div class="title-scrim"></div>
@@ -226,7 +227,7 @@ export class GameUi {
         <section class="title-menu">
           <h1 id="game-name"><span>SNU</span>
             <span class="h1-sub">SIMULATOR</span></h1>
-          <p class="tagline">Walk the lawns, courtyards and lakeside paths of a living SNU campus.</p>
+
           <div id="start-actions" class="title-actions">
             <button id="btn-explore" class="btn primary play-game" type="button"><span aria-hidden="true">▶</span> Play <kbd>↵</kbd></button>
             <button type="button" class="choose-start" id="choose-start" data-open-sheet="starts"><span aria-hidden="true">⌖</span> Choose starting point</button>
@@ -307,11 +308,15 @@ export class GameUi {
       </section>
 
       <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div id="move-zone" aria-hidden="true"></div>
         <div id="joystick" class="joystick" aria-label="Movement stick">
           <div class="joystick-ring"></div>
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
         <div class="touch-buttons">
+          <button type="button" id="touch-fly" class="touch-btn">Fly</button>
+          <button type="button" id="touch-swing" class="touch-btn">Swing</button>
+          <button type="button" id="touch-down" class="touch-btn hidden">Down</button>
           <button type="button" id="touch-sprint" class="touch-btn small">Sprint</button>
           <button type="button" id="touch-bike" class="touch-btn small">Bike</button>
           <button type="button" id="touch-view" class="touch-btn small">View</button>
@@ -476,7 +481,10 @@ export class GameUi {
                 <h3>Touch</h3>
                 <dl>
                   <dt>Left stick</dt><dd>Move</dd>
-                  <dt>Drag the view</dt><dd>Look around</dd>
+                  <dt>Right thumb</dt><dd>Drag to look around</dd>
+                  <dt>Fly</dt><dd>Hold Up or Down to change height. Tap Land to descend.</dd>
+                  <dt>Swing</dt><dd>Face a nearby building and tap Swing. Tap Release to let go.</dd>
+                  <dt>Interact</dt><dd>Tap the action that appears near a seat or library door.</dd>
                   <dt>Jump</dt><dd>Jump</dd>
                   <dt>Sprint</dt><dd>Toggle sprint</dd>
                   <dt>Bike</dt><dd>Mount or leave the bicycle</dd>
@@ -828,7 +836,10 @@ export class GameUi {
     this.bindTouchControls();
   }
 
+  private resetTouch = (): void => {};
+
   private bindTouchControls(): void {
+    const zone = document.querySelector<HTMLElement>('#move-zone')!;
     const joystick = document.querySelector<HTMLElement>('#joystick')!;
     const knob = document.querySelector<HTMLElement>('#joystick-knob')!;
     const input = this.options.input;
@@ -849,38 +860,52 @@ export class GameUi {
       activeId = null;
       knob.style.transform = 'translate(0px, 0px)';
       input.setJoystick(0, 0);
-    };
-    joystick.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      activeId = event.pointerId;
-      try { joystick.setPointerCapture(event.pointerId); } catch { /* ignore */ }
-      joystick.classList.add('active');
-      update(event);
-    });
-    joystick.addEventListener('pointermove', (event) => {
-      if (event.pointerId !== activeId) return;
-      event.preventDefault();
-      update(event);
-    });
-    const end = (event: PointerEvent): void => {
-      if (event.pointerId !== activeId) return;
+      joystick.removeAttribute('style');
       joystick.classList.remove('active');
-      reset();
     };
-    joystick.addEventListener('pointerup', end);
-    joystick.addEventListener('pointercancel', end);
-
-    document.querySelector<HTMLButtonElement>('#touch-jump')!.addEventListener('pointerdown', (event) => {
-      event.preventDefault();
-      input.queueJump();
-      document.querySelector('#touch-jump')!.classList.add('pressed');
-    });
-    const jumpBtn = document.querySelector<HTMLButtonElement>('#touch-jump')!;
-    const clearPress = (): void => jumpBtn.classList.remove('pressed');
-    jumpBtn.addEventListener('pointerup', clearPress);
-    jumpBtn.addEventListener('pointercancel', clearPress);
-    jumpBtn.addEventListener('pointerleave', clearPress);
+    const end = (): void => {
+      reset();
+      input.setTouchLift(0);
+    };
+    for (const surface of [zone, joystick]) {
+      surface.addEventListener('pointerdown', (event) => {
+        if (activeId !== null) return;
+        event.preventDefault();
+        activeId = event.pointerId;
+        if (surface === zone) {
+          const radius = joystick.offsetWidth / 2;
+          const bounds = zone.getBoundingClientRect();
+          joystick.style.left = Math.max(bounds.left, Math.min(bounds.right - 2*radius, event.clientX - radius)) + 'px';
+          joystick.style.top = Math.max(bounds.top, Math.min(bounds.bottom - 2*radius, event.clientY - radius)) + 'px';
+        }
+        try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already cancelled */ }
+        joystick.classList.add('active');
+        update(event);
+      });
+      surface.addEventListener('pointermove', event => {
+        if (event.pointerId === activeId) update(event);
+      });
+      for (const type of ['pointerup','pointercancel','lostpointercapture'] as const) {
+        surface.addEventListener(type, event => {
+          if (event.pointerId === activeId) reset();
+        });
+      }
+    }
+    window.addEventListener('blur', end);
+    window.addEventListener('resize', end);
+    this.resetTouch = end;
+    document.querySelector('#touch-fly')!.addEventListener('click', () => input.onAction('fly'));
+    document.querySelector('#touch-swing')!.addEventListener('click', () => input.onAction('rope'));
+    for (const id of ['touch-jump','touch-down']) {
+      const button = document.getElementById(id)!;
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        if (this.lastHud?.motion === 'Fly') input.setTouchLift(id === 'touch-jump' ? 1 : -1);
+        else if (id === 'touch-jump') input.queueJump();
+      });
+      button.addEventListener('lostpointercapture', () => input.setTouchLift(0));
+    }
 
     const sprintBtn = document.querySelector<HTMLButtonElement>('#touch-sprint')!;
     sprintBtn.addEventListener('click', () => {
@@ -1153,6 +1178,7 @@ export class GameUi {
 
   setMode(mode: AppMode): void {
     this.mode = mode;
+    if (mode !== 'explore') this.resetTouch();
     if (mode === 'free') {
       this.titleScreen.classList.add('hidden');
       this.hud.classList.add('hidden');
@@ -1238,8 +1264,8 @@ export class GameUi {
   redrawFullMap(): void {
     if (!this.mapOpen) return;
     const wrap = this.fullmap.parentElement!;
-    const availW = Math.max(200, wrap.clientWidth - 8);
-    const availH = Math.max(240, wrap.clientHeight - 34);
+    const availW = Math.max(1, wrap.clientWidth - 8);
+    const availH = Math.max(1, wrap.clientHeight - 34);
     const aspect = this.map.base.width / this.map.base.height;
     let w = availW;
     let h = w / aspect;
@@ -1544,6 +1570,15 @@ export class GameUi {
   private lastHud: HudState | null = null;
 
   updateHud(state: HudState, dt: number): void {
+    if (this.coarsePointer && this.lastHud?.motion !== state.motion) {
+      const flying = state.motion === 'Fly';
+      if (!flying) this.options.input.setTouchLift(0);
+      document.getElementById('touch-fly')!.textContent = flying ? 'Land' : 'Fly';
+      document.getElementById('touch-jump')!.textContent = flying ? 'Up' : 'Jump';
+      document.getElementById('touch-down')!.classList.toggle('hidden', !flying);
+      document.getElementById('touch-swing')!.classList.toggle('hidden', flying);
+      document.getElementById('touch-swing')!.textContent = state.motion === 'Swing' ? 'Release' : 'Swing';
+    }
     this.lastHud = state;
     const stop = this.walk[0];
     if (stop && (this.placeId === stop.id || Math.hypot(stop.x-state.x, stop.z-state.z) < 9)) {

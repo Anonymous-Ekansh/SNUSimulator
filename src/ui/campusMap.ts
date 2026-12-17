@@ -659,7 +659,7 @@ export class CampusMap {
 
     // North indicator.
     ctx.save();
-    ctx.translate(size - 15 * dpr, 15 * dpr);
+    ctx.translate(center, 15 * dpr);
     ctx.beginPath();
     ctx.arc(0, 0, 10 * dpr, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(251, 249, 243, .94)';
@@ -674,7 +674,7 @@ export class CampusMap {
     ctx.lineTo(-2.6 * dpr, -2 * dpr);
     ctx.closePath();
     ctx.fill();
-    ctx.font = `700 ${Math.round(8.5 * dpr)}px Georgia, serif`;
+    ctx.font = `700 ${Math.round(8.5 * dpr)}px "DM Sans Variable", Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#292923';
@@ -739,7 +739,7 @@ export class CampusMap {
         ctx.stroke();
 
         const tagFont = Math.max(11 * dpr, 14 * u);
-        ctx.font = `600 ${tagFont}px Georgia, "Times New Roman", serif`;
+        ctx.font = `600 ${tagFont}px "DM Sans Variable", Arial, sans-serif`;
         const text = selected.name;
         const w = ctx.measureText(text).width;
         const padX = 9 * u;
@@ -798,7 +798,7 @@ export class CampusMap {
     ctx.lineTo(-badgeR * 0.26, -badgeR * 0.18);
     ctx.closePath();
     ctx.fill();
-    ctx.font = `700 ${Math.round(badgeR * 0.82)}px Georgia, serif`;
+    ctx.font = `700 ${Math.round(badgeR * 0.82)}px "DM Sans Variable", Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#292923';
@@ -824,7 +824,7 @@ export class CampusMap {
     ctx.moveTo(bx + barLen, by - barH * 0.7);
     ctx.lineTo(bx + barLen, by + barH * 0.7);
     ctx.stroke();
-    ctx.font = `600 ${scaleFont}px Georgia, "Times New Roman", serif`;
+    ctx.font = `600 ${scaleFont}px "DM Sans Variable", Arial, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#292923';

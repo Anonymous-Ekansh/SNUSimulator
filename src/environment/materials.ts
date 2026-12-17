@@ -254,18 +254,18 @@ function treeImpostorTexture(): THREE.CanvasTexture {
   ctx.closePath();
   ctx.fill();
   // Crown: layered leaf dabs, darker at the base and inside, lighter on top.
-  const tones = ['#3c5f33', '#486d3b', '#557d44', '#628c4d', '#70995a'];
-  for (let i = 0; i < 150; i += 1) {
+  const tones = ['#344728', '#486332', '#5c7836', '#789449', '#91aa56'];
+  for (let i = 0; i < 380; i += 1) {
     const angle = rng() * Math.PI * 2;
     const radius = Math.sqrt(rng());
     const cx = 64 + Math.cos(angle) * radius * 49;
     const cy = 48 + Math.sin(angle) * radius * 42;
     if (cy > 92) continue;
     const hFactor = 1 - (cy - 6) / 92;
-    const toneIndex = Math.min(tones.length - 1, Math.floor((0.45 - hFactor * 0.35 + rng() * 0.55) * tones.length));
+    const toneIndex = Math.min(tones.length - 1, Math.floor((0.05 + hFactor * 0.55 + rng() * 0.4) * tones.length));
     ctx.fillStyle = tones[Math.max(0, toneIndex)];
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 5 + rng() * 7, 4 + rng() * 6, rng() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, 2 + rng() * 6, 2 + rng() * 5, rng() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
   const texture = new THREE.CanvasTexture(canvas);

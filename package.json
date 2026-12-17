@@ -11,6 +11,8 @@
     "test:boot": "playwright test tests/base-world.spec.ts"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "three": "0.181.1"
   },
   "devDependencies": {

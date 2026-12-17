@@ -24,6 +24,7 @@ export class InputManager {
   private joyX = 0;
   private joyY = 0;
   private touchSprint = false;
+  private touchLift = 0;
 
   onAction: (action: InputAction) => void = () => {};
   onPointerLock: (locked: boolean) => void = () => {};
@@ -55,6 +56,7 @@ export class InputManager {
       this.lookDx = 0;
       this.lookDy = 0;
       this.jumpQueued = false;
+      this.touchLift = 0;
       this.touchLookId = null;
     }
   }
@@ -101,6 +103,7 @@ export class InputManager {
     this.joyY = 0;
     this.touchSprint = false;
     this.touchLookId = null;
+    this.touchLift = 0;
   };
 
   private handlePointerLockChange = (): void => {
@@ -150,6 +153,7 @@ export class InputManager {
 
   private handleTouchDown = (event: PointerEvent): void => {
     if (!this.enabled || event.pointerType !== 'touch') return;
+    event.preventDefault();
     if (this.touchLookId !== null) return;
     this.touchLookId = event.pointerId;
     this.lastTouchX = event.clientX;
@@ -209,8 +213,12 @@ export class InputManager {
     return { x, y };
   }
 
+  setTouchLift(direction: -1 | 0 | 1): void {
+    this.touchLift = this.enabled ? direction : 0;
+  }
+
   lift(): number {
-    return Number(this.keys.has('Space')) - Number(this.keys.has('KeyQ'));
+    return this.touchLift || Number(this.keys.has('Space')) - Number(this.keys.has('KeyQ'));
   }
 
   sprintDown(): boolean {

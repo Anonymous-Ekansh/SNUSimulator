@@ -544,7 +544,7 @@ async function start(): Promise<void> {
       camZ,
       destination: dest,
       destinationDistance: destDist,
-      motion: player.flying ? 'Fly' : player.bike ? 'Bike' : player.sprinting ? 'Run' : 'Walk',
+      motion: player.rope.visible ? 'Swing' : player.flying ? 'Fly' : player.bike ? 'Bike' : player.sprinting ? 'Run' : 'Walk',
     }, dt);
   }
 
@@ -800,7 +800,7 @@ async function start(): Promise<void> {
       onBikeToggle: () => {
         if (mode !== 'explore') return;
         const riding = player.toggleBike();
-        ui.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
+        ui.showToast(riding ? 'Bicycle mounted · Tap Sprint to pedal faster' : 'On foot');
       },
       onFrontToggle: () => player.toggleFrontView(),
       onViewToggle: () => {
@@ -853,8 +853,14 @@ async function start(): Promise<void> {
     if (mode !== 'explore') return;
     if (action === 'map') openMap();
     else if (action === 'front') player.toggleFrontView();
-    else if (action === 'fly') ui.showToast(player.toggleFlight());
-    else if (action === 'rope') ui.showToast(player.toggleRope());
+    else if (action === 'fly') {
+      const message = player.toggleFlight();
+      ui.showToast(ui.coarsePointer && player.flying && message.startsWith('Flight') ? 'Hold Up or Down to change height' : message);
+    }
+    else if (action === 'rope') {
+      const message = player.toggleRope();
+      ui.showToast(ui.coarsePointer && player.rope.visible ? 'Steer with the stick · Tap Release to let go' : message);
+    }
     else if (action === 'interact') doInteract();
     else if (action === 'fullscreen') toggleFullscreen();
     else if (action === 'bike') {

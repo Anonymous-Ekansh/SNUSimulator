@@ -22,7 +22,8 @@ test('title screen, options, exploration start and pause menu', async ({ page })
   await expect(page.locator('#title-screen h1')).toHaveText('SNU SIMULATOR');
   const fonts = await page.locator('#game-name span').evaluateAll(parts =>
     parts.map(el => [getComputedStyle(el).fontFamily, getComputedStyle(el).fontWeight]));
-  expect(fonts[1]).toEqual(fonts[0]);
+  expect(fonts[0]).toEqual([expect.stringContaining('Instrument Serif'), '400']);
+  expect(fonts[1]).toEqual([expect.stringContaining('DM Sans'), '600']);
   await expect(page.locator('.dev-panel')).toHaveCount(0);
   await expect(page.locator('.env-panel')).toHaveCount(0);
   await expect(page.locator('#hud')).toBeHidden();

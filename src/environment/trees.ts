@@ -1,4 +1,4 @@
-import { leafMaterial, sprays } from './leaves';
+import { leafMaterial, sprays, type BranchTip } from './leaves';
 import * as THREE from 'three';
 import { mergeColored, paintGeometry, type MaterialLibrary } from './materials';
 import type { QualityPreset } from './quality';
@@ -96,14 +96,14 @@ function cylinder(rTop: number, rBottom: number, height: number, bottomY: number
 }
 
 function frond(angle: number, length: number, droop: number, hex: number, crown: [number, number, number]): THREE.BufferGeometry {
-  const steps = 3;
+  const steps = 8;
   const pts: { x: number; y: number; w: number }[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     pts.push({
       x: length * t,
       y: 0.14 * t - droop * t * t,
-      w: 0.075 * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) + 0.006,
+      w: (i % 2 ? .06 : .038) * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) + 0.006,
     });
   }
   const pos: number[] = [];
@@ -123,22 +123,27 @@ function frond(angle: number, length: number, droop: number, hex: number, crown:
   return paintGeometry(g, hex);
 }
 
-function broadleafDetail(): THREE.BufferGeometry {
-  return mergeColored([
-    cylinder(0.028, 0.05, 0.54, 0, 6, BARK),
-    limb([0, 0.34, 0], [0.2, 0.62, 0.08], 0.022),
-    limb([0, 0.36, 0], [-0.19, 0.62, -0.06], 0.022),
-    limb([0, 0.38, 0], [0.03, 0.64, 0.18], 0.02),
-    limb([0, 0.4, 0], [-0.04, 0.68, -0.16], 0.02),
-    blob(0.24, 0.0, 0.78, 0.0, 0x5c8747),
-    blob(0.19, 0.24, 0.7, 0.06, 0x4e7740),
-    blob(0.19, -0.22, 0.73, -0.04, 0x537c42),
-    blob(0.17, 0.07, 0.66, 0.22, 0x476f3b),
-    blob(0.17, -0.08, 0.68, -0.22, 0x4a723d),
-    blob(0.15, 0.12, 0.88, -0.04, 0x6c9654),
-    blob(0.14, -0.13, 0.85, 0.11, 0x648e4f),
-    blob(0.13, 0.02, 0.93, 0.03, 0x73a05c),
-  ]);
+// Estimated visual profiles only. Keep the existing root transforms, crown
+// scale and height. A separate seed leaves the campus placement stream intact.
+function branchingTree(tall: boolean) {
+  const rng = mulberry32(tall ? 451 : 927);
+  const tips: BranchTip[] = [];
+  const parts = [cylinder(.02, .044, .45, 0, 8, BARK), limb([0,.4,0],[.01,.84,0],.021)];
+  for (let i = 0; i < 10; i++) {
+    const angle = i * 2.4;
+    const reach = (tall ? .096 : .238) * (1 - .52 * (i/10)**2);
+    const h = .56 + .032*i + rng()*.035;
+    const fork: BranchTip = [Math.cos(angle)*reach*.65,h-.1,Math.sin(angle)*reach*.65];
+    parts.push(limb([0,.31+i*.039,0],fork,.014));
+    for (const side of [-1,1]) {
+      const a = angle + side * .42;
+      const tip: BranchTip = [Math.cos(a)*reach,h+.035*side,Math.sin(a)*reach];
+      parts.push(limb(fork,tip,.007));
+      tips.push(tip);
+    }
+    tips.push([fork[0],h,fork[2]]);
+  }
+  return {wood: mergeColored(parts), tips};
 }
 
 function broadleafSimple(): THREE.BufferGeometry {
@@ -149,19 +154,6 @@ function broadleafSimple(): THREE.BufferGeometry {
     blob(0.19, -0.18, 0.7, -0.03, 0x4f7a3f, 0),
     blob(0.14, 0.04, 0.6, 0.17, 0x486f3a, 0),
     blob(0.15, 0.02, 0.87, 0, 0x648f52, 0),
-  ]);
-}
-
-function tallDetail(): THREE.BufferGeometry {
-  return mergeColored([
-    cylinder(0.022, 0.042, 0.68, 0, 6, 0x71604d),
-    limb([0, 0.48, 0], [0.1, 0.68, 0.03], 0.018, 0x71604d),
-    limb([0, 0.52, 0], [-0.09, 0.75, 0], 0.018, 0x71604d),
-    blob(0.17, 0.0, 0.62, 0.0, 0x547f44),
-    blob(0.13, 0.11, 0.7, 0.03, 0x4a743d),
-    blob(0.14, -0.1, 0.77, 0.0, 0x58834a),
-    blob(0.13, 0.03, 0.85, 0.02, 0x5f8b50),
-    blob(0.09, 0.0, 0.94, 0.0, 0x6f9a5b),
   ]);
 }
 
@@ -570,9 +562,11 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   const group = new THREE.Group();
   group.name = 'environment-trees';
 
+  const broadleaf = branchingTree(false);
+  const tall = branchingTree(true);
   const detailGeo: Record<TreeSpecies, THREE.BufferGeometry> = {
-    broadleaf: broadleafDetail(),
-    tall: tallDetail(),
+    broadleaf: broadleaf.wood,
+    tall: tall.wood,
     palm: palmDetail(),
   };
   const simpleGeo: Record<TreeSpecies, THREE.BufferGeometry> = {
@@ -587,9 +581,20 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   for (const tree of trees) speciesList[tree.species].push(tree);
 
   const leaf = leafMaterial();
+  const bark = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  bark.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 vWood;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n vWood = position;');
+    shader.fragmentShader = 'varying vec3 vWood;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      if (vColor.r > vColor.g) {
+        float grain = sin(vWood.x*960. + vWood.z*560. + 2.*sin(vWood.y*29.));
+        diffuseColor.rgb *= .9 + .14*grain + .08*sin(vWood.y*120. + grain);
+      }`);
+  };
   const crowns = {
-    broadleaf: sprays(detailGeo.broadleaf, leaf, counts.broadleaf),
-    tall: sprays(detailGeo.tall, leaf, counts.tall),
+    broadleaf: sprays(broadleaf.tips, leaf, counts.broadleaf, false),
+    tall: sprays(tall.tips, leaf, counts.tall, true),
     palm: null,
   };
   group.add(crowns.broadleaf, crowns.tall);
@@ -601,7 +606,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   const buffers: Record<TreeSpecies, SpeciesBuffers> = {} as Record<TreeSpecies, SpeciesBuffers>;
   for (const species of ['broadleaf', 'tall', 'palm'] as TreeSpecies[]) {
     const max = counts[species];
-    const near = new THREE.InstancedMesh(detailGeo[species], materials.vertexVegetation, Math.max(1, max));
+    const near = new THREE.InstancedMesh(detailGeo[species], bark, Math.max(1, max));
     near.name = `trees-${species}-detail`;
     near.castShadow = true;
     near.receiveShadow = false;
@@ -669,7 +674,8 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           nearDummy.rotation.set(0, t.yaw, 0);
           nearDummy.scale.set(t.crownScale, t.height, t.crownScale);
           nearDummy.updateMatrix();
-          if (leaves && preset.grassRadius && d2 + camY*camY < 85*85) {
+          if (leaves) {
+            leaves.setColorAt(leaves.count, t.tint);
             leaves.setMatrixAt(leaves.count++, nearDummy.matrix);
           }
           buf.near.setMatrixAt(n, nearDummy.matrix);
@@ -697,6 +703,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
       if (leaves) {
         leaves.visible = leaves.count > 0;
         leaves.instanceMatrix.needsUpdate = true;
+        if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
       }
       buf.near.count = n;
       buf.far.count = f;
