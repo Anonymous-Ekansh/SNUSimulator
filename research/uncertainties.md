@@ -75,4 +75,4 @@
 - **Title camera:** the five title shots and their timings are art direction showing the reconstructed campus.
 - **Map content:** minimap and full map draw only verified dataset features plus the four estimated waypoints. Names come from OSM. The map has fixed north-up orientation and fixed zoom.
 - **Persistence:** only quality, time of day, last spawn choice and character colours are saved in browser storage; player position is not saved.
-- **Provisional title:** "Nadar Trails" is a working title, not a confirmed project name.
+- **Application title:** The project is now named "SNU Simulator".

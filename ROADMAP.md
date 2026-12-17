@@ -76,7 +76,7 @@ Implemented (details and measurements in `research/gameplay-validation.md`):
 - Collision with building footprints, water, campus boundary and circular prop obstacles; sliding, nearest-free recovery, ground clamp, camera obstruction pull-in.
 - Minimap and full-screen map rendered from the same dataset; player arrow and view cone, landmark labels, searchable destinations, map-click waypoints, live destination distance.
 - Eight estimated public spawn points; estimated navigation waypoints for Hostel 1 Courtyard, Sports Courts, Central Vista Walk and Academic Blocks.
-- Original provisional title screen "Nadar Trails" with cinematic campus camera, Explore Campus, graphics and time controls, character sheet, controls, pause menu, fullscreen button, loading progress and touch controls.
+- Original title screen "SNU Simulator" with cinematic campus camera, Explore Campus, graphics and time controls, character sheet, controls, pause menu, fullscreen button, loading progress and touch controls.
 - Graceful WebGL 2 fallback, dataset failure with Reload, and context-loss message with Reload.
 - Six automated gameplay tests plus the existing three suites passing; screenshots and overview sheets in `research/screenshots/game-*.png`.
 

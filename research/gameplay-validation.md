@@ -2,7 +2,7 @@
 
 Date: 2026-12-17
 
-This phase turns the reconstructed campus into a playable browser exploration simulator. The provisional project title in the interface is **Nadar Trails**; it is an original working name and not final. No interface element, branding or asset is copied from Stanford Simulator.
+This phase turns the reconstructed campus into a playable browser exploration simulator. The application title is **SNU Simulator**. No interface element, branding or asset is copied from Stanford Simulator.
 
 ## Scope delivered
 
@@ -86,7 +86,7 @@ The authoritative list is `SPAWN_POINTS` in `src/player/spawns.ts` (eight entrie
 
 - The character is an original procedural figure (capsule limbs, cylinder torso, sphere head with simple face and hair cap) built from vertex-coloured geometry with one standard material: 5 meshes (body, two arms, two legs). It has idle, walk, run, jump and pedalling poses; no third-party model, rig, animation clip or texture is used.
 - The bicycle is original procedural geometry (frame tubes, saddle, handlebar, crank, two spinning wheels): 3 meshes. It is mounted anywhere while on foot; no bicycle racks exist in the dataset, so mounting is not tied to a location.
-- Character colours: 6 shirts, 4 trousers, 4 skin tones, 4 hair colours, 4 shoe colours, 5 bicycle colours — 7,680 combinations, saved in `localStorage` under `nadar-trails-character-v1`. Quality, time of day and spawn persist under `nadar-trails-settings-v1`; invalid stored values fall back to defaults.
+- Character colours: 6 shirts, 4 trousers, 4 skin tones, 4 hair colours, 4 shoe colours, 5 bicycle colours — 7,680 combinations, saved in `localStorage` under `snu-simulator-character-v1` (with legacy Nadar Trails migration). Quality, time of day and spawn persist under `snu-simulator-settings-v1`; invalid stored values fall back to defaults.
 - Interface style: deep green glass panels, cream text, muted gold accents and a serif display face for titles; HUD keeps the centre of the view clear (minimap top-right, small buttons top-left, transient banner top-centre, hint fades after 9 s).
 - Title screen uses a slow camera move across five real reconstructed places (library, hostel courtyard, lake, aerial campus, vista axis). It is art direction, not a claim about campus layout.
 - Touch layout (coarse pointer): left virtual stick, drag anywhere on the view to look, Sprint (toggle), Bike, View and Jump buttons bottom-right, map and pause top-left; the HUD hint and attribution are hidden on touch to avoid overlap.

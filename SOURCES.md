@@ -1,6 +1,6 @@
 # Sources and provenance
 
-All proprietary imagery, photographs and videos are reference-only and are not included as distributable game assets. OpenStreetMap is the only geometry source in the current research pack.
+All proprietary imagery, photographs and videos are reference-only and are not included as distributable game assets. Snoopy is now the primary current named-place source; the local GeoJSON remains the physical fallback geometry until footprint reconciliation is complete.
 
 ## Open geodata
 
@@ -10,7 +10,7 @@ All proprietary imagery, photographs and videos are reference-only and are not i
 
 ## Interactive visual references
 
-- [Snoopy campus map](https://snoopy.rohitjg.com/) — inspected in map and satellite modes. All 64 named locations were reviewed. Reuse permission/license was not established, so Snoopy data is not copied into the distributable geometry; it is used only to flag names and conflicts.
+- [Snoopy campus map](https://snoopy.rohitjg.com/) — inspected in map and satellite modes. Its current public named-place anchors are cached in [data/snoopy-places.json](data/snoopy-places.json) for navigation and reconciliation; no Snoopy imagery, tiles or proprietary meshes are redistributed.
 - [Google Earth SNU search](https://earth.google.com/web/search/Shiv+Nadar+University,+Dadri,+India) — overhead and tilted views inspected for organisation, roof patterns, vegetation and surroundings. Detailed 3D building meshes were unavailable. No imagery, tiles or meshes were extracted.
 
 ## Official university sources
@@ -29,6 +29,7 @@ All proprietary imagery, photographs and videos are reference-only and are not i
 - [Indoor Sports Stadium — INI Design Studio](https://inidesignstudio.com/portfolio/indoor-sports-stadium-snu/) — long-span steel concept and programme.
 - [2017 NDTV Design & Architecture Award](https://sites.ndtv.com/daawards/awards-2017-architecture-award-institutional-indoor-sports-complex/) — ISC award reference.
 - [Hostels 4 and 5 — AEON](https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/) — hostel estate/project context.
+- [Official 3D walkthrough (local copy)](research/3dwalkthrough.mp4) — sampled locally every 4 seconds; cached contact sheets and scene notes in `research/video-walkthrough-manifest.json`. Used for architectural appearance and public-realm cues only; no frames or meshes are shipped as runtime textures/models.
 - [Third-party 4K drone fly-through](https://www.youtube.com/watch?v=IkUshWBjqes) — source identified; full frame review incomplete due public-source throttling, so it does not currently support inventory facts.
 
 ## User-provided references

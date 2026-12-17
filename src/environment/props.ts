@@ -537,7 +537,9 @@ export function buildProps(
   }
 
   // ---------------- Distance-based instanced grass tufts ----------------
-  const grassGeometry = bladeGeometry(5, 0.095, 0.32, 0x587848, 0x8fa968, 0.28);
+  // Keep lawn detail as a soft, sparse texture-like accent. Tall isolated
+  // spikes read as weeds in the walking camera and overwhelm the architecture.
+  const grassGeometry = bladeGeometry(3, 0.12, 0.19, 0x6f8d56, 0xa0b97c, 0.22);
   const grassCapacity = 2800;
   const grassMesh = new THREE.InstancedMesh(grassGeometry, materials.grassBlades, grassCapacity);
   grassMesh.name = 'environment-grass-tufts';

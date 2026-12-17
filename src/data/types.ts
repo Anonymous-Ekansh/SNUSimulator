@@ -26,6 +26,15 @@ export interface CampusDataset {
   type: 'FeatureCollection';
   name: string;
   features: CampusFeature[];
+  snoopy_places?: SnoopyPlace[];
+}
+
+export interface SnoopyPlace {
+  name: string;
+  type: string;
+  lat: number;
+  lng: number;
+  pin: [number, number] | null;
 }
 
 export interface WorldBounds {

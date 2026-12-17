@@ -19,7 +19,7 @@ test('title screen, options, exploration start and pause menu', async ({ page })
   await page.waitForSelector('#loading.hidden', { timeout: 40_000 });
 
   await expect(page.locator('#title-screen')).toBeVisible();
-  await expect(page.locator('#title-screen h1')).toHaveText('Nadar Trails');
+  await expect(page.locator('#title-screen h1')).toHaveText('SNU Simulator');
   await expect(page.locator('.dev-panel')).toHaveCount(0);
   await expect(page.locator('.env-panel')).toHaveCount(0);
   await expect(page.locator('#hud')).toBeHidden();
@@ -57,7 +57,7 @@ test('title screen, options, exploration start and pause menu', async ({ page })
   const coral = String(0xbc5a48);
   await page.click(`.swatch[data-key="shirt"][data-hex="${coral}"]`);
   expect(await page.evaluate(() => window.__SNU_DEV__!.player!.character.getColors().shirt)).toBe(0xbc5a48);
-  expect(await page.evaluate(() => localStorage.getItem('nadar-trails-character-v1'))).toContain(String(0xbc5a48));
+  expect(await page.evaluate(() => localStorage.getItem('snu-simulator-character-v1'))).toContain(String(0xbc5a48));
   await page.screenshot({ path: 'research/screenshots/game-character.png' });
   // Back to the default teal shirt for the remaining views.
   await page.click(`.swatch[data-key="shirt"][data-hex="${String(0x2f6570)}"]`);

@@ -64,7 +64,10 @@ function limb(from: [number, number, number], to: [number, number, number], r: n
   return paintGeometry(g, hex);
 }
 
-function blob(r: number, x: number, y: number, z: number, hex: number, detail = 1, flat = 0.84): THREE.BufferGeometry {
+// Two subdivision levels keep the near canopy silhouette rounded without
+// creating per-tree meshes; the result is still one shared instanced geometry
+// per species and remains within the scene triangle budget.
+function blob(r: number, x: number, y: number, z: number, hex: number, detail = 2, flat = 0.84): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(r, detail);
   g.scale(1, flat, 1);
   g.translate(x, y, z);

@@ -28,8 +28,10 @@ const errorBox = document.querySelector<HTMLElement>('#error')!;
 const errorMessage = document.querySelector<HTMLElement>('#error-message')!;
 const retryButton = document.querySelector<HTMLButtonElement>('#retry-button')!;
 
-const SETTINGS_KEY = 'nadar-trails-settings-v1';
-const COLORS_KEY = 'nadar-trails-character-v1';
+const SETTINGS_KEY = 'snu-simulator-settings-v1';
+const COLORS_KEY = 'snu-simulator-character-v1';
+const LEGACY_SETTINGS_KEY = 'nadar-trails-settings-v1';
+const LEGACY_COLORS_KEY = 'nadar-trails-character-v1';
 const DEFAULT_SPAWN = 'library-forecourt';
 
 interface SavedSettings {
@@ -46,7 +48,7 @@ function setProgress(message: string, value: number): void {
 function fail(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
   loading.classList.remove('hidden');
-  loadingStatus.textContent = 'Nadar Trails could not start in this browser.';
+  loadingStatus.textContent = 'SNU Simulator could not start in this browser.';
   progress.parentElement?.classList.add('error');
   errorMessage.textContent = message;
   errorBox.classList.remove('hidden');
@@ -58,7 +60,7 @@ retryButton.addEventListener('click', () => location.reload());
 
 function loadSavedSettings(): SavedSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as SavedSettings;
     const out: SavedSettings = {};
@@ -82,7 +84,7 @@ function saveSettings(settings: SavedSettings): void {
 
 function loadSavedColors(): CharacterColors {
   try {
-    const raw = localStorage.getItem(COLORS_KEY);
+    const raw = localStorage.getItem(COLORS_KEY) ?? localStorage.getItem(LEGACY_COLORS_KEY);
     if (!raw) return { ...DEFAULT_CHARACTER_COLORS };
     const parsed = JSON.parse(raw) as Partial<Record<CharacterColorKey, unknown>>;
     const out = { ...DEFAULT_CHARACTER_COLORS };

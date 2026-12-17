@@ -147,12 +147,12 @@ export class GameUi {
         <div class="title-scrim"></div>
         <div class="title-top">
           <span class="brand-mark" aria-hidden="true">NT</span>
-          <span class="brand-note">Provisional title · playable preview</span>
+          <span class="brand-note">Shiv Nadar University · interactive campus</span>
         </div>
         <div class="title-content">
           <p class="eyebrow">Shiv Nadar University · campus exploration</p>
-          <h1>Nadar Trails</h1>
-          <p class="tagline">Walk the lawns, courtyards and lakeside paths of a campus rebuilt from open map data.</p>
+          <h1>SNU Simulator</h1>
+          <p class="tagline">Walk the lawns, courtyards and lakeside paths of a living SNU campus.</p>
           <div class="title-actions">
             <label class="field">
               <span>Start at</span>
@@ -172,7 +172,7 @@ export class GameUi {
           </nav>
           <p class="title-meta" id="title-time-label"></p>
         </div>
-        <p class="title-foot">Unofficial visualisation · Map data © OpenStreetMap contributors</p>
+        <p class="title-foot">Unofficial visualisation · Current place anchors from Snoopy</p>
       </section>
 
       <section id="hud" class="hud hidden" aria-label="Exploration heads-up display">
@@ -203,7 +203,7 @@ export class GameUi {
           <span><kbd>P</kbd> pause</span>
         </div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <p class="hud-credit">Map data © OpenStreetMap contributors</p>
+        <p class="hud-credit">Current place anchors from Snoopy · geometry attribution in Sources</p>
       </section>
 
       <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
