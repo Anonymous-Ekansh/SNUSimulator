@@ -8,7 +8,7 @@
       name="description"
       content="SNU Simulator: an unofficial, playable exploration of the Shiv Nadar University campus rebuilt from verified OpenStreetMap data."
     />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23963741'/%3E%3Cpath d='M14 46L30 16l10 19 5-9 7 20z' fill='%23fffaed'/%3E%3Cpath d='M12 48h40' stroke='%23fffaed' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='11' fill='%23f7f5ef' stroke='%23963741' stroke-width='3'/%3E%3Cpath d='M14 46L30 16l10 19 5-9 7 20z' fill='%23963741'/%3E%3Cpath d='M12 48h40' stroke='%23963741' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
     <title>SNU Simulator — Shiv Nadar University campus explorer</title>
     <style>
       :root { color-scheme: light; font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -24,9 +24,9 @@
       #loading.hidden { opacity: 0; pointer-events: none; }
       .loading-card { display: grid; justify-items: center; gap: 12px; max-width: 520px; }
       .loading-mark {
-        display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px;
-        background: #963741; color: #fffaed; font: 700 13px/1 Georgia, "Times New Roman", serif;
-        letter-spacing: .06em; box-shadow: 0 6px 18px rgba(80, 26, 34, .22);
+        display: grid; place-items: center; width: 46px; height: 46px; border-radius: 8px;
+        background: #f7f5ef; color: #963741; border: 1px solid #d9c7c3; font: 700 13px/1 Georgia, "Times New Roman", serif;
+        letter-spacing: .06em; box-shadow: 0 4px 14px rgba(60, 40, 30, .12);
       }
       .loading-eyebrow { margin: 6px 0 0; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #963741; font-weight: 700; }
       #loading strong { font: 400 clamp(42px, 7vw, 66px)/1.02 Georgia, "Iowan Old Style", "Times New Roman", serif; letter-spacing: -.02em; color: #292923; }
@@ -57,7 +57,7 @@
         <strong>SNU Simulator</strong>
         <span id="loading-status">Checking WebGL 2…</span>
         <div id="progress" role="progressbar" aria-label="Loading progress"><i></i></div>
-        <p class="loading-note">An original, unofficial campus exploration using current Snoopy place anchors and original procedural models.</p>
+        <p class="loading-note">An original, unofficial campus exploration built from OpenStreetMap data and original procedural models.</p>
         <div id="error" role="alert">
           <p id="error-message"></p>
           <button id="retry-button" type="button">Reload</button>

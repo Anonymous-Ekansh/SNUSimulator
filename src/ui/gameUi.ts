@@ -97,7 +97,7 @@ const SHEET_TITLES: Record<SheetName, string> = {
   stats: 'Source stats',
 };
 
-// Snoopy-style category chips for the map list.
+// Category chips for the map list.
 const MAP_CHIPS: { id: string; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'hostel', label: 'Hostels' },
@@ -215,7 +215,7 @@ export class GameUi {
         <div class="title-corners">
           <div class="title-location">
             <span class="title-mark" aria-hidden="true">SNU</span>
-            <span class="title-location-text">Shiv Nadar University<br><b>Dadri · Uttar Pradesh</b></span>
+            <span class="title-location-text">Shiv Nadar University</span>
           </div>
           <div class="title-options">
             <button type="button" class="screen-control" data-open-sheet="character" aria-label="Player settings"><span aria-hidden="true">◉</span> Player</button>
@@ -262,7 +262,7 @@ export class GameUi {
             <button type="button" data-open-sheet="credits">Credits</button>
           </nav>
         </div>
-        <p class="title-foot">© OpenStreetMap contributors · Directory by Rohit J G, Snoopy · Unofficial simulation</p>
+        <p class="title-foot">© OpenStreetMap contributors · Unofficial simulation</p>
       </section>
 
       <section id="hud" class="hud hidden" aria-label="Exploration heads-up display">
@@ -385,7 +385,7 @@ export class GameUi {
                 <button data-zoom="0.714" aria-label="Zoom out">−</button>
                 <button data-zoom="0">Fit</button>
               </div>
-              <p class="map-tip">Crimson diamond: destination · Crimson arrow: you. Click the map or list to set a destination.</p>
+              <p class="map-tip">Gold diamond: destination · Crimson arrow: you. Click the map or list to set a destination.</p>
             </div>
           </div>
         </div>
@@ -534,15 +534,11 @@ export class GameUi {
             </section>
             <section>
               <h3>Campus directory</h3>
-              <p>Place names and the light pastel map style are inspired by <a href="https://snoopy.rohitjg.com/" target="_blank" rel="noopener">Snoopy</a> by Rohit J G. The in-game map is drawn from our own OpenStreetMap extract; no Snoopy tiles, coordinates or artwork are copied into this project.</p>
+              <p>Place names follow a 64-name campus directory compiled from student sources. The in-game map is drawn from our own OpenStreetMap extract; no third-party map tiles, coordinates or artwork are included.</p>
             </section>
             <section>
               <h3>Visual references</h3>
               <p>The official SNU 3D walkthrough, the contemporary campus walkthrough and the supplied campus photographs were used as visual references. No video frames, photos, map tiles or third-party meshes ship with the simulator.</p>
-            </section>
-            <section>
-              <h3>Design and technical benchmark</h3>
-              <p>Harvard Simulator by dev1niscool guided the feature set, title screen layout and performance approach. No Harvard assets, artwork, branding or code were copied.</p>
             </section>
             <section>
               <h3>Software</h3>
@@ -1123,7 +1119,7 @@ export class GameUi {
       </section>
       <section>
         <h3>Method</h3>
-        <p>Geometry comes from a bounded OpenStreetMap extract (ODbL). Every spatial or architectural statement is classified as verified, estimated or unresolved. The map is drawn from the same dataset in a light pastel style inspired by Snoopy; no Snoopy tiles are redistributed. The Research Block design is estimated from a supplied photograph.</p>
+        <p>Geometry comes from a bounded OpenStreetMap extract (ODbL). Every spatial or architectural statement is classified as verified, estimated or unresolved. The map is drawn from the same dataset in the site's paper-and-crimson theme. The Research Block design is estimated from a supplied photograph.</p>
       </section>`;
   }
 

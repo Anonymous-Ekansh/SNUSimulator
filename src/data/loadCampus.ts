@@ -1,7 +1,7 @@
 import type { CampusDataset } from './types';
 
 export async function loadCampus(onProgress: (message: string, progress: number) => void): Promise<CampusDataset> {
-  onProgress('Loading campus geometry and the current Snoopy place registry…', 0.25);
+  onProgress('Loading campus geometry and place registry…', 0.25);
   const response = await fetch('./data/campus.geojson');
   if (!response.ok) throw new Error(`Campus dataset failed to load (${response.status}).`);
   const dataset = (await response.json()) as CampusDataset;

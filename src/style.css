@@ -78,12 +78,12 @@ kbd {
 .title-corners { top: clamp(16px, 4vh, 40px); align-items: flex-start; }
 .title-location { display: flex; align-items: center; gap: 10px; }
 .title-mark {
-  display: grid; place-items: center; width: 34px; height: 38px; border-radius: 7px;
-  background: var(--crimson); color: #fffaed; font: 700 12px/1 var(--serif); letter-spacing: .04em;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px;
+  background: var(--paper); color: var(--crimson); border: 1px solid rgba(150, 55, 65, .3);
+  font: 700 12px/1 var(--serif); letter-spacing: .05em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .22);
 }
-.title-location-text { font: 10px/1.5 var(--sans); letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 1px 7px rgba(0, 0, 0, .5); }
-.title-location-text b { font-weight: 700; }
+.title-location-text { font: 600 10px/1.4 var(--sans); letter-spacing: .18em; text-transform: uppercase; text-shadow: 0 1px 7px rgba(0, 0, 0, .5); }
 .title-options { display: flex; align-items: center; gap: 8px; }
 .screen-control {
   display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px;
@@ -184,7 +184,7 @@ kbd {
   border: 1px solid var(--line); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(20, 16, 14, .2);
   display: grid; gap: 5px;
 }
-.minimap-canvas-btn { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #f2efe4; cursor: pointer; }
+.minimap-canvas-btn { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #f3efe5; cursor: pointer; }
 #minimap { display: block; width: 100%; height: 100%; }
 .minimap-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 1px; font-size: 10.5px; color: var(--muted); line-height: 1.3; min-height: 15px; }
 #minimap-dest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -343,7 +343,7 @@ kbd {
 .stat-grid strong { font: 400 24px/1 var(--serif); color: var(--crimson); }
 .stat-grid span { font-size: 10px; letter-spacing: .04em; color: var(--muted); }
 
-/* ---------- Full map (Snoopy-style light pastel map) ---------- */
+/* ---------- Full map (editorial paper map) ---------- */
 .map-overlay { z-index: 38; display: grid; place-items: center; padding: clamp(10px, 2vw, 24px); background: rgba(24, 20, 18, .56); backdrop-filter: blur(5px); }
 .map-shell {
   width: min(1200px, 100%); height: min(88vh, 860px); display: flex; flex-direction: column; gap: 12px; padding: 16px;
@@ -396,10 +396,10 @@ kbd {
 }
 .result-go:hover { background: var(--crimson); border-color: var(--crimson); color: #fffaf2; }
 .result-empty { padding: 14px 6px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.map-canvas-wrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; position: relative; }
-#fullmap { display: block; border-radius: 6px; background: #f2efe4; border: 1px solid var(--line); cursor: crosshair; box-shadow: 0 8px 22px rgba(50, 42, 32, .12); max-width: 100%; max-height: 100%; touch-action: none; flex-shrink: 0; }
-.map-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
-.map-tools button { background: var(--paper); border: 1px solid var(--line); border-radius: 5px; color: var(--ink); font-size: 16px; min-width: 36px; height: 36px; cursor: pointer; }
+.map-canvas-wrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; position: relative; padding: 4px; }
+#fullmap { display: block; border-radius: 5px; background: #f3efe5; border: 1px solid #cfc8b8; cursor: crosshair; box-shadow: 0 10px 26px rgba(50, 42, 32, .14); max-width: 100%; max-height: 100%; touch-action: none; flex-shrink: 0; }
+.map-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
+.map-tools button { background: var(--paper); border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font: 600 15px/1 var(--serif); min-width: 36px; height: 36px; cursor: pointer; box-shadow: 0 3px 10px rgba(40, 30, 20, .12); }
 .map-tools button:hover { background: var(--paper-2); }
 .map-tip { margin: 0; font-size: 10.5px; color: var(--muted); text-align: center; }
 #guide { padding: 11px 12px; background: #fffdf8; border: 1px solid var(--line); border-left: 3px solid var(--crimson); border-radius: 5px; font-size: 12.5px; }

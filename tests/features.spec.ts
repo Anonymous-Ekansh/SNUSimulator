@@ -28,7 +28,7 @@ test('resolved directory places, deep links and themed guided tours', async ({ p
 
   await page.keyboard.press('KeyM');
   await expect(page.locator('#map-overlay')).toBeVisible();
-  // Snoopy-style category chips filter the destination list.
+  // Category chips filter the destination list.
   await page.click('#map-chips [data-chip="hostel"]');
   const hostelRows = await page.locator('.result-row.destination').allTextContents();
   expect(hostelRows.length).toBeGreaterThan(8);
