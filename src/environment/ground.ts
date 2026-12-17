@@ -429,14 +429,6 @@ export function buildGround(
     group.add(parkingMesh);
   }
 
-  const amphitheatreParts = index.amphitheatres.map((p) => flatPolygonGeometry(p.rings, 0.105));
-  if (amphitheatreParts.length > 0) {
-    const amphitheatreMesh = new THREE.Mesh(mergeWithUv(amphitheatreParts), materials.brickPaving);
-    amphitheatreMesh.name = 'ground-amphitheatre';
-    amphitheatreMesh.receiveShadow = true;
-    group.add(amphitheatreMesh);
-  }
-
   // Water bodies with a darker wetland fringe underlay.
   const wetlandParts: THREE.BufferGeometry[] = [];
   const waterParts: THREE.BufferGeometry[] = [];

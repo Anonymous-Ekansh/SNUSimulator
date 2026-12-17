@@ -144,3 +144,11 @@ Press C or select the camera button to toggle the [front view](screenshots/front
 ## Title location removal, 17 December 2026
 
 The desktop and mobile title captures above now show the heading without the location line. The same three title, mobile and fixed-view checks passed without console or WebGL errors. The High DPR 2 library spawn measured 12.68 ms/render, above the 10 ms target, with 78 calls and 724,844 triangles. No scene geometry changed.
+
+### DH1 amphitheatre · 17 December 2026
+
+- **Verified** against the local OpenStreetMap extract, way/1444743649 gives the theatre name and D-shaped footprint. The user identifies it as the amphitheatre in front of Dining Hall 1. This replaces its flat paving model.
+- **Estimated** from the supplied visual reference, seven rows rise around a circular stage. The stage sits 24% of the mapped depth inward from the midpoint of the longest edge. Its radius is 85% of that inset. The seating radii scale to the remaining depth. The central aisle bisects the fan. Each row rises 39 cm in two steps, using seated leg height as a scale cue. The low deck, pale paving, brown slats, dark insets, rim posts and small planter approximate relative sizes and colours visible in the photo. All geometry is procedural.
+- **Unresolved** on site are the exact orientation, tier count, elevations, finish materials, lighting and side access. The model raises tiers above the flat campus datum. The photo shows grass at the rim, but no elevation survey establishes a sunken floor or surrounding slope. The reference image is excluded from the repository.
+- **Verification** with `npm run build` and `npx playwright test tests/amphitheatre.spec.ts --workers=1` covers map arrival, the aisle route, all fourteen steps, seated interaction and standing. [Front](screenshots/amphitheatre-front.jpg), [side](screenshots/amphitheatre.jpg) and [seated](screenshots/amphitheatre-seat.jpg) views use High at 1280 × 720, DPR 2. The landmark replaces the paving batch with one mesh of 14,049 triangles.
+- **Fixed views** in headless Chrome averaged 9.62 ms/frame at the amphitheatre (30 frames, 64 calls) and 10.40 ms/frame at the library spawn (60 frames, 78 calls), after ten warm-up frames each. No console, page or WebGL errors.

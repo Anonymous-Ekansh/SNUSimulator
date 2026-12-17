@@ -1,3 +1,4 @@
+import { Amphitheatre, buildAmphitheatre } from '../landmarks/amphitheatre';
 import { BOX_CRICKET } from '../data/estimatedPlaces';
 import * as THREE from 'three';
 import type { CampusDataset } from '../data/types';
@@ -30,6 +31,7 @@ export interface EnvironmentHandle {
   group: THREE.Group;
   stats: EnvironmentStats;
   index: LandscapeIndex;
+  amphitheatre?: Amphitheatre;
   trees: TreeSystem;
   props: PropsSystem;
   ground: GroundSystem;
@@ -62,6 +64,10 @@ export function buildEnvironment(
 
   // Ground first: it adds schematic farmland tree lines to the request list.
   const ground = buildGround(dataset, index, materials, requests);
+
+  const venue = index.amphitheatres.find((shape) => shape.id === 'way/1444743649');
+  const amphitheatre = venue && new Amphitheatre(venue);
+  if (amphitheatre) group.add(buildAmphitheatre(amphitheatre, materials.vertexProps, requests));
 
   // Courtyard shade trees, set just outside each paved courtyard walkway.
   for (const courtyard of options.courtyards) {
@@ -111,6 +117,7 @@ export function buildEnvironment(
   ];
   // Keep the same procedural seed outside the shifted net enclosure.
   const treePlan = planTrees(index, requests.trees, exclusions).filter(tree => {
+    if (index.pointInAny(index.amphitheatres, tree.x, tree.z)) return false;
     const { center, dir, halfWidth, halfDepth } = BOX_CRICKET;
     const dx = tree.x - center[0], dz = tree.z - center[1];
     return Math.abs(dx * dir[0] + dz * dir[1]) > halfWidth + 1 ||
@@ -166,6 +173,7 @@ export function buildEnvironment(
     group,
     stats,
     index,
+    amphitheatre,
     trees,
     props,
     ground,

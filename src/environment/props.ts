@@ -201,6 +201,7 @@ export function buildProps(
     x: number, z: number,
     o: { building?: number; path?: number; road?: number; water?: number; sport?: number; parking?: number } = {},
   ): boolean => {
+    if (index.pointInAny(index.amphitheatres, x, z)) return false;
     if (index.pathClearance(x, z, false) < (o.path ?? 0.2)) return false;
     if (index.pathClearance(x, z, true) < (o.road ?? 1.0)) return false;
     if (index.nearestPolyDistance(index.water, x, z, o.water ?? 1.2) <= (o.water ?? 1.2)) return false;
@@ -275,6 +276,7 @@ export function buildProps(
       const off = 1.5 + hash2(i, Math.round(vz), 23) * 0.9;
       const sx = vx + ox * off + (hash2(i, 3, 5) - 0.5) * 1.2;
       const sz = vz + oz * off + (hash2(i, 5, 7) - 0.5) * 1.2;
+      if (index.pointInAny(index.amphitheatres, sx, sz)) continue;
       if (index.pathClearance(sx, sz, false) < 0.3) continue;
       if (index.pathClearance(sx, sz, true) < 0.8) continue;
       if (index.nearestPolyDistance(index.water, sx, sz, 0.6) <= 0.6) continue;
@@ -345,6 +347,7 @@ export function buildProps(
   const benchItems: InstanceItem[] = [];
   const benchMatrices: { x: number; z: number; yaw: number }[] = [];
   const addBench = (x: number, z: number, yaw: number, minBuilding = 0.8, minPath = 0.15): boolean => {
+    if (index.pointInAny(index.amphitheatres, x, z)) return false;
     if (tooClose(x, z, 4)) return false;
     if (index.pathClearance(x, z, false) < minPath) return false;
     if (index.pathClearance(x, z, true) < 1.0) return false;

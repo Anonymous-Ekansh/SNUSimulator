@@ -143,6 +143,7 @@ function classify(feature: CampusFeature): { kind: PlaceKind; category: string }
   if (p.class === 'sports') return { kind: 'sports', category: 'Sports ground' };
   if (p.class === 'vegetation') return { kind: 'park', category: 'Park' };
   if (p.class === 'amenity') {
+    if (tags.amenity === 'theatre') return { kind: 'landmark', category: 'Open-air theatre' };
     if (tags.amenity === 'parking') return { kind: 'parking', category: 'Parking' };
     return { kind: 'landmark', category: 'Landmark' };
   }
@@ -375,6 +376,7 @@ export class CampusMap {
             : tags.leisure === 'recreation_ground' ? '#d5e7c2' : '#dcebcc';
       } else if (p.class === 'amenity') {
         if (p.tags.amenity === 'parking') fill = '#e9e2d2';
+        else if (p.tags.amenity === 'theatre') fill = '#d5b99b';
         else continue;
       } else if (p.class === 'sports') {
         fill = '#bfdcae';

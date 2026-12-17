@@ -224,7 +224,7 @@ async function start(): Promise<void> {
   let style = loadSavedStyle();
 
   // ---------------- Player systems ----------------
-  const collision = new CollisionWorld(world.environment.index, world.environment.obstacles);
+  const collision = new CollisionWorld(world.environment.index, world.environment.obstacles, world.environment.amphitheatre);
   const people = walkers(scene,world.environment.index,collision);
   const character = createCharacter(colors, style);
   character.root.visible = false;
@@ -255,7 +255,8 @@ async function start(): Promise<void> {
   }
 
   function travelSpot(target: { x: number; z: number; name: string }) {
-    const entry = target.name === 'Central Library' ? world.libraryEntrance : undefined;
+    const entry = target.name === 'Central Library' ? world.libraryEntrance
+      : target.name === 'Amphitheatre' ? world.environment.amphitheatre?.approach : undefined;
     // The turf is enclosed by nets. Travel to the outside of its long edge.
     const { center, halfDepth, dir } = BOX_CRICKET;
     const turf = target.name === 'Box Cricket' ? {

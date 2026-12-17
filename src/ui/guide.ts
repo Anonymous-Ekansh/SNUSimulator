@@ -2,6 +2,7 @@ import type { MapPlace } from './campusMap';
 
 // Observations in research/visual-review.json and the landmark evidence notes.
 export function guideEntry(place: MapPlace): string {
+  if (place.name === 'Amphitheatre') return 'Follow the centre steps down to the round stage in front of Dining Hall 1. Approach a bench from below and press E or tap Sit down. The seating layout is estimated from a photo.';
   if (place.name === 'F Block') return 'Simple rectangular white building between the Cricket Ground and Auctus Supermarket/Pharmacy. The placement follows a user report; height and window layout are estimates.';
   if (place.name === 'Health and Wellness Center') return 'The campus health centre is inside F Block, the simple white building between the Cricket Ground and Auctus Supermarket.';
   if (place.name === 'Main Arena') return 'Open green ground west of the Cricket Ground. The outline follows the mapped park polygon; the Main Arena name comes from a user report.';

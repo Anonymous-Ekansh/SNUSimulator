@@ -19,6 +19,7 @@ export interface SegmentShape {
 }
 
 export interface FootprintFrame {
+  longestEdge: number;
   cx: number; cz: number;
   ux: number; uz: number;
   vx: number; vz: number;
@@ -166,6 +167,7 @@ export function footprintFrame(ring: Position2[]): FootprintFrame {
     if (v < minV) minV = v; if (v > maxV) maxV = v;
   }
   return {
+    longestEdge: bestIndex,
     cx, cz, ux, uz, vx, vz,
     halfU: (maxU - minU) / 2,
     halfV: (maxV - minV) / 2,

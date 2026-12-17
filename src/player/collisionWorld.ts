@@ -1,3 +1,4 @@
+import type { Amphitheatre } from '../landmarks/amphitheatre';
 import type { Position2 } from '../data/types';
 import type { ObstacleCircle } from '../environment/props';
 import { polyDistance, type LandscapeIndex, type PolyShape } from '../environment/spatial';
@@ -45,7 +46,7 @@ export class CollisionWorld {
   private readonly obstacleGrid = new Map<string, ObstacleCircle[]>();
   private readonly boundaryBox: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
 
-  constructor(index: LandscapeIndex, obstacles: ObstacleCircle[]) {
+  constructor(index: LandscapeIndex, obstacles: ObstacleCircle[], private readonly amphitheatre?: Amphitheatre) {
     this.buildings = index.buildings;
     this.water = index.water;
     this.boundary = index.boundary;
@@ -177,7 +178,8 @@ export class CollisionWorld {
 
   /** Ground height: campus datum inside the boundary, farmland level outside. */
   groundHeight(x: number, z: number, base: number): number {
-    return this.insideBoundary(x, z) ? base : Math.min(base, -0.62);
+    if (!this.insideBoundary(x, z)) return Math.min(base, -0.62);
+    return Math.max(base, this.amphitheatre?.height(x, z) || base);
   }
 
   /** Highest building at (x, z), or 0 when in the open. */
