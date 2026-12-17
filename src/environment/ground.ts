@@ -1,3 +1,4 @@
+import { chessSet } from '../landmarks/chess';
 import * as THREE from 'three';
 import type { CampusDataset, Position2 } from '../data/types';
 import { flatPolygonGeometry } from '../world/geometry';
@@ -212,11 +213,12 @@ function buildSportSurface(
     parts.push(quadPainted(sport.rings, surfaceY, 0xcfc6b4));
     const side = Math.min(halfU, halfV) * 1.58;
     const tile = side / 8;
+    parts.push(...chessSet(frame, tile, surfaceY + 0.016));
     for (let i = 0; i < 8; i += 1) {
       for (let j = 0; j < 8; j += 1) {
         const cu = -side / 2 + (i + 0.5) * tile;
         const cv = -side / 2 + (j + 0.5) * tile;
-        parts.push(frameQuad(frame, cu, cv, tile * 0.97, tile * 0.97, surfaceY + 0.004, (i + j) % 2 === 0 ? 0xdad3c3 : 0x4a504c));
+        parts.push(frameQuad(frame, cu, cv, tile, tile, surfaceY + 0.012, (i + j) % 2 === 0 ? 0x333642 : 0xf1efe9));
       }
     }
   } else if (kind === 'basketball' || kind === 'tennis' || kind === 'badminton' || kind === 'squash') {
@@ -457,6 +459,13 @@ export function buildGround(
   const sportParts: THREE.BufferGeometry[] = [];
   const turfParts: THREE.BufferGeometry[] = [];
   index.sports.forEach((sport, i) => {
+    if (sport.tags.sport === 'chess') {
+      const frame = footprintFrame(sport.rings[0]);
+      for (const side of [-1, 1]) {
+        const [x,z] = framePoint(frame, side * frame.halfU * .68, -frame.halfV - 1.6);
+        requests.lamps.push({x,z});
+      }
+    }
     buildSportSurface(sportParts, turfParts, sport, SPORT_Y + i * 0.0005);
   });
   if (turfParts.length > 0) {

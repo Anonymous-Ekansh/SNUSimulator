@@ -27,6 +27,7 @@ export interface SignRequest {
 }
 
 export interface LandscapeRequests {
+  pergolaClearances: { x: number; z: number; r: number }[];
   trees: TreeRequest[];
   lamps: LampRequest[];
   benches: BenchRequest[];
@@ -34,5 +35,5 @@ export interface LandscapeRequests {
 }
 
 export function createLandscapeRequests(): LandscapeRequests {
-  return { trees: [], lamps: [], benches: [], signs: [] };
+  return { pergolaClearances: [], trees: [], lamps: [], benches: [], signs: [] };
 }

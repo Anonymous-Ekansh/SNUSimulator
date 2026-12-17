@@ -103,6 +103,7 @@ export function buildEnvironment(
   }
 
   const exclusions: ExclusionZone[] = [
+    ...requests.pergolaClearances,
     { x: 0, z: 0, r: LIBRARY_EXCLUSION_RADIUS },
     ...options.courtyards.map((c) => ({ x: c.centre[0], z: c.centre[1], r: c.radius + 7.5 })),
   ];

@@ -1,3 +1,4 @@
+import { diningHall } from './dining';
 import { buildAcademicBlocks } from './academic';
 import { buildResearchBlock } from './researchBlock';
 import * as THREE from 'three';
@@ -22,7 +23,7 @@ export interface BlockSpec {
   levels: number;
   /** Point the main entrance faces (e.g. the campus core). */
   anchor?: Position2;
-  style?: 'academic' | 'management' | 'annexe' | 'dining' | 'isc';
+  style?: 'academic' | 'management' | 'annexe' | 'dining';
 }
 
 function placeBox(bucket: THREE.BufferGeometry[], x: number, yCentre: number, z: number, yaw: number, w: number, h: number, d: number): void {
@@ -188,114 +189,6 @@ function buildInstitutionalBlock(
   }
 }
 
-function buildSportsShell(
-  spec: BlockSpec,
-  buckets: Buckets,
-  windows: DetailInstancer,
-): void {
-  const ring = spec.ring[0][0] === spec.ring[spec.ring.length - 1][0] ? spec.ring : [...spec.ring, spec.ring[0]];
-  const centre = centroidOf(ring);
-  // Long-axis frame from the longest edge of the footprint.
-  let bestIndex = 0;
-  let bestLen = 0;
-  for (let i = 0; i < ring.length - 1; i += 1) {
-    const len = Math.hypot(ring[i + 1][0] - ring[i][0], ring[i + 1][1] - ring[i][1]);
-    if (len > bestLen) { bestLen = len; bestIndex = i; }
-  }
-  const ax = ring[bestIndex + 1][0] - ring[bestIndex][0];
-  const az = ring[bestIndex + 1][1] - ring[bestIndex][1];
-  const axisAngle = Math.atan2(ax, az); // rotation Y so local +z maps to the long edge
-  const cos = Math.cos(axisAngle);
-  const sin = Math.sin(axisAngle);
-  // Project footprint into the long-axis frame.
-  const toLocal = (x: number, z: number): [number, number] => {
-    const dx = x - centre[0];
-    const dz = z - centre[1];
-    // local +z = (sin, cos); local +x = (cos, -sin)
-    return [dx * cos - dz * sin, dx * sin + dz * cos];
-  };
-  let minU = Infinity; let maxU = -Infinity; let minV = Infinity; let maxV = -Infinity;
-  for (const [x, z] of ring) {
-    const [u, v] = toLocal(x, z);
-    minU = Math.min(minU, u); maxU = Math.max(maxU, u);
-    minV = Math.min(minV, v); maxV = Math.max(maxV, v);
-  }
-  const wallHeight = 11;
-  buckets.metal.push(extrudeRings([[...ring]], wallHeight));
-  buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.25), 0.4, wallHeight - 0.1));
-  // Long-span barrel vault roof: elliptical arch cross-section extruded along the hall length.
-  const halfW = (maxU - minU) / 2;
-  const length = (maxV - minV) / 2;
-  const rise = 5.6;
-  const shape = new THREE.Shape();
-  const archSegments = 14;
-  shape.moveTo(-halfW, 0);
-  for (let i = 1; i <= archSegments; i += 1) {
-    const t = i / archSegments;
-    const u = -halfW + t * 2 * halfW;
-    const y = rise * Math.sqrt(Math.max(0, 1 - (u / halfW) ** 2));
-    shape.lineTo(u, y);
-  }
-  shape.lineTo(halfW, 0);
-  shape.closePath();
-  const vault = new THREE.ExtrudeGeometry(shape, { depth: length * 2, bevelEnabled: false, curveSegments: 1 });
-  vault.translate(0, 0, -length);
-  vault.rotateY(axisAngle);
-  vault.translate(centre[0], wallHeight, centre[1]);
-  vault.deleteAttribute('uv');
-  buckets.metal.push(vault);
-  // Clerestory skylight strip along the ridge.
-  const ridge = new THREE.BoxGeometry(2.4, 0.35, (maxV - minV) * 0.72);
-  const ridgeM = new THREE.Matrix4().makeRotationY(axisAngle);
-  ridgeM.setPosition(centre[0], wallHeight + rise - 0.05, centre[1]);
-  ridge.applyMatrix4(ridgeM);
-  ridge.deleteAttribute('uv');
-  buckets.roof.push(ridge);
-
-  // Glazing band on the long sides and a large entrance portal facing the campus core.
-  const walls = wallSegments(ring, centre);
-  const longDir: Position2 = [sin, cos];
-  for (const wall of walls) {
-    const parallel = Math.abs(wall.nx * longDir[0] + wall.nz * longDir[1]);
-    if (parallel > 0.5 || wall.length < 30) continue;
-    const count = Math.floor(wall.length / 6.5);
-    const start = (wall.length - (count - 1) * 6.5) / 2;
-    for (let i = 0; i < count; i += 1) {
-      windows.add(windowMatrix(wall, start + i * 6.5, 7.2, 4.2, 2.6, 0.06));
-    }
-  }
-  const anchor = spec.anchor ?? [0, 0];
-  const entranceWall = pickEntranceWall(walls.filter((w) => w.length < 100), anchor, 0.02);
-  const eAlong = entranceWall.length * 0.5;
-  const ex = entranceWall.nx;
-  const ez = entranceWall.nz;
-  const eYaw = entranceWall.yaw;
-  const px = entranceWall.ax + entranceWall.dx * eAlong;
-  const pz = entranceWall.az + entranceWall.dz * eAlong;
-  placeBox(buckets.metal, px + ex * 2.6, 6.4, pz + ez * 2.6, eYaw, 18, 0.55, 5.2);
-  for (const side of [-1, 1]) {
-    const along = eAlong + side * 8;
-    const cx = entranceWall.ax + entranceWall.dx * along + ex * 4.6;
-    const cz = entranceWall.az + entranceWall.dz * along + ez * 4.6;
-    placeBox(buckets.metal, cx, 3.2, cz, eYaw, 0.55, 6.4, 0.55);
-  }
-  const shifted: WallSegment = { ...entranceWall, ax: px - entranceWall.dx * eAlong, az: pz - entranceWall.dz * eAlong };
-  windows.add(windowMatrix(shifted, eAlong, 0.4, 9.0, 5.2, 0.08));
-  // Base plinth.
-  buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.2), 0.75));
-
-  // Small low-profile roof monitors along the vault for a designed silhouette.
-  for (const frac of [-0.45, 0.45]) {
-    const monitor = new THREE.BoxGeometry(6.0, 1.4, 8.0);
-    const m = new THREE.Matrix4().makeRotationY(axisAngle);
-    const along = frac * length * 2;
-    m.setPosition(centre[0] + sin * along, wallHeight + rise - 0.6, centre[1] + cos * along);
-    monitor.applyMatrix4(m);
-    monitor.deleteAttribute('uv');
-    buckets.metal.push(monitor);
-  }
-}
-
 export function buildCampusArchetypes(
   specs: BlockSpec[],
   materials: LandmarkMaterials,
@@ -308,7 +201,6 @@ export function buildCampusArchetypes(
   const replacedIds: string[] = [];
   const institutional = newBuckets();
   const dining = newBuckets();
-  const sports = newBuckets();
   const academic = buildAcademicBlocks(specs, materials, group, dataset, vertexProps);
   replacedIds.push(...academic);
   for (const spec of specs) {
@@ -323,12 +215,13 @@ export function buildCampusArchetypes(
       }
     }
     replacedIds.push(spec.featureId);
-    if (spec.style === 'isc') buildSportsShell(spec, sports, windows);
-    else if (spec.style === 'dining') buildInstitutionalBlock(spec, dining, windows);
-    else buildInstitutionalBlock(spec, institutional, windows);
+    if (spec.style === 'dining') {
+      const hall = diningHall(spec, vertexProps);
+      if (hall) group.add(hall);
+      else buildInstitutionalBlock(spec, dining, windows);
+    } else buildInstitutionalBlock(spec, institutional, windows);
   }
   emitBuckets(group, 'campus-institutional', institutional, materials);
   emitBuckets(group, 'campus-dining', dining, materials);
-  emitBuckets(group, 'campus-sports', sports, materials);
   return { group, replacedIds };
 }

@@ -1,3 +1,6 @@
+import { buildVista } from './vista';
+import { sportsComplex } from './sportsComplex';
+import { gBlock } from './gBlock';
 import * as THREE from 'three';
 import type { CampusDataset, CampusFeature, Position2 } from '../data/types';
 import {
@@ -96,6 +99,8 @@ export function buildLandmarks(
   const buildings = dataset.features.filter(
     (f) => f.properties.class === 'building' && asPolygons(f).length > 0,
   );
+
+  group.add(buildVista(dataset, libraryMaterials.vertexProps, requests));
 
   // --- Central Library ---
  let libraryEntrance: { x: number; z: number; yaw: number } | undefined;
@@ -211,13 +216,15 @@ export function buildLandmarks(
     if (academicNames.has(name)) {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 4, anchor: [0, 0], style: 'academic' });
     } else if (name === 'Management Block') {
-      blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 4, anchor: [0, 0], style: 'management' });
+      group.add(gBlock(ring, libraryMaterials.vertexProps, requests));
+      replacedIds.add(feature.id);
     } else if (name === 'Research Annexe') {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 3, anchor: [0, 0], style: 'annexe' });
     } else if (/^Dining Hall/i.test(name) && tags.building === 'yes') {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 2, anchor: [0, 0], style: 'dining' });
     } else if (name === 'Indoor Sports Complex') {
-      blockSpecs.push({ featureId: feature.id, name, ring, levels: 1, anchor: [0, 0], style: 'isc' });
+      group.add(sportsComplex(ring, libraryMaterials.vertexProps, libraryMaterials.lampGlass));
+      replacedIds.add(feature.id);
     } else if (tags.building === 'university' && asPolygons(feature)[0] && feature.properties.area_m2 && feature.properties.area_m2 > 800 && !name) {
       // Large unnamed university footprints near the academic core share the academic archetype.
       blockSpecs.push({ featureId: feature.id, name: null, ring, levels: levels ?? 3, anchor: [0, 0], style: 'academic' });

@@ -211,6 +211,8 @@ export function buildProps(
   };
 
   // ---------------- Clipped hedges along the formal central corridor ----------------
+  const nearPergola = (x: number, z: number, extra = 0) =>
+    requests.pergolaClearances.some(p => Math.hypot(x - p.x, z - p.z) < p.r + extra);
   const hedgeItems: InstanceItem[] = [];
   // Formal corridor north of the library forecourt (along verified OSM footways only).
   const inCorridor = (x: number, z: number): boolean =>
@@ -237,7 +239,7 @@ export function buildProps(
       const off = seg.hw + 1.6;
       const hx = seg.ax + dx * t + nx * off * side;
       const hz = seg.az + dz * t + nz * off * side;
-      if (!inCorridor(hx, hz)) continue;
+      if (!inCorridor(hx, hz) || nearPergola(hx, hz, 3.2)) continue;
       if (index.pathClearance(hx, hz, false) < 0.35) continue;
       if (index.pathClearance(hx, hz, true) < 1.2) continue;
       if (index.nearestPolyDistance(index.buildings, hx, hz, 1.4) <= 1.4) continue;
@@ -412,7 +414,7 @@ export function buildProps(
   const lampGlassItems: InstanceItem[] = [];
   const lampGlowItems: InstanceItem[] = [];
   const addLamp = (x: number, z: number, minBuilding = 1.0): boolean => {
-    if (tooClose(x, z, 9.5)) return false;
+    if (nearPergola(x, z) || tooClose(x, z, 9.5)) return false;
     if (!spotFree(x, z, { building: minBuilding, path: 0.12, road: 0.35, water: 1.2, sport: 0.8, parking: 0.6 })) return false;
     commit(x, z);
     const m = compose(x, 0.05, z, 0, 1, 1, 1);

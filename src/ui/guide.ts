@@ -8,7 +8,7 @@ export function guideEntry(place: MapPlace): string {
   if (place.name === 'Parking 3') return 'Surface parking in front of G Block, beside Auctus Supermarket and the Pharmacy. Position, pad size and bays are estimated from a user report.';
   if (place.name === 'Box Cricket') return 'Cricket turf directly in front of G Block, with Parking 3 on its left and Auctus Supermarket/Pharmacy beyond. Size and net layout are estimated from a user report.';
   if (place.name === 'Inner Gate') return 'Short green gate across the road from the Cricket Ground side toward Hostel 3A. Position and gate size are estimated from a user report.';
-  if (place.name === 'G Block') return 'Academic block tagged as Management Block in OpenStreetMap. The G Block name follows a user report.';
+  if (place.name === 'G Block') return 'Look for the broad glass façade and the palm-lined passage between the wings. The courtyard layout is estimated from photos.';
   if (place.name === 'Gym') return 'The university lists the gym on the first floor. Travel takes you to the exterior.';
   if (place.name === 'CnD') return 'Food outlets between C and D blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';
   if (place.name === 'AnB') return 'Food outlets between A and B blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';
@@ -22,9 +22,9 @@ export function guideEntry(place: MapPlace): string {
   if (place.kind === 'library') return 'Look along the curved façade for the pale canopy, round columns and narrow bands of teal glass. The ramp and steps lead to the modelled entrance.';
   if (place.kind === 'hostel') return facts + 'Look for deep red piers framing the lower windows and a band of trim just below the roof. Entrance positions are estimated.';
   if (/^Block [A-D]$/.test(place.name)) return facts + 'Compare the tall glazed front with the smaller bays along the wings. Look for the block letter over the recessed opening.';
-  if (place.name === 'Central Vista Walk') return 'Follow the formal axis toward the library. This waypoint marks part of the walk. The garden boundary is unconfirmed.';
+  if (place.name === 'Central Vista Walk') return 'Look for six vine-covered pergolas on the road side of the walk between the library and G Block. Their positions are estimated from the cross-paths.';
   if (place.kind === 'lake') return 'Explore the shoreline on foot. The water follows the mapped outline and the reed beds are estimated.';
-  if (place.name === 'Indoor Sports Complex') return 'The complex has a long-span steel structure. The roof profile and entrance are estimates.';
+  if (place.name === 'Indoor Sports Complex') return 'Look for V-shaped supports and a patterned entrance facing the field. Dimensions are estimated from the front view.';
   if (place.name === 'Academic Blocks') return 'Explore the courts between the academic wings. The arrangement follows the mapped footprints.';
   const sport = place.poly?.tags.sport;
   if (sport) return 'Mapped for ' + sport.replace(/_/g,' ').replace(/;/g,', ') + '. Playing lines are approximate.';
