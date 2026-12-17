@@ -246,6 +246,9 @@ export function buildProps(
       if (index.nearestPolyDistance(index.water, hx, hz, 1.5) <= 1.5) continue;
       if (index.nearestPolyDistance(index.sports, hx, hz, 1.0) <= 1.0) continue;
       const yaw = Math.atan2(-ez, ex);
+      for (let u = -2.8; u <= 2.81; u += 0.7) {
+        obstacles.push({ x: hx + ex * u, z: hz + ez * u, r: 0.5 });
+      }
       hedgeItems.push({ matrix: compose(hx, 0.55, hz, yaw, 6.4, 0.82, 0.95) });
     }
   }
@@ -280,6 +283,7 @@ export function buildProps(
       if (shrubItems.length >= 170) break;
       const scale = 0.55 + hash2(i, 7, 11) * 0.55;
       const tone = 0.82 + hash2(i, 9, 13) * 0.32;
+      obstacles.push({ x: sx, z: sz, r: scale * 0.65 });
       shrubItems.push({
         matrix: compose(sx, scale * 0.68, sz, hash2(i, 11, 15) * Math.PI * 2, scale * 1.05, scale * 1.15, scale * 1.05),
         color: new THREE.Color(tone * 0.96, tone, tone * 0.92),
@@ -350,7 +354,10 @@ export function buildProps(
     if (index.nearestPolyDistance(index.parking, x, z, 1.0) <= 1.0) return false;
     commit(x, z);
     benchMatrices.push({ x, z, yaw });
-    obstacles.push({ x, z, r: 0.95 });
+    requests.seats.push({ x, z, yaw, height: 0.538 });
+    for (const u of [-0.63, 0, 0.63]) {
+      obstacles.push({ x: x + Math.cos(yaw) * u, z: z - Math.sin(yaw) * u, r: 0.32 });
+    }
     benchItems.push({ matrix: compose(x, 0.06, z, yaw, 1, 1, 1) });
     return true;
   };

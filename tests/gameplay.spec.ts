@@ -122,7 +122,7 @@ test('title screen, options, exploration start and pause menu', async ({ page })
   await expect(page.locator('#pause-menu')).toBeHidden();
   await page.waitForFunction(() => window.__SNU_DEV__!.mode === 'explore');
   const libraryStart = await page.evaluate(() => window.__SNU_DEV__!.playerState()!);
-  expect(Math.hypot(libraryStart.x + 4, libraryStart.z + 62)).toBeLessThan(2);
+  expect(Math.hypot(libraryStart.x - 57.28, libraryStart.z + 46.09)).toBeLessThan(2);
   await page.waitForFunction(() => document.querySelector('#place-name')?.textContent === 'Central Library');
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'research/screenshots/game-explore-library.png' });
@@ -287,7 +287,7 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     expect(spawn.place, spawn.id).not.toBeNull();
   }
 
-  // Free roam: start north of the library facade and walk straight through the building.
+  // Walk into the north library wall. The controller must stay outside.
   await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     dev.startExplore('library-forecourt');
@@ -306,9 +306,9 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
   });
   await page.keyboard.up('KeyW');
   expect(wall.free).toBe(true);
-  expect(wall.insideBuilding).toBe(true);
-  expect(wall.state.blocked).toBeNull();
-  expect(wall.state.z).toBeGreaterThan(-22.9);
+  expect(wall.insideBuilding).toBe(false);
+  expect(wall.state.blocked).toBe('building');
+  expect(wall.state.z).toBeLessThan(-22.9);
   await page.waitForTimeout(300);
 
   // Water: walk from the lake shore into the lake; the lake centre is walkable too.
@@ -374,7 +374,7 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
   expect(edge.state.y).toBeLessThan(-0.5);
   await page.waitForTimeout(300);
 
-  // Free roam: props and tree trunks no longer block the player.
+  // Prop and tree colliders stop the player.
   const obstacle = await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     for (const item of dev.environment.obstacles) {
@@ -406,11 +406,11 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
   }, beforeObstacle);
   await page.keyboard.up('KeyW');
   expect(atObstacle.free).toBe(true);
-  expect(atObstacle.state.blocked).toBeNull();
-  expect(atObstacle.moved).toBeGreaterThan(3.5);
+  expect(atObstacle.state.blocked).toBe('obstacle');
+  expect(atObstacle.moved).toBeLessThan(2.2);
   await page.waitForTimeout(300);
 
-  // Free roam: the camera stays at its normal distance next to walls too.
+  // Pull the camera forward when a building is behind the player.
   await page.evaluate(() => window.__SNU_DEV__!.player!.teleport(-4, -26, 0));
   await page.waitForTimeout(600);
   const nearWallCam = await page.evaluate(() => {
@@ -419,8 +419,8 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
     const cam = dev.camera.position;
     return { state, cam };
   });
-  expect(nearWallCam.state.cameraObstructed).toBe(false);
-  expect(nearWallCam.state.cameraDistance).toBeGreaterThan(4.4);
+  expect(nearWallCam.state.cameraObstructed).toBe(true);
+  expect(nearWallCam.state.cameraDistance).toBeLessThan(4.4);
   expect(nearWallCam.cam.y).toBeGreaterThan(0.4);
 
   await page.evaluate(() => window.__SNU_DEV__!.player!.teleport(-130, -128, 0));
@@ -476,7 +476,7 @@ test('collision, camera obstruction, spawns and traversal', async ({ page }) => 
       };
     });
     expect(check.free).toBe(true);
-    expect(check.blocked).toBeNull();
+    expect([null, 'building', 'obstacle']).toContain(check.blocked);
     expect(check.grounded).toBe(true);
     expect(check.y).toBeLessThanOrEqual(0.01);
     expect(check.y).toBeGreaterThanOrEqual(-0.63);

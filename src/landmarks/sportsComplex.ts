@@ -1,10 +1,16 @@
+import type { LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
 import { frontage, lettering, PhotoModel } from './photoModel';
 
 // Image 2: long elevation facing the playing field and Chess Garden.
 // Scale the screen grid and six pairs of struts to the mapped span.
-export function sportsComplex(ring: Position2[], material: THREE.Material, lampGlass: THREE.Material) {
+export function sportsComplex(
+  ring: Position2[],
+  material: THREE.Material,
+  lampGlass: THREE.Material,
+  requests: LandscapeRequests,
+) {
   const p = new PhotoModel();
   const lights = new PhotoModel();
   const [a, b, c] = ring;
@@ -59,6 +65,21 @@ export function sportsComplex(ring: Position2[], material: THREE.Material, lampG
       for (const s of [-1, 1]) p.box(x, y, 2.16, 0.09, 1.89, 0.09, trim, s * 0.53);
     }
   const mesh = frontage(b, a, material, p, 'indoor-sports-complex');
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const base = side * w * (0.094 + i * 0.19);
+      for (const offset of [-0.45, 0, 0.45]) {
+        const { x, z } = mesh.localToWorld(new THREE.Vector3(base + offset, 0, 4.18));
+        requests.solids.push({ x, z, r: 0.19 });
+      }
+    }
+    for (let u = 2.35; u < 6; u += 0.5) {
+      for (let v = 0.25; v < 2.2; v += 0.5) {
+        const { x, z } = mesh.localToWorld(new THREE.Vector3(side * u, 0, v));
+        requests.solids.push({ x, z, r: 0.3 });
+      }
+    }
+  }
   mesh.add(lights.mesh('sports-screen-lights', lampGlass));
   lettering(mesh, 'INDOOR SPORTS COMPLEX', 9.22, -0.86, 10.4, 1.09);
   return mesh;

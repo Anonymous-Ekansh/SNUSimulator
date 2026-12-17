@@ -57,8 +57,10 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   const closed = ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1] ? ring : [...ring, ring[0]];
   const centre = centroidOf(closed);
   const walls = wallSegments(closed, centre);
-  // Nearest suitable segment to the OSM pedestrian approach endpoint.
-  const distance = (w: typeof walls[number]) => Math.hypot(w.midpoint[0] + 28.38, w.midpoint[1] + 26.1);
+  // User-confirmed D Block side. Estimate the bay from the junction of
+  // OSM ways 454615136 and 547223021, keeping the original footprint.
+  const approach = new THREE.Vector2(50.68, -29.61);
+  const distance = (w: typeof walls[number]) => Math.hypot(w.midpoint[0] - approach.x, w.midpoint[1] - approach.y);
   const entrance = walls.filter(w => w.length > 10).sort((a, b) => distance(a) - distance(b))[0];
   const frame = new THREE.Matrix4().makeRotationY(entrance.yaw);
   frame.setPosition(entrance.midpoint[0], 0, entrance.midpoint[1]);
@@ -138,6 +140,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   }
   const column = unitColumnGeometry(0.42, soffit, 20);
   function support(x: number, z: number) {
+    requests.solids.push({ x, z, r: 0.69 });
     add(column.clone().translate(x, 0, z), white, y => y > 9 ? 0.84 : 1.07);
     add(new THREE.BoxGeometry(1.35, 0.38, 1.35).translate(x, 0.19, z), white);
     add(unitColumnGeometry(0.475, 0.18, 16).translate(x, soffit - 0.18, z), 0xdad6c6);
@@ -266,6 +269,11 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   // Bevel the clipped crowns and shade the bases. Perturb shared corners
   // identically to keep the foliage silhouette closed at every viewing angle.
   const hedge = (u: number, v: number, width: number, depth: number, base = 0.14) => {
+    const count = Math.ceil(width / depth);
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Vector3(u + width * ((i + 0.5) / count - 0.5), 0, v).applyMatrix4(frame);
+      requests.solids.push({ x: p.x, z: p.z, r: depth / 2 });
+    }
     const crown = new THREE.BoxGeometry(width, 0.7, depth, Math.ceil(width * 1.75), 2, 3);
     const pos = crown.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -300,8 +308,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
     requests.trees.push({ x: tree.x, z: tree.z, height: h, crownScale: h * 0.78,
       species: 'broadleaf', importance: 10 });
   }
-  const approach = new THREE.Vector2(-28.38, -26.1);
-  const axis = new THREE.Vector2(-4.21, -50.36).sub(approach).normalize();
+  const axis = new THREE.Vector2(57.28, -46.09).sub(approach).normalize();
   for (const side of [-1, 1]) {
     for (const distance of [11, 17, 23]) {
       const point = approach.clone().addScaledVector(axis, distance);

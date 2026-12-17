@@ -124,7 +124,7 @@ export function buildLandmarks(
   }
 
   // --- Estimated extras from the user report: Parking 3, Box Cricket and Inner Gate ---
-  group.add(buildCampusExtras(libraryMaterials.vertexProps));
+  group.add(buildCampusExtras(libraryMaterials.vertexProps, requests));
 
   // --- Hostel clusters: named OSM hostels plus unnamed dormitory footprints ---
   const dormitoryFeatures = buildings.filter((f) => {
@@ -223,7 +223,7 @@ export function buildLandmarks(
     } else if (/^Dining Hall/i.test(name) && tags.building === 'yes') {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 2, anchor: [0, 0], style: 'dining' });
     } else if (name === 'Indoor Sports Complex') {
-      group.add(sportsComplex(ring, libraryMaterials.vertexProps, libraryMaterials.lampGlass));
+      group.add(sportsComplex(ring, libraryMaterials.vertexProps, libraryMaterials.lampGlass, requests));
       replacedIds.add(feature.id);
     } else if (tags.building === 'university' && asPolygons(feature)[0] && feature.properties.area_m2 && feature.properties.area_m2 > 800 && !name) {
       // Large unnamed university footprints near the academic core share the academic archetype.
@@ -239,7 +239,7 @@ export function buildLandmarks(
       });
     }
   }
-  const archetypes = buildCampusArchetypes(blockSpecs, materials, windows, dataset, libraryMaterials.vertexProps);
+  const archetypes = buildCampusArchetypes(blockSpecs, materials, windows, dataset, libraryMaterials.vertexProps, requests);
   group.add(archetypes.group);
   archetypes.replacedIds.forEach((id) => replacedIds.add(id));
 

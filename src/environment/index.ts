@@ -1,3 +1,4 @@
+import { BOX_CRICKET } from '../data/estimatedPlaces';
 import * as THREE from 'three';
 import type { CampusDataset } from '../data/types';
 import type { MaterialLibrary } from './materials';
@@ -34,6 +35,7 @@ export interface EnvironmentHandle {
   ground: GroundSystem;
   /** Trunk, lamp, bench and sign obstacles for player collision. */
   obstacles: ObstacleCircle[];
+  seats: LandscapeRequests['seats'];
   setQuality(level: QualityLevel): void;
   getQuality(): QualityLevel;
   update(camera: THREE.PerspectiveCamera, dt: number): void;
@@ -107,11 +109,17 @@ export function buildEnvironment(
     { x: 0, z: 0, r: LIBRARY_EXCLUSION_RADIUS },
     ...options.courtyards.map((c) => ({ x: c.centre[0], z: c.centre[1], r: c.radius + 7.5 })),
   ];
-  const treePlan = planTrees(index, requests.trees, exclusions);
+  // Keep the same procedural seed outside the shifted net enclosure.
+  const treePlan = planTrees(index, requests.trees, exclusions).filter(tree => {
+    const { center, dir, halfWidth, halfDepth } = BOX_CRICKET;
+    const dx = tree.x - center[0], dz = tree.z - center[1];
+    return Math.abs(dx * dir[0] + dz * dir[1]) > halfWidth + 1 ||
+      Math.abs(dz * dir[0] - dx * dir[1]) > halfDepth + 1;
+  });
   const trees = createTreeSystem(treePlan, materials);
   const props = buildProps(index, materials, requests, options.courtyards);
 
-  const obstacles: ObstacleCircle[] = [...props.obstacles];
+  const obstacles: ObstacleCircle[] = [...props.obstacles, ...requests.solids];
   for (const tree of treePlan) {
     const r = tree.species === 'broadleaf'
       ? Math.max(0.3, Math.min(0.55, tree.crownScale * 0.06))
@@ -162,6 +170,7 @@ export function buildEnvironment(
     props,
     ground,
     obstacles,
+    seats: requests.seats,
     setQuality,
     getQuality: () => quality,
     update,

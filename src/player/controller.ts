@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BlockReason, CollisionWorld } from './collisionWorld';
 import type { InteriorCollision } from './interiorCollision';
+import type { Seat } from '../environment/requests';
 import type { CharacterHandle } from './character';
 import { terrainHeight } from './terrain';
 
@@ -38,6 +39,7 @@ export interface PlayerState {
   facing: number;
   firstPerson: boolean;
   bike: boolean;
+  seated: boolean;
   sprinting: boolean;
   cameraDistance: number;
   cameraObstructed: boolean;
@@ -72,7 +74,29 @@ export class PlayerController {
   private anchor = new THREE.Vector3();
   private tether = 0;
 
+  private returnSpot?: { x: number; z: number; yaw: number };
+  get seated(): boolean { return !!this.returnSpot; }
+
+  sit(seat: Seat): void {
+    if (this.seated || this.flying || this.bike || !this.grounded || this.rope.visible) return;
+    this.returnSpot = { x: this.x, z: this.z, yaw: this.camYaw };
+    this.x = seat.x;
+    this.z = seat.z;
+    this.y = seat.height - 0.54;
+    this.vx = this.vz = this.vy = this.speed = 0;
+    this.sprinting = false;
+    this.blocked = null;
+    this.facing = seat.yaw;
+    this.camYaw = seat.yaw + (this.firstPerson ? Math.PI : 0.65);
+    this.camPitch = 0.12;
+  }
+
+  stand(): void {
+    if (this.returnSpot) this.teleport(this.returnSpot.x, this.returnSpot.z, this.returnSpot.yaw);
+  }
+
   toggleFlight(): string {
+    this.stand();
     if (this.flying) {
       if (!this.collision.isFree(this.x,this.z,PLAYER_RADIUS)) return 'Move over clear ground to land';
       this.flying = false;
@@ -88,6 +112,7 @@ export class PlayerController {
   }
 
   toggleRope(): string {
+    this.stand();
     if (this.rope.visible) {
       this.rope.visible = false;
       return 'Released';
@@ -164,6 +189,7 @@ export class PlayerController {
   }
 
   teleport(x: number, z: number, camYaw?: number): { x: number; z: number; moved: boolean } {
+    this.returnSpot = undefined;
     this.flying = this.rope.visible = false;
     const spot = this.collision.nearestFree(x, z, PLAYER_RADIUS);
     this.x = spot.x;
@@ -200,6 +226,7 @@ export class PlayerController {
 
   setBike(riding: boolean): void {
     if (riding && (this.flying || this.rope.visible)) return;
+    if (riding) this.stand();
     this.bike = riding;
     this.character.setBike(riding);
     if (!riding && !this.grounded) return;
@@ -225,6 +252,17 @@ export class PlayerController {
     if (look.dx !== 0 || look.dy !== 0) this.look(look.dx, look.dy);
 
     const move = input.move();
+    if (this.seated) {
+      if (input.consumeJump() || Math.hypot(move.x, move.y) > 0.06) {
+        this.stand();
+      } else {
+        this.character.root.position.set(this.x, this.y, this.z);
+        this.character.root.rotation.y = this.facing;
+        this.character.update(dt, { seated: true, speed: 0, phase: 0, grounded: true, bike: false });
+        this.updateCamera(dt, false);
+        return;
+      }
+    }
     const fwdX = -Math.sin(this.camYaw);
     const fwdZ = -Math.cos(this.camYaw);
     const rightX = Math.cos(this.camYaw);
@@ -340,7 +378,7 @@ export class PlayerController {
   }
 
   private updateCamera(dt: number, smooth: boolean): void {
-    const sitOffset = this.bike ? 1.42 : EYE_HEIGHT;
+    const sitOffset = this.seated ? 1.23 : this.bike ? 1.42 : EYE_HEIGHT;
     if (this.firstPerson) {
       const eyeY = this.y + sitOffset;
       const cp = Math.cos(this.camPitch);
@@ -356,17 +394,17 @@ export class PlayerController {
       return;
     }
 
-    const targetY = this.y + (this.bike ? 1.4 : 1.52);
+    const targetY = this.y + (this.seated ? 0.95 : this.bike ? 1.4 : 1.52);
     const cosP = Math.cos(this.camPitch);
     const sinP = Math.sin(this.camPitch);
     const backX = Math.sin(this.camYaw);
     const backZ = Math.cos(this.camYaw);
-    const baseDist = this.bike ? 6.2 : 4.9;
+    const baseDist = this.seated ? 2.15 : this.bike ? 6.2 : 4.9;
     const desiredX = this.x + backX * cosP * baseDist;
     const desiredZ = this.z + backZ * cosP * baseDist;
     const desiredY = targetY + sinP * baseDist;
     const clear = this.collision.cameraClearFraction(this.x, targetY, this.z, desiredX, desiredY, desiredZ);
-    const allowed = Math.max(0.9, baseDist * clear - (clear < 1 ? 0.4 : 0));
+    const allowed = Math.max(0.18, baseDist * clear - (clear < 1 ? 0.4 : 0));
     this.cameraObstructed = clear < 0.999;
     if (!smooth) {
       this.camDist = allowed;
@@ -374,7 +412,7 @@ export class PlayerController {
       const blend = 1 - Math.exp(-(allowed < this.camDist ? 26 : 7) * Math.max(0.001, dt));
       this.camDist += (allowed - this.camDist) * blend;
     }
-    const dist = Math.max(0.9, Math.min(this.camDist, baseDist));
+    const dist = Math.min(this.camDist, allowed);
     let camX = this.x + backX * cosP * dist;
     let camZ = this.z + backZ * cosP * dist;
     let camY = targetY + sinP * dist;
@@ -402,6 +440,7 @@ export class PlayerController {
       facing: this.facing,
       firstPerson: this.firstPerson,
       bike: this.bike,
+      seated: this.seated,
       sprinting: this.sprinting,
       cameraDistance: this.cameraDistance,
       cameraObstructed: this.cameraObstructed,

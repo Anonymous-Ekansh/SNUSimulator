@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeColored, paintGeometry } from '../environment/materials';
 import { InteriorCollision, type CollisionRect } from '../player/interiorCollision';
+import type { Seat } from '../environment/requests';
 import type { ObstacleCircle } from '../environment/props';
 
 /**
@@ -21,6 +22,7 @@ const HEIGHT = 5.4;
 export interface LibraryInteriorHandle {
   group: THREE.Group;
   collision: InteriorCollision;
+  seats: Seat[];
   /** Safe standing point just inside the doors. */
   entry: { x: number; z: number; yaw: number };
   /** Trigger point beside the exit doors. */
@@ -69,6 +71,7 @@ function signTexture(lines: string[], bg: string, fg: string, w = 512, h = 160):
 }
 
 export function buildLibraryInterior(): LibraryInteriorHandle {
+  const seats: Seat[] = [];
   const { x: ox, z: oz } = LIBRARY_INTERIOR_ORIGIN;
   const group = new THREE.Group();
   group.name = 'library-interior';
@@ -185,11 +188,13 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
       solid.push(box(0.08, 0.92, 0.08, x + dx, 0.46, z + dz, 0x3a3f42));
     }
     for (const side of [-1, 1]) {
+      const chairX = x + side * 1.56;
+      seats.push({ x: ox + chairX, z: oz + z, yaw: -side * Math.PI / 2, height: 0.51 });
       solid.push(
-        box(0.44, 0.06, 0.44, x + side * 1.0, 0.48, z, 0x3d6470),
-        box(0.06, 0.52, 0.44, x + side * 1.22, 0.75, z, 0x3d6470),
-        box(0.07, 0.48, 0.07, x + side * 0.82, 0.24, z - 0.18, 0x2c2f31),
-        box(0.07, 0.48, 0.07, x + side * 0.82, 0.24, z + 0.18, 0x2c2f31),
+        box(0.44, 0.06, 0.44, chairX, 0.48, z, 0x3d6470),
+        box(0.06, 0.52, 0.44, chairX + side * 0.22, 0.75, z, 0x3d6470),
+        box(0.07, 0.48, 0.07, chairX - side * 0.18, 0.24, z - 0.18, 0x2c2f31),
+        box(0.07, 0.48, 0.07, chairX - side * 0.18, 0.24, z + 0.18, 0x2c2f31),
       );
     }
     // A small desk lamp and a couple of books on each table.
@@ -198,7 +203,7 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
     solid.push(box(0.34, 0.05, 0.24, x - 0.6, 1.48, z - 0.2, 0xf2e8c8));
     solid.push(box(0.42, 0.05, 0.3, x + 0.35, 1.04, z + 0.1, 0x9d3b32));
     solid.push(box(0.38, 0.05, 0.28, x + 0.37, 1.09, z + 0.08, 0x2d3e5c));
-    rects.push(world({ x0: x - 1.65, z0: z - 0.7, x1: x + 1.65, z1: z + 0.7 }));
+    rects.push(world({ x0: x - 1.81, z0: z - 0.7, x1: x + 1.81, z1: z + 0.7 }));
   }
   for (const [tx, tz] of [[-1.6, -1.4], [2.6, -1.4], [-1.6, 1.7], [2.6, 1.7]] as const) table(tx, tz);
 
@@ -215,6 +220,7 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
     box(0.09, 0.72, 0.09, -9.1, 0.36, -3.6, 0x3a3f42),
   );
   for (const side of [-1, 1]) {
+    seats.push({ x: ox - 9.1 + side, z: oz - 3.6, yaw: -side * Math.PI / 2, height: 0.51 });
     solid.push(
       box(0.42, 0.06, 0.42, -9.1 + side * 1.0, 0.48, -3.6, 0xb9834a),
       box(0.06, 0.48, 0.42, -9.1 + side * 1.18, 0.72, -3.6, 0xb9834a),
@@ -290,6 +296,7 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
   return {
     group,
     collision,
+    seats,
     entry: { x: ox, z: oz + 4.7, yaw: 0 },
     exit: { x: ox, z: oz + 6.9 },
   };

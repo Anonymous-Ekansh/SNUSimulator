@@ -8,6 +8,7 @@ export interface NetPlayerState {
   facing: number;
   camYaw: number;
   bike: boolean;
+  seated?: boolean;
   speed: number;
   colors: CharacterColors;
   style: CharacterStyle;

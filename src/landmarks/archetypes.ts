@@ -1,3 +1,4 @@
+import type { LandscapeRequests } from '../environment/requests';
 import { diningHall } from './dining';
 import { buildAcademicBlocks } from './academic';
 import { buildResearchBlock } from './researchBlock';
@@ -195,6 +196,7 @@ export function buildCampusArchetypes(
   windows: DetailInstancer,
   dataset: CampusDataset,
   vertexProps: THREE.MeshStandardMaterial,
+  requests: LandscapeRequests,
 ) {
   const group = new THREE.Group();
   group.name = 'landmark-archetypes';
@@ -216,7 +218,7 @@ export function buildCampusArchetypes(
     }
     replacedIds.push(spec.featureId);
     if (spec.style === 'dining') {
-      const hall = diningHall(spec, vertexProps);
+      const hall = diningHall(spec, vertexProps, requests);
       if (hall) group.add(hall);
       else buildInstitutionalBlock(spec, dining, windows);
     } else buildInstitutionalBlock(spec, institutional, windows);

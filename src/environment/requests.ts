@@ -26,7 +26,13 @@ export interface SignRequest {
   yaw: number;
 }
 
+export interface Seat extends BenchRequest {
+  height: number;
+}
+
 export interface LandscapeRequests {
+  seats: Seat[];
+  solids: { x: number; z: number; r: number }[];
   pergolaClearances: { x: number; z: number; r: number }[];
   trees: TreeRequest[];
   lamps: LampRequest[];
@@ -35,5 +41,5 @@ export interface LandscapeRequests {
 }
 
 export function createLandscapeRequests(): LandscapeRequests {
-  return { pergolaClearances: [], trees: [], lamps: [], benches: [], signs: [] };
+  return { seats: [], solids: [], pergolaClearances: [], trees: [], lamps: [], benches: [], signs: [] };
 }

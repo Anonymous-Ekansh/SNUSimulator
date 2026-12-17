@@ -54,6 +54,14 @@ export function buildVista(dataset: CampusDataset, material: THREE.Material, req
     if (i % 2 === 0) {
       const centre = local(6, -4.3);
       requests.pergolaClearances.push({ x: centre.x, z: centre.z, r: 4.2 });
+      for (const side of [-1, 1]) {
+        const seat = local(6, -4.3 - side * 1.27);
+        requests.seats.push({ x: seat.x, z: seat.z, yaw: yaw + (side < 0 ? Math.PI : 0), height: 0.563 });
+        for (let j = -3; j <= 3; j++) {
+          const point = local(6 + j * 0.52, -4.3 - side * 1.67);
+          requests.solids.push({ x: point.x, z: point.z, r: 0.65 });
+        }
+      }
       matrices.push(
         frame
           .clone()
@@ -79,6 +87,10 @@ export function buildVista(dataset: CampusDataset, material: THREE.Material, req
     ]) {
       const start = i % 2 === 0 && u < width ? 5.6 : 1.8;
       const end = i === paths.length - 1 ? 6 : 10.35;
+      for (let v = start + 1; v < end; v += 1) {
+        const point = local(u, -v);
+        requests.solids.push({ x: point.x, z: point.z, r: 1.15 });
+      }
       const pos = local(u, -(start + end) / 2);
       beds.add(
         new THREE.BoxGeometry(2.4, 0.63, end - start).rotateY(yaw).translate(pos.x, 0.315, pos.z),

@@ -38,8 +38,6 @@ export class CollisionWorld {
   readonly obstacles: ObstacleCircle[];
   readonly buildingCount: number;
   readonly waterCount: number;
-  /** Free roam (default): the player can walk everywhere on the map, through buildings, water and props. */
-  readonly freeRoam = true;
   readonly worldLimit = 1600;
   private readonly buildings: PolyShape[];
   private readonly water: PolyShape[];
@@ -78,17 +76,10 @@ export class CollisionWorld {
     return pointInRing(x, z, this.boundary);
   }
 
-  /**
-   * Returns the reason a player circle cannot stand at (x, z), or null when free.
-   * Free roam lets the player move everywhere within the rendered farmland
-   * around campus; buildings, water, props and the OSM boundary do not block.
-   */
-  blockReason(x: number, z: number, _radius: number): BlockReason {
-    if (this.freeRoam) {
-      if (Math.abs(x) > this.worldLimit || Math.abs(z) > this.worldLimit) return 'boundary';
-      return null;
-    }
-    return this.blockReasonStrict(x, z, _radius);
+  // Keep lake and farmland traversal independent of solid object collision.
+  blockReason(x: number, z: number, radius: number): BlockReason {
+    if (Math.abs(x) > this.worldLimit || Math.abs(z) > this.worldLimit) return 'boundary';
+    return this.solidAt(x, z, radius);
   }
 
   /** Original evidence-dataset collision test. Used to pick clear landing spots. */
@@ -106,6 +97,10 @@ export class CollisionWorld {
       if (polyDistance(shape, x, z) <= radius * 0.72) return 'water';
     }
 
+    return this.solidAt(x, z, radius);
+  }
+
+  private solidAt(x: number, z: number, radius: number): BlockReason {
     // Buildings: circle edge may not overlap the footprint.
     for (const shape of this.buildings) {
       if (!inBBox(shape, x, z, radius)) continue;
@@ -200,7 +195,6 @@ export class CollisionWorld {
    * camera position (B) that is clear of building walls. Returns 1 when clear.
    */
   cameraClearFraction(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
-    if (this.freeRoam) return 1;
     const dx = bx - ax;
     const dy = by - ay;
     const dz = bz - az;

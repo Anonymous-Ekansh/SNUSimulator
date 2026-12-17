@@ -1,3 +1,4 @@
+import type { LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import { mergeColored, paintGeometry } from '../environment/materials';
 import { BOX_CRICKET, INNER_GATE, PARKING3, type EstimatedPad } from '../data/estimatedPlaces';
@@ -147,7 +148,21 @@ function buildInnerGate(parts: Parts): void {
   }
 }
 
-export function buildCampusExtras(vertexProps: THREE.MeshStandardMaterial): THREE.Group {
+export function buildCampusExtras(vertexProps: THREE.MeshStandardMaterial, requests: LandscapeRequests): THREE.Group {
+  // Sample the drawn rails into the same collision grid as other props.
+  const { center, dir, halfDepth, halfWidth } = BOX_CRICKET;
+  const post = (u: number, v: number) => requests.solids.push({
+    x: center[0] + u * dir[0] - v * dir[1],
+    z: center[1] + u * dir[1] + v * dir[0], r: 0.1,
+  });
+  for (const side of [-1, 1]) {
+    for (let u = -halfWidth; u <= halfWidth; u += 0.5) post(u, side * halfDepth);
+    for (let v = -halfDepth; v <= halfDepth; v += 0.5) post(side * halfWidth, v);
+  }
+  for (let u = -INNER_GATE.halfWidth; u <= INNER_GATE.halfWidth; u += 0.4) {
+    requests.solids.push({ x: INNER_GATE.center[0] + u * INNER_GATE.across[0],
+      z: INNER_GATE.center[1] + u * INNER_GATE.across[1], r: 0.13 });
+  }
   const parts: Parts = [];
   buildParking3(parts);
   buildBoxCricket(parts);

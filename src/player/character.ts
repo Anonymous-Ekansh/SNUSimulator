@@ -198,7 +198,7 @@ export function buildBodyGeometry(
   // Hair styles. Each keeps the same head silhouette from every side.
   if (style.hairStyle === 'long') {
     parts.push(
-      sphere(0.147, 0, 0.785, -0.008, c.hair, 1.02, 1.0, 1.06),
+      sphere(0.147, 0, 0.825, -0.049, c.hair, 1.02, 1.0, 1.06),
       sphere(.15, 0, .70, -.065, c.hair, 1.0, 1.15, .72),
       sphere(.062, 0, .48, -.1, c.hair, 1.05, 2.15, .7),
       sphere(.052, -.134, .70, -.01, c.hair, .62, 1.9, .95),
@@ -206,7 +206,7 @@ export function buildBodyGeometry(
     );
   } else if (style.hairStyle === 'bun') {
     parts.push(
-      sphere(0.147, 0, 0.785, -0.008, c.hair, .99, 1.0, 1.04),
+      sphere(0.147, 0, 0.825, -0.049, c.hair, .99, 1.0, 1.04),
       sphere(.075, 0, .945, -.035, c.hair),
       box(.05, .02, .03, 0, .895, -.08, new THREE.Color(c.hair).multiplyScalar(1.3).getHex()),
     );
@@ -219,9 +219,9 @@ export function buildBodyGeometry(
     );
   } else {
     parts.push(
-      sphere(0.147, 0, 0.785, -0.008, c.hair, .99, 1.0, 1.04),
+      sphere(0.147, 0, 0.825, -0.049, c.hair, .99, 1.0, 1.04),
       ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
-        .841+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
+        .884+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
       sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
     );
   }
@@ -295,6 +295,7 @@ function buildBikeFrameGeometry(c: CharacterColors): THREE.BufferGeometry {
 }
 
 export interface CharacterPose {
+  seated?: boolean;
   flying?: boolean;
   swinging?: boolean;
   speed: number;
@@ -360,6 +361,11 @@ export function createCharacter(
   };
   const armL = makeArm(-1);
   const armR = makeArm(1);
+  const seatedLegs = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  seatedLegs.position.y = 0.92;
+  seatedLegs.castShadow = true;
+  seatedLegs.visible = false;
+  human.add(seatedLegs);
   const legL = makeLeg(-1);
   const legR = makeLeg(1);
   const armLMesh = armL.children[0] as THREE.Mesh;
@@ -392,6 +398,11 @@ export function createCharacter(
     swap(armRMesh, buildArmGeometry(colors));
     swap(legLMesh, buildLegGeometry(colors));
     swap(legRMesh, buildLegGeometry(colors));
+    swap(seatedLegs, mergeColored([-0.105, 0.105].flatMap(x => [
+      capsule(0.079, 0.32, 0, 0, 0, colors.trousers).rotateX(Math.PI / 2).translate(x, 0, 0.185),
+      capsule(0.073, 0.36, x, -0.21, 0.38, colors.trousers),
+      box(0.155, 0.095, 0.27, x, -0.474, 0.44, colors.shoes),
+    ])));
     swap(frameMesh, buildBikeFrameGeometry(colors));
   }
   applyColors();
@@ -412,7 +423,13 @@ export function createCharacter(
     let humanY = 0;
     let humanZ = 0;
 
-    if (pose.bike) {
+    seatedLegs.visible = !!pose.seated;
+    legL.visible = legR.visible = !pose.seated;
+    if (pose.seated) {
+      humanY = 0.54 + 0.079 - 0.92 * CHAR_SCALE;
+      bodyX = 0.08;
+      armLX = armRX = -0.54;
+    } else if (pose.bike) {
       bodyX = 0.34 + Math.sin(pose.phase * 2) * 0.018;
       armLX = armRX = -0.98;
       armLZ = 0.05;

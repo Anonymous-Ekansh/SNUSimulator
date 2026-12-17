@@ -1,3 +1,4 @@
+import type { LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import type { BlockSpec } from './archetypes';
 import { extrudeRings } from './facadeKit';
@@ -11,7 +12,7 @@ const fronts: Record<string, [number, number, string]> = {
   'way/1473676593': [14, 13, 'III'],
 };
 
-export function diningHall(spec: BlockSpec, material: THREE.Material) {
+export function diningHall(spec: BlockSpec, material: THREE.Material, requests: LandscapeRequests) {
   const edge = fronts[spec.featureId];
   if (!edge) return null;
   const [i, j, numeral] = edge;
@@ -49,6 +50,15 @@ export function diningHall(spec: BlockSpec, material: THREE.Material) {
     p.box(x - step / 2, arc(x - step / 2) + 0.32, 1.51, 0.026, 0.87, 0.03, 0x989a95, slope);
   }
   const mesh = frontage(a, b, material, p, 'dining-' + numeral);
+  // The entrance projects beyond the mapped shell.
+  for (let u = -width * 0.62; u <= width * 0.62; u += 0.45) {
+    const extent = Math.abs(u) / w;
+    const depth = extent < 0.28 ? 1.2 : extent < 0.595 ? 3.5 : 1.05;
+    for (let v = 0.25; v < depth; v += 0.5) {
+      const { x, z } = mesh.localToWorld(new THREE.Vector3(u, 0, v));
+      requests.solids.push({ x, z, r: 0.27 });
+    }
+  }
   lettering(mesh, 'DINING HALL ' + numeral, 3.62, 2.27, w * 0.29, 0.81);
   // Preserve the irregular OSM body in its original world coordinates.
   const body = new PhotoModel();

@@ -99,7 +99,7 @@ test('character style options update the avatar and persist', async ({ page }) =
   await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     dev.startExplore('library-forecourt');
-    dev.setView([-12, 3.4, -70], [-4, 1.4, -62], 40);
+    dev.setView([49, 3.4, -54], [57.28, 1.4, -46.09], 40);
   });
   // Free camera hides the avatar; check the style through the saved state instead.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('snu-simulator-style-v1') || '{}'))).toMatchObject({
@@ -117,7 +117,7 @@ test('public library interior: prompt, entry, movement and exit', async ({ page 
   const entrance = await page.evaluate(() => {
     const dev = window.__SNU_DEV__!;
     const spot = dev.libraryEntrance!;
-    dev.player!.teleport(spot.x, spot.z, 0);
+    dev.player!.teleport(spot.x, spot.z, spot.yaw);
     return spot;
   });
   expect(entrance).not.toBeNull();
@@ -142,6 +142,13 @@ test('public library interior: prompt, entry, movement and exit', async ({ page 
   expect(insideMoved.inside).toBe(true);
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'research/screenshots/features-library-interior.png' });
+
+  // The reading chairs share the same interaction as the outdoor benches.
+  await expect(page.locator('#interact-label')).toContainText('Sit down');
+  await page.keyboard.press('KeyE');
+  await expect(page.locator('#interact-label')).toContainText('Stand up');
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => !window.__SNU_DEV__!.playerState()!.seated);
 
   // Walk back toward the doors until the exit prompt appears, then leave.
   await page.keyboard.down('KeyS');
@@ -220,7 +227,7 @@ test('invite-only multiplayer connects two peers and syncs the avatar', async ({
   });
   expect(synced.avatar).toBe(true);
   expect(synced.remote.name).toBe('Asha');
-  expect(Math.abs(synced.remote.targetZ - (-62 + 0))).toBeGreaterThan(0.5);
+  expect(Math.abs(synced.remote.targetZ - (-46.09))).toBeGreaterThan(0.5);
   await guest.waitForTimeout(700);
   const settled = await guest.evaluate(() => window.__SNU_DEV__!.multiplayer!.remote()!);
   expect(Math.hypot(settled.x - settled.targetX, settled.z - settled.targetZ)).toBeLessThan(3);

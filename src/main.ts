@@ -237,7 +237,35 @@ async function start(): Promise<void> {
   let libraryInterior: ReturnType<typeof buildLibraryInterior> | null = null;
   let insideLibrary = false;
   let savedOutside = { x: 0, z: 0, yaw: 0 };
-  let interactionMode: 'library-enter' | 'library-exit' | null = null;
+  let interactionMode: 'library-enter' | 'library-exit' | 'sit' | 'stand' | null = null;
+
+  function nearbySeat() {
+    if (player.bike || player.flying || !player.grounded || player.rope.visible) return;
+    let closest;
+    let distance = 1.85;
+    const seats = insideLibrary && libraryInterior ? libraryInterior.seats : world.environment.seats;
+    for (const seat of seats) {
+      const dx = player.x - seat.x, dz = player.z - seat.z;
+      const d = Math.hypot(dx, dz);
+      if (d >= distance || (!insideLibrary && dx * Math.sin(seat.yaw) + dz * Math.cos(seat.yaw) < 0)) continue;
+      closest = seat;
+      distance = d;
+    }
+    return closest;
+  }
+
+  function travelSpot(target: { x: number; z: number; name: string }) {
+    const entry = target.name === 'Central Library' ? world.libraryEntrance : undefined;
+    // The turf is enclosed by nets. Travel to the outside of its long edge.
+    const { center, halfDepth, dir } = BOX_CRICKET;
+    const turf = target.name === 'Box Cricket' ? {
+      x: center[0] - (halfDepth + 1.5) * dir[1],
+      z: center[1] + (halfDepth + 1.5) * dir[0],
+    } : undefined;
+    const { x, z } = entry ?? turf ?? target;
+    const spot = collision.nearestFree(x, z, 0.55);
+    return { ...spot, yaw: entry?.yaw ?? Math.atan2(spot.x - target.x, spot.z - target.z) };
+  }
   function ensureInterior(): ReturnType<typeof buildLibraryInterior> {
     if (!libraryInterior) {
       libraryInterior = buildLibraryInterior();
@@ -299,6 +327,7 @@ async function start(): Promise<void> {
       phase: remoteState.phase,
       grounded: true,
       bike: target.bike,
+      seated: target.seated,
     });
   }
   const multiplayer = new MultiplayerSession({
@@ -527,8 +556,8 @@ async function start(): Promise<void> {
     if (!resume) {
       if (pendingPlace) {
         const target = pendingPlace;
-        const spot = collision.nearestFree(target.x, target.z, 0.55);
-        player.teleport(spot.x, spot.z, Math.atan2(spot.x - target.x, spot.z - target.z));
+        const spot = travelSpot(target);
+        player.teleport(spot.x, spot.z, spot.yaw);
         ui.setDestination(target);
         pendingPlace = null;
       } else {
@@ -587,21 +616,21 @@ async function start(): Promise<void> {
       }
       return;
     }
+    let portal: 'library-enter' | 'library-exit' | null = null;
     if (insideLibrary && libraryInterior) {
       const near = Math.hypot(player.x - libraryInterior.exit.x, player.z - libraryInterior.exit.z) < 1.8;
-      const next = near ? 'library-exit' : null;
-      if (next !== interactionMode) {
-        interactionMode = next;
-        ui.setInteraction(near ? 'Exit Central Library' : null);
+      portal = near ? 'library-exit' : null;
+    } else {
+      const entrance = world.libraryEntrance;
+      if (entrance && !player.flying && Math.hypot(player.x - entrance.x, player.z - entrance.z) < 6.5) {
+        portal = 'library-enter';
       }
-      return;
     }
-    const entrance = world.libraryEntrance;
-    const near = entrance ? Math.hypot(player.x - entrance.x, player.z - entrance.z) < 6.5 : false;
-    const next = near ? 'library-enter' : null;
+    const next = player.seated ? 'stand' : portal ?? (nearbySeat() ? 'sit' : null);
     if (next !== interactionMode) {
       interactionMode = next;
-      ui.setInteraction(near ? 'Enter Central Library' : null);
+      ui.setInteraction(next === 'stand' ? 'Stand up' : next === 'sit' ? 'Sit down' :
+        next === 'library-enter' ? 'Enter Central Library' : next === 'library-exit' ? 'Exit Central Library' : null);
     }
   }
 
@@ -642,6 +671,11 @@ async function start(): Promise<void> {
     if (mode !== 'explore') return;
     if (interactionMode === 'library-enter') enterInterior();
     else if (interactionMode === 'library-exit') leaveInterior();
+    else if (interactionMode === 'stand') player.stand();
+    else if (interactionMode === 'sit') {
+      const seat = nearbySeat();
+      if (seat) player.sit(seat);
+    }
   }
 
   function returnToTitle(): void {
@@ -723,12 +757,12 @@ async function start(): Promise<void> {
       onPauseRequest: () => pause(),
       onReturnToTitle: () => returnToTitle(),
       onVisit: (place) => {
-        const spot = collision.nearestFree(place.x, place.z, .55);
+        const spot = travelSpot(place);
         if (!collision.isFree(spot.x,spot.z,.55) || Math.hypot(spot.x-place.x,spot.z-place.z)>145) {
           ui.showToast('No clear landing nearby');
           return;
         }
-        player.teleport(spot.x,spot.z,Math.atan2(spot.x-place.x,spot.z-place.z));
+        player.teleport(spot.x, spot.z, spot.yaw);
         closeMap();
         refreshPlace(true);
         pushHud(0);
@@ -977,7 +1011,7 @@ async function start(): Promise<void> {
       updateInteraction();
       if (!insideLibrary && multiplayer.connected) {
         multiplayer.sendState({ name: localName, x: player.x, y: player.y, z: player.z,
-          facing: player.facing, camYaw: player.camYaw, bike: player.bike, speed: player.speed,
+          facing: player.facing, camYaw: player.camYaw, bike: player.bike, seated: player.seated, speed: player.speed,
           colors, style });
       }
       placeAccum += dt;

@@ -19,7 +19,8 @@ export const SPAWN_POINTS: SpawnPoint[] = [
     id: 'library-forecourt',
     name: 'Central Library Forecourt',
     description: 'On the plaza walkway facing the columned entrance.',
-    x: -4, z: -62, yaw: -3.08,
+    // OSM way 547223021 on the D Block approach, facing the selected bay.
+    x: 57.28, z: -46.09, yaw: Math.atan2(57.28 - 36.425, -46.09 + 12.525),
   },
   {
     id: 'central-vista',

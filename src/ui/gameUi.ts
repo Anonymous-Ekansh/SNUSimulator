@@ -481,7 +481,7 @@ export class GameUi {
                   <dt>View</dt><dd>Switch first-person and third-person view</dd>
                   <dt>Map</dt><dd>Map, search and destination planning</dd>
                 </dl>
-                <p class="hint">Free roam is on: you can walk everywhere on the campus, through buildings, across the lake and past the boundary.</p>
+                <p class="hint">Walk around buildings and objects. Press E or tap the prompt near a bench to sit, or at the D Block side of the library to enter.</p>
               </div>
             </section>
           </div>

@@ -1,6 +1,10 @@
 # SNU Simulator · 17 December 2026
 
-Local development build. Latest committed checkpoint before this pass: `287d2a5`. This feature pass is committed on `main`. Nothing published or deployed.
+Local development build on `main`. The campus photo pass is checkpoint `07b5eda`.
+
+## Current exploration controls
+
+Press E or tap the prompt to sit on a campus bench, under a Vista pergola or at a library chair. Move or use the prompt again to stand. Buildings and solid props stop ground movement. The library opens from the D Block side. Use the entrance prompt to visit the ground floor. Box Cricket is near the right corner when facing G Block from Central Vista. See [placement notes](research/uncertainties.md).
 
 ## Run and verify
 
@@ -50,7 +54,7 @@ Local development build. Latest committed checkpoint before this pass: `287d2a5`
 
 - Seven Snoopy names lack a verified physical placement. Building name matches do not verify architectural detail.
 - Architecture is still stylised. Library frontage, repeated hostel bays and academic courts differ from the photos. Planting is sparser than the real campus; terrain is flat; some OSM paths end abruptly.
-- Under free roam, buildings and water are not solid for the player, so the player can pass through exterior walls; only the library ground floor has a modelled interior with room collision. Interiors, furniture and the library café corner are estimated. The Research Block facade is based on one supplied photo; other elevations were inferred.
+- Water and the campus boundary remain traversable. Buildings block ground movement and only the library ground floor has a modelled interior with room collision. Interiors, furniture and the library café corner are estimated. The Research Block facade is based on one supplied photo; other elevations were inferred.
 - Guided walks and tours are waypoint sequences without pathfinding. Pedestrians follow short screened path segments.
 - Multiplayer is single-peer and needs manual code exchange; restrictive NATs may block direct connections. No relay server exists. Not verified on real remote networks or mobile devices.
 - Pointer lock, real mobile performance, physical-device touch and real fullscreen remain unverified in a normal browser window.

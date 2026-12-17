@@ -141,6 +141,7 @@ function buildSportSurface(
   parts: THREE.BufferGeometry[],
   turfParts: THREE.BufferGeometry[],
   sport: PolyShape,
+  requests: LandscapeRequests,
   y: number,
 ): void {
   const tags = sport.tags;
@@ -152,6 +153,13 @@ function buildSportSurface(
   const surfaceY = y + 0.004;
   const lineY = y + 0.012;
 
+  const barrier = (u: number, v: number, span: number) => {
+    const n = Math.ceil(span / 0.5);
+    for (let i = 0; i <= n; i++) {
+      const [x, z] = framePoint(frame, u, v + (i / Math.max(1, n) - 0.5) * span);
+      requests.solids.push({ x, z, r: 0.08 });
+    }
+  };
   const addPitchMarkings = (cu: number, cv: number, hu: number, hv: number): void => {
     const inset = 0.05;
     const lu = hu * (1 - inset * 2);
@@ -166,6 +174,7 @@ function buildSportSurface(
       // Goal frame: two posts and a crossbar.
       const goalU = cu + side * (hu - hu * 0.03);
       for (const gs of [-1, 1]) {
+        barrier(goalU, cv + gs * lv * 0.125, 0);
         parts.push(frameBoxGeometry(frame, goalU, cv + gs * lv * 0.125, surfaceY, 0.12, 2.44, 0.12, 0xf4f4f0));
       }
       parts.push(frameBoxGeometry(frame, goalU, cv, surfaceY + 2.38, 0.12, 0.12, lv * 0.25, 0xf4f4f0));
@@ -207,6 +216,7 @@ function buildSportSurface(
     const hu = halfU * 0.88; const hv = halfV * 0.88;
     lineRect(parts, frame, 0, 0, hu * 2, hv * 2, lineY, 0.1, WHITE);
     parts.push(frameQuad(frame, 0, 0, 0.1, hv * 2, lineY, WHITE));
+    barrier(0, 0, hv * 2);
     // Net line as a low white bar.
     parts.push(frameBoxGeometry(frame, 0, 0, surfaceY, 0.08, 1.0, hv * 2, 0xf1f1ec));
   } else if (kind === 'chess') {
@@ -246,6 +256,7 @@ function buildSportSurface(
         lineRect(parts, frame, cu, 0, hu * 1.72, hv * 1.54, lineY, 0.09, WHITE);
         parts.push(frameQuad(frame, cu, 0, hu * 1.72, 0.09, lineY, WHITE));
         parts.push(frameQuad(frame, cu, 0, 0.09, hv * 1.54, lineY, WHITE));
+        barrier(cu, 0, hv * 1.7);
         parts.push(frameBoxGeometry(frame, cu, 0, surfaceY, 0.06, 0.95, hv * 1.7, 0x2f3835));
       } else {
         // Badminton / squash: long service line and centre line.
@@ -461,12 +472,25 @@ export function buildGround(
   index.sports.forEach((sport, i) => {
     if (sport.tags.sport === 'chess') {
       const frame = footprintFrame(sport.rings[0]);
+      const tile = Math.min(frame.halfU, frame.halfV) * 1.58 / 8;
       for (const side of [-1, 1]) {
+        for (const rank of [2.5, 3.5]) {
+          for (let file = 0; file < 8; file++) {
+            const [x, z] = framePoint(frame, side * rank * tile, (file - 3.5) * tile);
+            requests.solids.push({ x, z, r: 0.27 });
+          }
+        }
+        const [bx, bz] = framePoint(frame, side * 2.28, -4.82 * tile);
+        requests.seats.push({ x: bx, z: bz, yaw: frame.yaw, height: SPORT_Y + 0.48 });
+        for (let u = 1.27; u < 8; u += 0.5) {
+          const [x, z] = framePoint(frame, side * u, -4.82 * tile);
+          requests.solids.push({ x, z, r: 0.34 });
+        }
         const [x,z] = framePoint(frame, side * frame.halfU * .68, -frame.halfV - 1.6);
         requests.lamps.push({x,z});
       }
     }
-    buildSportSurface(sportParts, turfParts, sport, SPORT_Y + i * 0.0005);
+    buildSportSurface(sportParts, turfParts, sport, requests, SPORT_Y + i * 0.0005);
   });
   if (turfParts.length > 0) {
     const turfMesh = new THREE.Mesh(mergeWithUv(turfParts), materials.lawn);
