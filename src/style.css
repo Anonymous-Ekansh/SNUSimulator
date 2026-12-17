@@ -93,7 +93,6 @@ kbd {
 .screen-control:hover { background: rgba(32, 27, 26, .7); }
 .screen-control span { font-size: 13px; }
 .title-menu { position: relative; z-index: 2; width: min(100%, 900px); display: grid; justify-items: center; text-align: center; gap: 12px; }
-.title-eyebrow { color: #f1dfc4; letter-spacing: .26em; }
 .title-menu h1 {
   margin: 0; font: 400 clamp(78px, 11.6vw, 170px)/.82 var(--serif); letter-spacing: -.035em;
   color: #fffaf0; text-shadow: 0 6px 34px rgba(20, 12, 20, .5);

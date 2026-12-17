@@ -224,7 +224,6 @@ export class GameUi {
           </div>
         </div>
         <section class="title-menu">
-          <p class="eyebrow title-eyebrow">Delhi NCR · India</p>
           <h1 id="game-name"><span>SNU</span>
             <span class="h1-sub">SIMULATOR</span></h1>
           <p class="tagline">Walk the lawns, courtyards and lakeside paths of a living SNU campus.</p>
