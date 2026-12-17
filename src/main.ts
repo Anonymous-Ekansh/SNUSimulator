@@ -1,3 +1,5 @@
+import { walkers } from './environment/walkers';
+import { bindAmbience } from './environment/ambience';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './style.css';
@@ -135,13 +137,15 @@ function titleCamera(t: number, position: THREE.Vector3, target: THREE.Vector3):
   const tx = a.tx + (b.tx - a.tx) * eased;
   const ty = a.ty + (b.ty - a.ty) * eased;
   const tz = a.tz + (b.tz - a.tz) * eased;
-  target.set(tx, ty, tz);
+  // Place the opening landmark right of the menu on wide screens.
+  const offset = innerWidth > 840 ? radius * -.26 : 0;
+  target.set(tx + Math.sin(az)*offset, ty, tz - Math.cos(az)*offset);
   position.set(tx + Math.cos(az) * radius, Math.max(3, ty + height), tz + Math.sin(az) * radius);
   return a.fov + (b.fov - a.fov) * eased;
 }
 
 async function start(): Promise<void> {
-  const devMode = new URLSearchParams(location.search).has('dev');
+  const devMode = new URLSearchParams(location.search).get('dev') === '1';
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!context) {
@@ -183,15 +187,18 @@ async function start(): Promise<void> {
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   let quality: QualityLevel = saved.quality ?? defaultQuality();
   let hour = saved.hour ?? 15.5;
-  let spawnId = saved.spawnId ?? DEFAULT_SPAWN;
+  const shared = new URLSearchParams(location.search).get('start');
+  let spawnId = SPAWN_POINTS.find(s => s.id === shared)?.id ?? saved.spawnId ?? DEFAULT_SPAWN;
   let colors = loadSavedColors();
 
   // ---------------- Player systems ----------------
   const collision = new CollisionWorld(world.environment.index, world.environment.obstacles);
+  const people = walkers(scene,world.environment.index,collision);
   const character = createCharacter(colors);
   character.root.visible = false;
   scene.add(character.root);
   const player = new PlayerController(camera, collision, character);
+  scene.add(player.rope);
   const input = new InputManager(renderer.domElement);
 
   // Estimated navigation waypoints that have no OSM polygon (UI labels only, not geometry).
@@ -395,6 +402,7 @@ async function start(): Promise<void> {
     input.releasePointerLock();
     mode = 'title';
     controls.enabled = false;
+    player.rope.visible = false;
     character.root.visible = false;
     if (devMode) setPanelsVisible(true);
     ui.setMode('title');
@@ -426,6 +434,7 @@ async function start(): Promise<void> {
     input.setEnabled(false);
     input.releasePointerLock();
     mode = 'free';
+    player.rope.visible = false;
     character.root.visible = false;
     controls.enabled = true;
     if (devMode) setPanelsVisible(true);
@@ -455,6 +464,17 @@ async function start(): Promise<void> {
       onResume: () => resume(),
       onPauseRequest: () => pause(),
       onReturnToTitle: () => returnToTitle(),
+      onVisit: (place) => {
+        const spot = collision.nearestFree(place.x, place.z, .55);
+        if (!collision.isFree(spot.x,spot.z,.55) || Math.hypot(spot.x-place.x,spot.z-place.z)>145) {
+          ui.showToast('No clear landing nearby');
+          return;
+        }
+        player.teleport(spot.x,spot.z,Math.atan2(spot.x-place.x,spot.z-place.z));
+        closeMap();
+        refreshPlace(true);
+        pushHud(0);
+      },
       onSpawnTeleport: (id) => {
         const point = findSpawn(id);
         spawnId = id;
@@ -476,7 +496,7 @@ async function start(): Promise<void> {
         }
       },
       onQualityChange: (level) => applyQuality(level),
-      onTimeChange: (value) => applyTime(value),
+      onTimeChange: (value) => { clock.checked = false; applyTime(value); },
       onColorsChange: (next) => applyColors(next),
       onFullscreen: () => toggleFullscreen(),
       onBikeToggle: () => {
@@ -502,6 +522,8 @@ async function start(): Promise<void> {
     }
     if (mode !== 'explore') return;
     if (action === 'map') openMap();
+    else if (action === 'fly') ui.showToast(player.toggleFlight());
+    else if (action === 'rope') ui.showToast(player.toggleRope());
     else if (action === 'fullscreen') toggleFullscreen();
     else if (action === 'bike') {
       const riding = player.toggleBike();
@@ -553,6 +575,36 @@ async function start(): Promise<void> {
     ui.redrawOpenMap();
   });
 
+  for (const key of ['sensitivity','pace','field'] as const) {
+    const slider = document.querySelector<HTMLInputElement>('#' + key)!;
+    slider.value = String(player[key]);
+    try { slider.value = localStorage.getItem('snu.' + key) ?? slider.value; } catch { /* defaults */ }
+    player[key] = slider.valueAsNumber;
+    slider.oninput = () => {
+      player[key] = slider.valueAsNumber;
+      try { localStorage.setItem('snu.' + key, slider.value); } catch { /* session only */ }
+    };
+  }
+  const density = document.querySelector<HTMLInputElement>('#crowd')!;
+  if (coarse) density.value = '25';
+  bindAmbience(document.querySelector<HTMLInputElement>('#sound')!, () => hour>5.5 && hour<19);
+  const clock = document.querySelector<HTMLInputElement>('#clock')!;
+  const syncClock = () => {
+    if (clock.checked) applyTime((Date.now()/3600000+5.5)%24,false);
+  };
+  clock.onchange = syncClock;
+  setInterval(syncClock,30000);
+  const auto = document.querySelector<HTMLInputElement>('#auto-quality')!;
+  const info = context.getExtension('WEBGL_debug_renderer_info');
+  const software = info && /swiftshader|llvmpipe|software/i.test(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  auto.checked = !devMode;
+  try { if (!devMode) auto.checked = localStorage.getItem('snu.auto') !== 'false'; } catch { /* defaults */ }
+  if (software && auto.checked && !saved.quality) quality = 'low';
+  auto.onchange = () => {
+    try { localStorage.setItem('snu.auto', String(auto.checked)); } catch { /* session only */ }
+    applyQuality(quality, false);
+  };
+  let cost = 0, samples = 0;
   applyQuality(quality, false);
   applyTime(hour, false);
   applyColors(colors, false);
@@ -587,6 +639,7 @@ async function start(): Promise<void> {
       lighting.update(camera, tmpTarget);
       world.environment.update(camera, dt);
     }
+    people(mode === 'title' || mode === 'explore' ? dt : 0,camera,density.valueAsNumber/100);
     renderer.render(scene, camera);
   }
 
@@ -597,11 +650,32 @@ async function start(): Promise<void> {
   function tick(now: number): void {
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
+    if (document.hidden) {
+      animationFrame = requestAnimationFrame(tick);
+      return;
+    }
+    if (auto.checked && (mode === 'title' || mode === 'explore')) {
+      cost += dt;
+      if (++samples >= 75) {
+        const preset = QUALITY_PRESETS[quality];
+        const max = Math.min(devicePixelRatio || 1, coarse ? preset.maxPixelRatioCoarse : preset.maxPixelRatio);
+        const ratio = renderer.getPixelRatio();
+        const next = cost / samples > .023 ? Math.max(.65, ratio * .84)
+          : cost / samples < .0175 ? Math.min(max, ratio + .08) : ratio;
+        if (next !== ratio) renderer.setPixelRatio(next);
+        cost = samples = 0;
+      }
+    }
     if (mode === 'title') {
       titleClock += dt;
       drawScene(dt);
     } else if (mode === 'explore') {
       player.update(dt, input);
+      if (player.grounded && player.y === 0) {
+        const index = world.environment.index;
+        character.root.position.y = index.pathClearance(player.x,player.z,false) <= 0 ? .215
+          : index.pathClearance(player.x,player.z,true) <= 0 ? .17 : .04;
+      }
       placeAccum += dt;
       if (placeAccum > 0.18) refreshPlace();
       pushHud(dt);
@@ -625,6 +699,7 @@ async function start(): Promise<void> {
   } else {
     ui.setMode('title');
     player.teleport(findSpawn(spawnId).x, findSpawn(spawnId).z, findSpawn(spawnId).yaw);
+    player.rope.visible = false;
     character.root.visible = false;
   }
 

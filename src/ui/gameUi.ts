@@ -1,3 +1,5 @@
+import { guideEntry } from './guide';
+import { mapGestures } from './mapGestures';
 import type { QualityLevel } from '../environment/quality';
 import type { InputManager } from '../player/input';
 import type { SpawnPoint } from '../player/spawns';
@@ -17,6 +19,7 @@ export interface UiHandlers {
   onPauseRequest(): void;
   onReturnToTitle(): void;
   onSpawnTeleport(spawnId: string): void;
+  onVisit(place: MapPlace): void;
   onQualityChange(level: QualityLevel): void;
   onTimeChange(hour: number): void;
   onColorsChange(colors: CharacterColors): void;
@@ -97,6 +100,7 @@ export class GameUi {
   private mapOpen = false;
   private destination: MapPlace | null = null;
   private selectedId: string | null = null;
+  private readonly visited = new Set<string>();
   private placeId: string | null = null;
   private spawnId: string;
   private quality: QualityLevel;
@@ -108,6 +112,7 @@ export class GameUi {
   private lastDestText = '';
   private fullscreen = false;
   private readonly minimap: HTMLCanvasElement;
+  private readonly transformMap: () => void;
   private readonly fullmap: HTMLCanvasElement;
   private readonly placeBanner: HTMLElement;
   private readonly placeCategory: HTMLElement;
@@ -132,6 +137,10 @@ export class GameUi {
   constructor(options: GameUiOptions) {
     this.options = options;
     this.map = options.map;
+    try {
+      for (const id of JSON.parse(localStorage.getItem('snu.visits') || '[]'))
+        if (this.map.places.some(p => p.id === id)) this.visited.add(id);
+    } catch { /* Storage is optional. */ }
     this.spawnId = options.initialSpawnId;
     this.quality = options.initialQuality;
     this.hour = options.initialHour;
@@ -146,19 +155,19 @@ export class GameUi {
       <section id="title-screen" class="overlay title-screen" aria-label="Title screen">
         <div class="title-scrim"></div>
         <div class="title-top">
-          <span class="brand-mark" aria-hidden="true">NT</span>
+          <span class="brand-mark" aria-hidden="true">SNU</span>
           <span class="brand-note">Shiv Nadar University · interactive campus</span>
         </div>
         <div class="title-content">
-          <p class="eyebrow">Shiv Nadar University · campus exploration</p>
-          <h1>SNU Simulator</h1>
+          <p class="eyebrow">Delhi NCR &nbsp; / &nbsp; India</p>
+          <h1><span>SNU</span> Simulator</h1>
           <p class="tagline">Walk the lawns, courtyards and lakeside paths of a living SNU campus.</p>
           <div class="title-actions">
             <label class="field">
               <span>Start at</span>
               <select id="title-spawn">${spawnOptions(options.spawns)}</select>
             </label>
-            <button id="btn-explore" class="btn primary" type="button">Explore Campus <kbd>↵</kbd></button>
+            <button id="btn-explore" class="btn primary" type="button">Play <kbd>↵</kbd></button>
           </div>
           <div class="title-pills" role="group" aria-label="Time of day">
             <span class="pill-label">Time</span>
@@ -168,11 +177,12 @@ export class GameUi {
             <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
             <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
             <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
-            <button type="button" class="btn ghost" id="title-fullscreen">Fullscreen</button>
+            <button type="button" class="btn ghost" id="share">Copy start link</button>
+            <button type="button" class="btn ghost" id="title-fullscreen" >Fullscreen</button>
           </nav>
           <p class="title-meta" id="title-time-label"></p>
         </div>
-        <p class="title-foot">Unofficial visualisation · Current place anchors from Snoopy</p>
+        <p class="title-foot">© OpenStreetMap contributors · Directory by Rohit J G, Snoopy · Unofficial simulation</p>
       </section>
 
       <section id="hud" class="hud hidden" aria-label="Exploration heads-up display">
@@ -203,7 +213,7 @@ export class GameUi {
           <span><kbd>P</kbd> pause</span>
         </div>
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
-        <p class="hud-credit">Current place anchors from Snoopy · geometry attribution in Sources</p>
+        <p class="hud-credit">© OpenStreetMap contributors</p>
       </section>
 
       <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
@@ -250,7 +260,8 @@ export class GameUi {
               <p class="eyebrow">Campus map</p>
               <h2>Find your way</h2>
             </div>
-            <button type="button" id="map-close" class="btn ghost">Close <kbd>Esc</kbd></button>
+            <button type="button" id="tour" class="btn ghost">Guided walk</button>
+            <button type="button" id="map-close"  class="btn ghost">Close <kbd>Esc</kbd></button>
           </header>
           <div class="map-body">
             <aside class="map-side">
@@ -258,10 +269,20 @@ export class GameUi {
                 <input id="map-search" type="search" placeholder="Search destinations…" aria-label="Search destinations" autocomplete="off" spellcheck="false">
                 <span id="map-count"></span>
               </div>
-              <div id="map-results" class="map-results" role="listbox" aria-label="Destinations and spawn points"></div>
+              <div id="guide" class="hidden">
+                <strong id="guide-name"></strong>
+                <p id="guide-info"></p>
+                <button class="result-go" id="visit">Travel nearby</button>
+              </div>
+              <div id="map-results"  class="map-results" role="listbox" aria-label="Destinations and spawn points"></div>
             </aside>
             <div class="map-canvas-wrap">
               <canvas id="fullmap" aria-label="Map of the campus"></canvas>
+              <div class="map-tools">
+                <button data-zoom="1.4" aria-label="Zoom in">+</button>
+                <button data-zoom="0.714" aria-label="Zoom out">−</button>
+                <button data-zoom="0">Fit</button>
+              </div>
               <p class="map-tip">Gold diamond: destination · White arrow: you. Click the map or list to set a destination.</p>
             </div>
           </div>
@@ -283,6 +304,7 @@ export class GameUi {
                 <button type="button" data-q="medium">Medium</button>
                 <button type="button" data-q="high">High</button>
               </div>
+              <label><input type="checkbox" id="auto-quality"> Auto resolution</label>
               <p class="hint" id="quality-hint">${QUALITY_HINTS[this.quality]}</p>
             </section>
             <section>
@@ -294,6 +316,18 @@ export class GameUi {
               <div class="pill-row" role="group" aria-label="Time presets">
                 ${TIME_PRESETS.map((p) => `<button type="button" class="pill" data-set-hour="${p.hour}">${p.label}</button>`).join('')}
               </div>
+            </section>
+            <section>
+              <h3>Movement &amp; camera</h3>
+              <label class="range-row">Speed <input id="pace" type="range" min="0.5" max="2" step="0.1"></label>
+              <label class="range-row">Sensitivity <input id="sensitivity" type="range" min="0.3" max="2.5" step="0.1"></label>
+              <label class="range-row">Field of view <input id="field" type="range" min="45" max="85"></label>
+            </section>
+            <section>
+              <h3>Campus life</h3>
+              <label class="range-row">Pedestrians <input id="crowd" type="range" min="0" max="100" value="55"></label>
+              <label><input type="checkbox" id="sound"> Wind and birds</label>
+              <label><input type="checkbox" id="clock"> Follow India time</label>
             </section>
             <section>
               <h3>Display</h3>
@@ -322,6 +356,8 @@ export class GameUi {
                 <dl>
                   <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Move</dd>
                   <dt>Mouse</dt><dd>Look around (click the view to lock the pointer, or drag)</dd>
+                  <dt><kbd>G</kbd></dt><dd>Fly or land · Space rises, Q descends</dd>
+                  <dt><kbd>R</kbd></dt><dd>Attach to a building ahead or release the rope</dd>
                   <dt><kbd>Shift</kbd></dt><dd>Sprint (walk) or pedal faster (bike)</dd>
                   <dt><kbd>Space</kbd></dt><dd>Jump</dd>
                   <dt><kbd>B</kbd></dt><dd>Mount or leave the bicycle</dd>
@@ -378,6 +414,7 @@ export class GameUi {
     };
 
     this.buildCharacterSheet();
+    this.transformMap = mapGestures(this.fullmap);
     this.bindEvents();
     this.setSettings(this.quality, this.hour);
     this.setColors(this.colors);
@@ -463,6 +500,27 @@ export class GameUi {
       if (event.target === this.mapOverlay) this.options.handlers.onMapClose();
     });
 
+    q('#visit').onclick = () => {
+      if (this.destination) this.options.handlers.onVisit(this.destination);
+    };
+    q('#share').onclick = async () => {
+      const url = new URL(location.href);
+      url.search = '?start=' + this.spawnId;
+      try {
+        await navigator.clipboard.writeText(url.href);
+        this.showToast('Start link copied');
+      } catch { window.prompt('Copy start link', url.href); }
+    };
+    q('#tour').onclick = () => {
+      if (this.walk.length) {
+        this.setDestination(null);
+        return;
+      }
+      this.walk = ['Central Vista Walk', 'Academic Blocks', 'Central Library', 'Lake SNU']
+        .flatMap(name => this.map.places.filter(p => p.name === name));
+      this.advanceWalk();
+      this.options.handlers.onMapClose();
+    };
     this.bindTouchControls();
   }
 
@@ -670,6 +728,7 @@ export class GameUi {
     if (h > availH) { h = availH; w = h * aspect; }
     this.fullmap.style.width = `${Math.floor(w)}px`;
     this.fullmap.style.height = `${Math.floor(h)}px`;
+    this.transformMap();
     const state = this.lastHud;
     this.map.drawFullMap(this.fullmap, {
       x: state?.x ?? 0,
@@ -728,7 +787,7 @@ export class GameUi {
 
     if (places.length > 0) {
       addSection(query ? 'Destinations' : 'Destinations · set a waypoint');
-      for (const place of places.slice(0, 60)) {
+      for (const place of places) {
         const row = document.createElement('button');
         row.type = 'button';
         row.className = 'result-row destination';
@@ -743,28 +802,38 @@ export class GameUi {
         const text = document.createElement('span');
         text.className = 'result-text';
         const strong = document.createElement('strong');
-        strong.textContent = place.name;
+        const entry = this.map.directory.find(item => item.geometry_ref === place.id);
+        strong.textContent = entry && entry.name !== place.name ? place.name + ' · ' + entry.name : place.name;
         const small = document.createElement('small');
-        small.textContent = active ? `${place.category} · destination` : place.category;
+        small.textContent = [place.category, entry?.status === 'estimated' && 'Estimated', this.visited.has(place.id) && 'Visited', active && 'Destination'].filter(Boolean).join(' · ');
         text.append(strong, small);
         row.append(icon, text);
         row.addEventListener('click', () => {
           this.setDestination(place);
-          this.redrawFullMap();
-          this.renderMapResults();
           this.showToast(`Destination set: ${place.name}`);
         });
         this.mapResults.append(row);
       }
     }
 
-    if (spawns.length === 0 && places.length === 0) {
+    const pending = this.map.directory.filter(item => !this.map.places.some(p => p.id === item.geometry_ref)
+      && lower.split(/\s+/).every(token => (item.name + ' ' + item.category).toLowerCase().includes(token)));
+    if (pending.length) {
+      addSection('Location unconfirmed');
+      for (const item of pending) {
+        const note = document.createElement('p');
+        note.className = 'hint';
+        note.textContent = item.name + ' · ' + item.category;
+        this.mapResults.append(note);
+      }
+    }
+    if (!pending.length && spawns.length === 0 && places.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'result-empty';
       empty.textContent = `No places match “${query}”. Try “library”, “hostel”, “lake” or “courts”.`;
       this.mapResults.append(empty);
     }
-    this.mapCount.textContent = `${places.length} place${places.length === 1 ? '' : 's'}`;
+    this.mapCount.textContent = query ? String(places.length + pending.length) + ' results' : this.visited.size + '/' + this.map.places.length + ' visited';
   }
 
   setSpawn(id: string): void {
@@ -834,7 +903,12 @@ export class GameUi {
       this.placeBanner.classList.remove('visible');
       return;
     }
-    this.placeCategory.textContent = place.category;
+    const fresh = !this.visited.has(place.id);
+    if (fresh) {
+      this.visited.add(place.id);
+      try { localStorage.setItem('snu.visits', JSON.stringify([...this.visited])); } catch { /* session only */ }
+    }
+    this.placeCategory.textContent = fresh ? 'Discovered · ' + place.category : place.category;
     this.placeName.textContent = place.name;
     this.pausePlace.textContent = place.name;
     this.placeBanner.classList.remove('visible');
@@ -845,7 +919,20 @@ export class GameUi {
     this.bannerTimer = window.setTimeout(() => this.placeBanner.classList.remove('visible'), 4200);
   }
 
-  setDestination(place: MapPlace | null): void {
+  private walk: MapPlace[] = [];
+
+  private advanceWalk(): void {
+    const stop = this.walk[0];
+    this.setDestination(stop ?? null, true);
+    this.showToast(stop ? 'Stop ' + (5 - this.walk.length) + '/4 · ' + stop.name : 'Walk complete');
+  }
+
+  setDestination(place: MapPlace | null, touring = false): void {
+    if (!touring) this.walk = [];
+    document.querySelector('#tour')!.textContent = this.walk.length ? 'End walk' : 'Guided walk';
+    document.querySelector('#guide')!.classList.toggle('hidden', !place);
+    document.querySelector('#guide-name')!.textContent = place?.name ?? '';
+    document.querySelector('#guide-info')!.textContent = place ? guideEntry(place) : '';
     this.destination = place;
     this.destClear.classList.toggle('hidden', !place);
     this.lastDestText = '';
@@ -868,6 +955,11 @@ export class GameUi {
 
   updateHud(state: HudState, dt: number): void {
     this.lastHud = state;
+    const stop = this.walk[0];
+    if (stop && (this.placeId === stop.id || Math.hypot(stop.x-state.x, stop.z-state.z) < 9)) {
+      this.walk.shift();
+      this.advanceWalk();
+    }
     const minimapMode = this.mode === 'explore' || this.mode === 'paused' || this.mode === 'map';
     if (!minimapMode) return;
     this.map.drawMinimap(this.minimap, {

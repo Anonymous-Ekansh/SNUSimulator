@@ -4,14 +4,13 @@ import {
   DetailInstancer,
   centroidOf,
   extrudeRings,
-  mergeParts,
-  scaledRingOffset,
+  signedArea,
   wallBox,
   wallSegments,
-  windowMatrix,
   type LandmarkMaterials,
-  type WallSegment,
 } from './facadeKit';
+
+import { mergeColored, paintGeometry } from '../environment/materials';
 
 export interface HostelSpec {
   featureId: string;
@@ -23,212 +22,225 @@ export interface HostelSpec {
   styleKey?: string;
 }
 
-const BRICK_FLOORS = 2;
-const FLOOR_HEIGHT = 3.35;
-const BRICK_HEIGHT = BRICK_FLOORS * FLOOR_HEIGHT; // 6.7 m red-brick lower storeys
-const PARAPET_HEIGHT = 1.15;
-const BAY_SPACING = 3.4;
+// Proportional estimates from the hostel photographs and contemporary footage.
+// See research/hostels.md for limits on transferring the reference to other wings.
+const FLOOR = 3.35;
+const BASE = FLOOR * 2;
+const PITCH = 3.4;
+const PLASTER = 0xf2e9d8;
+const TRIM = 0xfff6e2;
+const BRICK = 0xba604d;
+const REVEAL = 0xb5a58d;
+const FRAME = 0x433436;
+const GLASS = 0x53616a;
 
-function pushBox(bucket: THREE.BufferGeometry[], w: number, h: number, d: number, matrix: THREE.Matrix4): void {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  geo.applyMatrix4(matrix);
-  geo.deleteAttribute('uv');
-  bucket.push(geo);
-}
-
-function placeBox(bucket: THREE.BufferGeometry[], x: number, yCentre: number, z: number, yaw: number, w: number, h: number, d: number): void {
-  const m = new THREE.Matrix4().makeRotationY(yaw);
-  m.setPosition(x, yCentre, z);
-  pushBox(bucket, w, h, d, m);
-}
-
-function cornerTowers(ring: Position2[], centre: Position2): { pos: Position2; yaw: number }[] {
-  const pts = ring.slice(0, -1);
-  const scored: { pos: Position2; turn: number; yaw: number }[] = [];
-  for (let i = 0; i < pts.length; i += 1) {
-    const prev = pts[(i - 1 + pts.length) % pts.length];
-    const cur = pts[i];
-    const next = pts[(i + 1) % pts.length];
-    const a1 = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
-    const a2 = Math.atan2(next[1] - cur[1], next[0] - cur[0]);
-    let turn = Math.abs(a2 - a1);
-    if (turn > Math.PI) turn = 2 * Math.PI - turn;
-    const len1 = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]);
-    const len2 = Math.hypot(next[0] - cur[0], next[1] - cur[1]);
-    if (len1 < 8 || len2 < 8) continue;
-    scored.push({ pos: cur, turn, yaw: Math.atan2(next[0] - cur[0], next[1] - cur[1]) });
+// Single repeated bay in metre units. The outer face looks along +Z.
+// Build only visible faces, including the inside returns of the openings.
+function roomBay(levels: number): THREE.BufferGeometry {
+  const vertices: number[] = [],
+    colors: number[] = [];
+  type Point = [number, number, number];
+  function quad(tint: number, a: Point, b: Point, c: Point, d: Point) {
+    const color = new THREE.Color(tint);
+    for (const p of [a, b, c, a, c, d]) {
+      vertices.push(...p);
+      colors.push(color.r, color.g, color.b);
+    }
   }
-  scored.sort((a, b) => b.turn - a.turn);
-  const picked: { pos: Position2; yaw: number }[] = [];
-  for (const s of scored) {
-    if (picked.some((p) => Math.hypot(p.pos[0] - s.pos[0], p.pos[1] - s.pos[1]) < 22)) continue;
-    // Pull the tower slightly inside the footprint so it reads as part of the massing.
-    const dx = centre[0] - s.pos[0];
-    const dz = centre[1] - s.pos[1];
-    const len = Math.hypot(dx, dz) || 1;
-    picked.push({ pos: [s.pos[0] + (dx / len) * 2.2, s.pos[1] + (dz / len) * 2.2], yaw: s.yaw });
-    if (picked.length === 2) break;
+  function panel(tint: number, x: number, w: number, bottom: number, top: number, z: number) {
+    const l = x - w / 2,
+      r = x + w / 2;
+    quad(tint, [l, bottom, z], [r, bottom, z], [r, top, z], [l, top, z]);
   }
-  return picked;
+  function opening(x: number, bottom: number, top: number, depth: number, front: number, arch: number) {
+    for (const sign of [-1, 1]) {
+      const a = sign * x;
+      const side: [Point, Point, Point, Point] = [
+        [a, bottom, depth],
+        [a, bottom, front],
+        [a, top, front],
+        [a, top, depth],
+      ];
+      if (sign < 0) side.reverse();
+      quad(REVEAL, ...side);
+      const l = Math.min(0, a),
+        r = Math.max(0, a);
+      const h = top + arch;
+      const y0 = sign < 0 ? top : h,
+        y1 = sign < 0 ? h : top;
+      quad(0x8c7765, [l, y0, depth], [r, y1, depth], [r, y1, front], [l, y0, front]);
+      if (arch) quad(PLASTER, [l, y0, front], [r, y1, front], [r, h + 0.05, front], [l, h + 0.05, front]);
+    }
+    quad(REVEAL, [-x, bottom, front], [x, bottom, front], [x, bottom, depth], [-x, bottom, depth]);
+  }
+  // Double-height brick colonnade, continuous plaster panel behind.
+  for (const side of [-1, 1]) {
+    panel(BRICK, side * 1.31, 0.78, 0, BASE, 0.68);
+  }
+  opening(0.92, 0.15, BASE - 0.4, 0.015, 0.68, 0);
+  panel(BRICK, 0, 1.84, 0, 0.15, 0.68);
+  panel(BRICK, 0, 1.84, BASE - 0.4, BASE, 0.68);
+  panel(TRIM, 0, 0.24, BASE - 0.39, BASE - 0.18, 0.69);
+  panel(0xbaa994, 0, 1.84, 0.15, BASE - 0.4, 0.015);
+
+  for (let i = 0; i < levels; i++) {
+    const low = i < 2;
+    const y = i * FLOOR;
+    const sill = y + (low ? 0.83 : 0.95);
+    const head = y + (low ? 2.73 : 2.58);
+    const arch = i === levels - 1 || low ? 0 : 0.105;
+    const half = low ? 0.71 : 0.79;
+    if (!low) {
+      for (const side of [-1, 1]) panel(PLASTER, side * 1.245, 0.91, y, y + FLOOR, 0.24);
+      panel(PLASTER, 0, half * 2, y, sill, 0.24);
+      opening(half, sill, head, 0.035, 0.24, arch);
+      panel(PLASTER, 0, half * 2, head + (arch ? arch + 0.05 : 0), y + FLOOR, 0.24);
+    }
+    panel(FRAME, 0, half * 2, sill, head + arch, 0.035);
+    for (const side of [-1, 1]) panel(GLASS, side * half * 0.48, half - 0.1, sill + 0.08, head - 0.065, 0.05);
+  }
+  const roof = FLOOR * levels;
+  for (const sign of [-1, 1]) panel(0x887462, sign * 0.36, 0.2, roof + 0.65, roof + 0.84, 0.02);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 export function buildHostelSystem(
   specs: HostelSpec[],
   materials: LandmarkMaterials,
-  windows: DetailInstancer,
+  _windows: DetailInstancer,
   hedges: DetailInstancer,
 ) {
   const group = new THREE.Group();
   group.name = 'landmark-hostels';
-  const buckets: Record<'cream' | 'trim' | 'brick' | 'roof', THREE.BufferGeometry[]> = {
-    cream: [], trim: [], brick: [], roof: [],
-  };
+  const shell: THREE.BufferGeometry[] = [];
+  const surface = materials.cream.clone();
+  surface.color.set(0xffffff);
+  surface.vertexColors = true;
+  const modules = new Map<number, DetailInstancer>();
   const replacedIds: string[] = [];
 
   for (const spec of specs) {
     replacedIds.push(spec.featureId);
-    const ring = spec.ring[0][0] === spec.ring[spec.ring.length - 1][0] && spec.ring[0][1] === spec.ring[spec.ring.length - 1][1]
-      ? spec.ring
-      : [...spec.ring, spec.ring[0]];
+    const ring =
+      spec.ring[0][0] === spec.ring[spec.ring.length - 1][0] &&
+      spec.ring[0][1] === spec.ring[spec.ring.length - 1][1]
+        ? spec.ring
+        : [...spec.ring, spec.ring[0]];
     const centre = centroidOf(ring);
-    const fullRing = [[...ring]] as Position2[][];
-    const levels = Math.max(3, Math.round(spec.levels));
-    const wallHeight = levels * FLOOR_HEIGHT;
-    const topY = wallHeight + PARAPET_HEIGHT;
-    const brickH = Math.min(BRICK_HEIGHT, wallHeight - FLOOR_HEIGHT);
+    const levels = spec.levels;
+    const roof = levels * FLOOR;
+    if (!modules.has(levels)) modules.set(levels, new DetailInstancer(roomBay(levels), surface));
+    const bays = modules.get(levels)!;
     const walls = wallSegments(ring, centre);
-
-    // Cream upper massing, including parapet.
-    buckets.cream.push(extrudeRings(fullRing, topY));
-
-    // Red-brick lower storeys, slightly proud of the cream wall.
-    buckets.brick.push(extrudeRings(scaledRingOffset(ring, centre, 0.12), brickH));
-
-    // Flat roof slab and parapet cap.
-    buckets.roof.push(extrudeRings(scaledRingOffset(ring, centre, -0.35), 0.18, wallHeight));
-    buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.44), 0.52, topY - 0.14));
-    // Cornice band at the brick/cream junction and at every upper floor division.
-    buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.34), 0.38, brickH - 0.18));
-    buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.22), 0.2, brickH + 0.35));
-    for (let floor = BRICK_FLOORS + 1; floor < levels; floor += 1) {
-      buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.18), 0.2, floor * FLOOR_HEIGHT - 0.1));
+    // A centroid test incorrectly reverses inward-facing courtyard walls.
+    const winding = Math.sign(signedArea(ring));
+    for (const w of walls) {
+      w.nx = winding * w.dz;
+      w.nz = -winding * w.dx;
+      w.yaw = Math.atan2(w.nx, w.nz);
     }
-    // Decorative notched parapet blocks along the roofline.
-    buckets.trim.push(extrudeRings(scaledRingOffset(ring, centre, 0.22), 0.24, topY + 0.28));
+    shell.push(paintGeometry(extrudeRings([ring], roof + 1.05), PLASTER));
+    const anchor = spec.anchor;
+    const eligible = walls.filter(
+      (w) =>
+        w.length >= 9 &&
+        anchor &&
+        (anchor[0] - w.midpoint[0]) * w.nx + (anchor[1] - w.midpoint[1]) * w.nz > 0,
+    );
+    const distance = (w: (typeof walls)[number]) =>
+      anchor ? Math.hypot(w.midpoint[0] - anchor[0], w.midpoint[1] - anchor[1]) : Infinity;
+    const entranceWall = eligible.sort((a, b) => distance(a) - distance(b))[0];
 
-    // Decorative parapet merlons along the two longest walls.
-    const longest = [...walls].sort((a, b) => b.length - a.length).slice(0, 4);
-    for (const wall of longest) {
-      const step = 1.9;
-      const count = Math.floor((wall.length - 1) / step);
-      for (let k = 1; k < count; k += 2) {
-        const t = k * step + 0.6;
-        if (t > wall.length - 0.8) continue;
-        const geo = wallBox(wall, t, topY + 0.7, 0.34, 0.95, 0.55, 0.2);
-        buckets.trim.push(geo);
+    for (const [index, wall] of walls.entries()) {
+      // Extend trim and end piers to the mitre at each convex corner.
+      function miter(delta: number) {
+        const other = walls[(index + walls.length + delta) % walls.length];
+        const turn = delta * winding * (wall.dx * other.dz - wall.dz * other.dx);
+        const dot = wall.dx * other.dx + wall.dz * other.dz;
+        return THREE.MathUtils.clamp(turn / Math.max(0.01, 1 + dot), 0, 1.5);
       }
-    }
-
-    // Stair / lift towers rising above the parapet at major wing corners.
-    const towers = cornerTowers(ring, centre);
-    for (const tower of towers) {
-      const towerH = topY + 3.4;
-      placeBox(buckets.cream, tower.pos[0], towerH / 2, tower.pos[1], tower.yaw, 5.4, towerH, 5.6);
-      placeBox(buckets.trim, tower.pos[0], towerH + 0.2, tower.pos[1], tower.yaw, 6.0, 0.45, 6.2);
-      placeBox(buckets.trim, tower.pos[0], topY - 0.4, tower.pos[1], tower.yaw, 5.9, 0.35, 6.1);
-    }
-
-    // Rooftop service volumes and water tanks.
-    const roofSpots: [number, number][] = [
-      [centre[0] + 8, centre[1] - 6], [centre[0] - 9, centre[1] + 5],
-    ];
-    for (const [rx, rz] of roofSpots) {
-      placeBox(buckets.trim, rx, wallHeight + 1.1, rz, 0.2, 4.2, 2.2, 3.4);
-      placeBox(buckets.roof, rx + 2.5, wallHeight + 0.9, rz + 1.2, 0.2, 2.2, 1.8, 2.2);
-    }
-
-    // Main entrance wall: faces the courtyard anchor when known, else the longest wall.
-    let entranceWall: WallSegment;
-    if (spec.anchor) {
-      entranceWall = walls.reduce((best, w) => {
-        const d = Math.hypot(w.midpoint[0] - spec.anchor![0], w.midpoint[1] - spec.anchor![1])
-          / Math.max(w.length, 12);
-        const bestD = Math.hypot(best.midpoint[0] - spec.anchor![0], best.midpoint[1] - spec.anchor![1])
-          / Math.max(best.length, 12);
-        return d < bestD ? w : best;
-      }, walls[0]);
-    } else {
-      entranceWall = walls.reduce((best, w) => (w.length > best.length ? w : best), walls[0]);
-    }
-    const entranceAlong = entranceWall.length * 0.5;
-    const eX = entranceWall.ax + entranceWall.dx * entranceAlong;
-    const eZ = entranceWall.az + entranceWall.dz * entranceAlong;
-    const ex = entranceWall.nx;
-    const ez = entranceWall.nz;
-    const eYaw = entranceWall.yaw;
-    const portalWidth = 5.2;
-    // Portal frame, projecting canopy, steps and glazed lobby door.
-    placeBox(buckets.trim, eX + ex * 0.35, (wallHeight * 0.42) / 2, eZ + ez * 0.35, eYaw, portalWidth + 1.6, brickH + 0.4, 0.7);
-    placeBox(buckets.brick, eX + ex * 0.75, brickH / 2, eZ + ez * 0.75, eYaw, portalWidth, brickH, 0.6);
-    placeBox(buckets.trim, eX + ex * 2.1, 4.6, eZ + ez * 2.1, eYaw, portalWidth + 2.4, 0.42, 3.6);
-    // Two slim columns supporting the entrance canopy.
-    for (const side of [-1, 1]) {
-      const along = entranceAlong + side * (portalWidth / 2 + 0.7);
-      const cx = entranceWall.ax + entranceWall.dx * along + ex * 3.5;
-      const cz = entranceWall.az + entranceWall.dz * along + ez * 3.5;
-      placeBox(buckets.trim, cx, 2.3, cz, eYaw, 0.5, 4.6, 0.5);
-    }
-    // Steps.
-    for (let s = 0; s < 3; s += 1) {
-      const h = 0.45 - s * 0.15;
-      placeBox(buckets.trim, eX + ex * (0.9 + s * 0.42), h / 2, eZ + ez * (0.9 + s * 0.42), eYaw, portalWidth + 1, h, 0.5);
-    }
-    // Glazed double door + transom light.
-    windows.add(windowMatrix(
-      { ...entranceWall, ax: eX - entranceWall.dx * entranceAlong, az: eZ - entranceWall.dz * entranceAlong },
-      entranceAlong, 0.5, portalWidth - 1.1, 3.0, 1.06,
-    ));
-    windows.add(windowMatrix(
-      { ...entranceWall, ax: eX - entranceWall.dx * entranceAlong, az: eZ - entranceWall.dz * entranceAlong },
-      entranceAlong, 3.55, portalWidth - 1.1, 0.75, 1.06,
-    ));
-
-    // Windows, brick piers and cream recessed panels on every wall.
-    for (const wall of walls) {
-      if (wall.length < 6) continue;
-      const margin = 1.5;
-      const usable = wall.length - margin * 2;
-      const bays = Math.max(1, Math.floor(usable / BAY_SPACING));
-      const step = usable / bays;
-      for (let b = 0; b <= bays; b += 1) {
-        const along = margin + b * step;
-        // Brick piers between bays on the lower brick storeys.
-        if (b > 0 && b < bays) {
-          buckets.brick.push(wallBox(wall, along, brickH / 2, 0.34, 0.62, brickH, 0.14));
+      const left = miter(-1),
+        right = miter(1);
+      const mid = wall.length / 2;
+      function part(
+        color: number,
+        along: number,
+        y: number,
+        depth: number,
+        width: number,
+        height: number,
+        offset = 0,
+      ) {
+        shell.push(paintGeometry(wallBox(wall, along, y, depth, width, height, offset), color));
+      }
+      // Projecting string courses, a deep frieze under the top floor, flat coping.
+      function course(color: number, y: number, d: number, h: number) {
+        part(color, mid + ((right - left) * d) / 2, y, d, wall.length + (right + left) * d, h);
+      }
+      course(TRIM, BASE + 0.005, 0.82, 0.16);
+      course(BRICK, BASE + 0.29, 0.74, 0.41);
+      course(TRIM, BASE + 0.54, 0.79, 0.1);
+      course(TRIM, roof - FLOOR, 0.48, 0.24);
+      course(TRIM, roof, 0.42, 0.19);
+      course(TRIM, roof + 1.04, 0.36, 0.16);
+      for (const [extension, direction, at] of [
+        [left, -1, 0],
+        [right, 1, wall.length],
+      ]) {
+        if (extension < 0.001) continue;
+        part(BRICK, at + direction * extension * 0.34, BASE / 2, 0.68, extension * 0.68, BASE);
+        part(
+          PLASTER,
+          at + direction * extension * 0.12,
+          (BASE + roof) / 2,
+          0.24,
+          extension * 0.24,
+          roof - BASE,
+        );
+      }
+      const portal = wall === entranceWall;
+      const spans = portal ? 2 : 1;
+      const length = (wall.length - (portal ? 5.4 : 0)) / spans;
+      for (let side = 0; side < spans; side++) {
+        const start = side ? mid + 2.7 : 0;
+        const count = length < 3.1 ? 0 : Math.round(length / PITCH);
+        const width = count ? (length - 0.42) / count : 0;
+        if (!count) {
+          part(BRICK, start + length / 2, BASE / 2, 0.68, length, BASE);
+          continue;
+        }
+        for (const edge of [start + 0.105, start + length - 0.105]) {
+          part(BRICK, edge, BASE / 2, 0.68, 0.21, BASE);
+          part(PLASTER, edge, (BASE + roof) / 2, 0.24, 0.21, roof - BASE);
+        }
+        for (let b = 0; b < count; b++) {
+          const along = start + 0.21 + (b + 0.5) * width;
+          bays.box(wall.ax + wall.dx * along, 0, wall.az + wall.dz * along, wall.yaw, width / PITCH, 1, 1);
         }
       }
-      for (let b = 0; b < bays; b += 1) {
-        const along = margin + (b + 0.5) * step;
-        const wx = wall.ax + wall.dx * along;
-        const wz = wall.az + wall.dz * along;
-        const nearEntrance = Math.hypot(wx - eX, wz - eZ) < portalWidth / 2 + 1.3
-          && (wall.nx * ex + wall.nz * ez) > 0.5;
-        for (let floor = 0; floor < levels; floor += 1) {
-          if (floor < BRICK_FLOORS) {
-            if (nearEntrance) continue;
-            // Cream recessed panel in the brick base with a dark window inside.
-            const panelW = Math.min(1.5, step * 0.5);
-            buckets.trim.push(wallBox(wall, along, brickH / 2 - 0.15, 0.18, panelW, brickH - 1.3, 0.14));
-            windows.add(windowMatrix(wall, along, floor * FLOOR_HEIGHT + 1.05, 1.05, 1.5, 0.36));
-          } else {
-            windows.add(windowMatrix(wall, along, floor * FLOOR_HEIGHT + 1.0, 1.08, 1.42, 0.06));
-            // Thin projecting cream sill under every upper window.
-            buckets.trim.push(wallBox(wall, along, floor * FLOOR_HEIGHT + 0.9, 0.2, 1.32, 0.13, 0.02));
-          }
-        }
+      if (!portal) continue;
+      // Recessed metal-framed vestibule and transom, contemporary 05:51.
+      part(FRAME, mid, BASE / 2, 0.08, 5.4, BASE);
+      for (let p = -1.5; p <= 1.5; p++) {
+        part(GLASS, mid + p * 1.2, 1.77, 0.035, 1.14, 2.77, 0.08);
+        part(0x749198, mid + p * 1.2, 4.83, 0.035, 1.14, 1.9, 0.08);
       }
+      part(PLASTER, mid, 3.51, 0.14, 4.84, 0.65, 0.08);
+      part(BRICK, mid, BASE - 0.33, 0.68, 5.4, 0.66);
+      for (const side of [-1, 1]) part(BRICK, mid + side * 2.55, BASE / 2, 0.68, 0.3, BASE);
+      for (let i = 0; i < 3; i++)
+        part(0x766e64, mid, 0.06 * (3 - i), 0.4, 4.8, 0.12 * (3 - i), 0.12 + 0.4 * i);
     }
 
+    if (!entranceWall) continue;
+    const entranceAlong = entranceWall.length / 2;
+    const ex = entranceWall.nx,
+      ez = entranceWall.nz;
+    const portalWidth = 5.4;
     // Low hedge strips along the courtyard-facing wall base (estimated landscaping).
     const hedgeWall = entranceWall;
     for (const side of [-1, 1]) {
@@ -247,19 +259,15 @@ export function buildHostelSystem(
     }
   }
 
-  const materialMap: Record<keyof typeof buckets, THREE.Material> = {
-    cream: materials.cream,
-    trim: materials.creamTrim,
-    brick: materials.brick,
-    roof: materials.roofDark,
-  };
-  for (const key of Object.keys(buckets) as (keyof typeof buckets)[]) {
-    if (buckets[key].length === 0) continue;
-    const mesh = new THREE.Mesh(mergeParts(buckets[key]), materialMap[key]);
-    mesh.name = `hostels-${key}`;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+  if (shell.length) {
+    const mesh = new THREE.Mesh(mergeColored(shell), surface);
+    mesh.name = 'hostels-shell';
+    mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
+  }
+  for (const [levels, bays] of modules) {
+    const mesh = bays.build('hostels-bays-' + levels);
+    if (mesh) group.add(mesh);
   }
   return { group, replacedIds };
 }

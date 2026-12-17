@@ -109,8 +109,8 @@ function computeBounds(dataset: CampusDataset): WorldBounds {
 }
 
 /**
- * Roads and footways are merged globally into two textured meshes (asphalt and
- * brick paving). This keeps the transport layer to two draw calls instead of
+ * Roads and footways are merged globally into three textured meshes (asphalt and
+ * brick paving). This keeps the transport layer to three draw calls instead of
  * one per 225 m chunk and preserves continuous world-space paving UVs.
  */
 function addTransport(
@@ -121,6 +121,7 @@ function addTransport(
   const layer = new THREE.Group();
   layer.name = 'transport';
   const roadParts: THREE.BufferGeometry[] = [];
+  const edges: THREE.BufferGeometry[] = [];
   const pathParts: THREE.BufferGeometry[] = [];
   let roads = 0;
   let paths = 0;
@@ -132,9 +133,16 @@ function addTransport(
     const isRoad = feature.properties.class === 'road';
     if (isRoad) roads += 1; else paths += 1;
     const elevation = isRoad ? 0.17 : 0.215;
+    if (points.length >= 2) edges.push(...lineRibbonGeometries(points, featureWidth(feature) + (isRoad ? .44 : .24), .13));
     const geometries = points.length >= 2 ? lineRibbonGeometries(points, featureWidth(feature), elevation) : [];
     polygons.forEach((rings) => geometries.push(flatPolygonGeometry(rings, elevation)));
     (isRoad ? roadParts : pathParts).push(...geometries);
+  }
+  if (edges.length) {
+    const edging = new THREE.Mesh(mergeWithUv(edges), materials.paving);
+    edging.name = 'transport-edging';
+    edging.receiveShadow = true;
+    layer.add(edging);
   }
   if (roadParts.length > 0) {
     const roadMesh = new THREE.Mesh(mergeWithUv(roadParts), materials.asphalt);

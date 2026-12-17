@@ -37,37 +37,40 @@ export function extrudedPolygonGeometry(rings: PolygonRings, height: number): TH
 }
 
 export function lineRibbonGeometries(points: Position2[], width: number, y: number): THREE.BufferGeometry[] {
-  const geometries: THREE.BufferGeometry[] = [];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const [ax, az] = points[index];
-    const [bx, bz] = points[index + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const length = Math.hypot(dx, dz);
-    if (length < 0.05) continue;
-    const px = (-dz / length) * width * 0.5;
-    const pz = (dx / length) * width * 0.5;
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(
-        [ax + px, y, az + pz, ax - px, y, az - pz, bx - px, y, bz - pz, bx + px, y, bz + pz],
-        3,
-      ),
-    );
-    // World-metre UVs so textured ground materials tile continuously across merged ribbons.
-    geometry.setAttribute(
-      'uv',
-      new THREE.Float32BufferAttribute(
-        [ax + px, az + pz, ax - px, az - pz, bx - px, bz - pz, bx + px, bz + pz],
-        2,
-      ),
-    );
-    geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    geometry.computeVertexNormals();
-    geometries.push(geometry);
+  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  function vertex(x: number, z: number) {
+    positions.push(x, y, z);
+    uv.push(x, z);
   }
-  return geometries;
+  const r = width / 2;
+  for (let i = 0; i < points.length; i++) {
+    const [x,z] = points[i];
+    // Rounded junctions share the ribbon UVs and fill wedges on the outside of turns.
+    const center = positions.length / 3;
+    vertex(x,z);
+    for (let j = 0; j <= 12; j++) {
+      const angle = j * Math.PI / 6;
+      vertex(x + r*Math.cos(angle), z + r*Math.sin(angle));
+      if (j) indices.push(center, center+j+1, center+j);
+    }
+    if (!i) continue;
+    const [ax,az] = points[i-1];
+    const dx = x-ax, dz = z-az, length = Math.hypot(dx,dz);
+    if (length < .05) continue;
+    const px = -dz*r/length, pz = dx*r/length;
+    const k = positions.length / 3;
+    vertex(ax+px, az+pz);
+    vertex(ax-px, az-pz);
+    vertex(x-px, z-pz);
+    vertex(x+px, z+pz);
+    indices.push(k,k+2,k+1,k,k+3,k+2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return [g];
 }
 
 export function ringCentroid(ring: Position2[]): Position2 {

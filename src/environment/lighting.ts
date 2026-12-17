@@ -161,11 +161,12 @@ const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
 void main() {
   vDir = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww;
 }
 `;
 
 const SKY_FRAGMENT = /* glsl */ `
+uniform sampler2D uNoise;
 uniform vec3 uSkyTop;
 uniform vec3 uSkyMid;
 uniform vec3 uHorizon;
@@ -190,12 +191,26 @@ void main() {
   vec3 sky = h < 0.16
     ? mix(hor, uSkyMid, smoothstep(-0.02, 0.16, h))
     : mix(uSkyMid, uSkyTop, smoothstep(0.16, 0.82, h));
-  sky = mix(sky, hor, smoothstep(0.0, -0.08, h));
+  sky = mix(sky, hor, 1.0 - smoothstep(-0.08, 0.0, h));
   float away = 0.5 - 0.5 * dot(dxz, sxz);
   sky *= 1.0 - 0.10 * away * smoothstep(0.0, 0.5, h) * (1.0 - uNight);
   float c = max(dot(d, uSunDir), 0.0);
   sky += uSunColor * (0.16 * pow(c, 8.0) + 0.26 * pow(c, 64.0)) * uSunVisible;
   sky += uSunColor * smoothstep(0.9992, 0.9996, c) * 3.0 * uSunVisible;
+  if (h > 0.0) {
+    vec2 uv = d.xz / (h + .12) * vec2(.025, .041);
+    float n = 0.0;
+    float weight = .50;
+    for (int i = 0; i < 5; ++i) {
+      n += texture2D(uNoise, uv).r * weight;
+      uv = mat2(1.7,1.2,-1.2,1.7) * uv + .17;
+      weight *= .52;
+    }
+    float cover = smoothstep(.49,.78,n) * smoothstep(.01,.23,h);
+    vec3 cloud = mix(hor, vec3(1.22,1.23,1.26), .62 * (1.0-uNight));
+    cloud *= 1.08 - .43 * smoothstep(.64,.88,n);
+    sky = mix(sky,cloud, cover * (.91 - .64*uNight));
+  }
   float stars = smoothstep(0.35, 0.75, uNight);
   if (stars > 0.01 && d.y > 0.03) {
     vec2 sp = d.xz / (d.y + 0.4) * 170.0;
@@ -215,15 +230,27 @@ export function createLightingRig(
   renderer: THREE.WebGLRenderer,
   materials: MaterialLibrary,
 ): LightingHandle {
+  const bytes = new Uint8Array(128 * 128);
+  let seed = 37;
+  for (let i = 0; i < bytes.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    bytes[i] = seed >>> 24;
+  }
+  const noise = new THREE.DataTexture(bytes, 128, 128, THREE.RedFormat);
+  noise.magFilter = THREE.LinearFilter;
+  noise.minFilter = THREE.LinearMipMapLinearFilter;
+  noise.generateMipmaps = noise.needsUpdate = true;
+  noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
   const skyGeometry = new THREE.SphereGeometry(3600, 32, 16);
   const skyMaterial = new THREE.ShaderMaterial({
     vertexShader: SKY_VERTEX,
     fragmentShader: SKY_FRAGMENT,
     side: THREE.BackSide,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
     fog: false,
     uniforms: {
+      uNoise: { value: noise },
       uSkyTop: { value: new THREE.Color(0x2f6fb8) },
       uSkyMid: { value: new THREE.Color(0x82b3df) },
       uHorizon: { value: new THREE.Color(0xdbe7ee) },
@@ -237,7 +264,7 @@ export function createLightingRig(
   const sky = new THREE.Mesh(skyGeometry, skyMaterial);
   sky.name = 'sky-dome';
   sky.frustumCulled = false;
-  sky.renderOrder = -1000;
+  sky.renderOrder = 1000;
   sky.matrixAutoUpdate = true;
   scene.add(sky);
 
@@ -356,9 +383,11 @@ export function createLightingRig(
     camera.updateProjectionMatrix();
   }
 
+  const focus = new THREE.Vector3();
   function update(camera: THREE.PerspectiveCamera, target: THREE.Vector3): void {
     sky.position.copy(camera.position);
-    const focus = new THREE.Vector3().copy(target);
+    const texel = 2 * shadowRadius / sun.shadow.mapSize.x;
+    focus.copy(target).divideScalar(texel).round().multiplyScalar(texel);
     sun.position.copy(focus).addScaledVector(activeDir, 520);
     sun.target.position.copy(focus);
     sun.target.updateMatrixWorld();

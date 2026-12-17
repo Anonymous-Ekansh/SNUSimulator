@@ -121,7 +121,7 @@ function tube(
 }
 
 /** Torso, head, hair and face, in coordinates local to the hip pivot (y = 0). */
-function buildBodyGeometry(c: CharacterColors): THREE.BufferGeometry {
+export function buildBodyGeometry(c: CharacterColors): THREE.BufferGeometry {
   const torso = new THREE.CylinderGeometry(0.185, 0.16, 0.54, 12, 1);
   torso.scale(1.24, 1, 0.72);
   torso.translate(0, 0.34, 0);
@@ -133,12 +133,24 @@ function buildBodyGeometry(c: CharacterColors): THREE.BufferGeometry {
   return mergeColored([
     capsule(0.17, 0.14, 0, 0.1, 0, c.trousers),
     torso,
+    sphere(.214,0,.50,0,c.shirt,1.11,.56,.65),
+    // Soft backpack, zipped pouch and shoulder straps.
+    sphere(.17,0,.325,-.151,0x273a49,1,1.35,.59),
+    sphere(.13,0,.243,-.218,0x42576a,1,.74,.34),
+    box(.056,.033,.012,0,.272,-.261,0xdaab66),
+    ...[-1,1].flatMap(s => [
+      tube(.13*s,.56,-.14,.13*s,.58,.10,.024,0x273a49),
+      tube(.13*s,.58,.10,.15*s,.24,.09,.023,0x273a49),
+    ]),
     capsule(0.055, 0.05, 0, 0.63, 0, c.skin),
     sphere(0.135, 0, 0.78, 0.005, c.skin, 0.95, 1.07, 0.98),
     // Ears
     sphere(0.028, -0.128, 0.78, 0.0, c.skin),
     sphere(0.028, 0.128, 0.78, 0.0, c.skin),
     hair,
+    ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
+      .841+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
+    sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
     // Minimal face: two eyes.
     box(0.026, 0.03, 0.02, -0.048, 0.8, 0.128, 0x1d1a18),
     box(0.026, 0.03, 0.02, 0.048, 0.8, 0.128, 0x1d1a18),
@@ -146,7 +158,7 @@ function buildBodyGeometry(c: CharacterColors): THREE.BufferGeometry {
 }
 
 /** One arm, local to the shoulder pivot at the top. */
-function buildArmGeometry(c: CharacterColors): THREE.BufferGeometry {
+export function buildArmGeometry(c: CharacterColors): THREE.BufferGeometry {
   return mergeColored([
     capsule(0.062, 0.2, 0, -0.16, 0, c.shirt),
     capsule(0.05, 0.22, 0, -0.47, 0, c.skin),
@@ -155,7 +167,7 @@ function buildArmGeometry(c: CharacterColors): THREE.BufferGeometry {
 }
 
 /** One leg with shoe, local to the hip pivot at the top. */
-function buildLegGeometry(c: CharacterColors): THREE.BufferGeometry {
+export function buildLegGeometry(c: CharacterColors): THREE.BufferGeometry {
   return mergeColored([
     capsule(0.078, 0.62, 0, -0.39, 0, c.trousers),
     box(0.155, 0.095, 0.27, 0, -0.872, 0.05, c.shoes),
@@ -212,6 +224,8 @@ function buildBikeFrameGeometry(c: CharacterColors): THREE.BufferGeometry {
 }
 
 export interface CharacterPose {
+  flying?: boolean;
+  swinging?: boolean;
   speed: number;
   phase: number;
   grounded: boolean;
@@ -252,7 +266,7 @@ export function createCharacter(initial: CharacterColors): CharacterHandle {
 
   const makeArm = (side: -1 | 1): THREE.Group => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.258, 0.5, 0);
+    pivot.position.set(side * 0.222, 0.5, 0);
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.castShadow = true;
     pivot.add(mesh);
@@ -334,6 +348,13 @@ export function createCharacter(initial: CharacterColors): CharacterHandle {
       const spin = (pose.speed * step) / 0.33;
       wheelRear.rotation.x -= spin;
       wheelFront.rotation.x -= spin;
+    } else if (pose.flying || pose.swinging) {
+      bodyX = pose.flying ? .36 : -.18;
+      armLX = armRX = pose.swinging ? -2.85 : -.55;
+      armLZ = pose.flying ? 1.28 : .16;
+      armRZ = -armLZ;
+      legLX = .27 + .12*Math.sin(elapsed*3);
+      legRX = .05;
     } else if (!pose.grounded) {
       legLX = 0.42;
       legRX = -0.32;

@@ -20,6 +20,7 @@ export interface PlayerInputSource {
   consumeLook(): { dx: number; dy: number };
   sprintDown(): boolean;
   consumeJump(): boolean;
+  lift?(): number;
 }
 
 export interface PlayerState {
@@ -62,6 +63,63 @@ function shortestAngle(from: number, to: number): number {
  */
 export class PlayerController {
   readonly character: CharacterHandle;
+  flying = false;
+  readonly rope = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),
+    new THREE.LineBasicMaterial({ color: 0xf9d7a0 }),
+  );
+  private anchor = new THREE.Vector3();
+  private tether = 0;
+
+  toggleFlight(): string {
+    if (this.flying) {
+      if (!this.collision.isFree(this.x,this.z,PLAYER_RADIUS)) return 'Move over clear ground to land';
+      this.flying = false;
+      this.vy = 0;
+      return 'Descending';
+    }
+    this.rope.visible = false;
+    this.setBike(false);
+    this.flying = true;
+    this.grounded = false;
+    this.vy = 14;
+    return 'Flight · Space to rise · Q to descend · G to land';
+  }
+
+  toggleRope(): string {
+    if (this.rope.visible) {
+      this.rope.visible = false;
+      return 'Released';
+    }
+    if (this.flying || this.bike) return 'Land and dismount first';
+    // Trace the horizontal sightline to the first footprint. The anchor
+    // uses the same estimated roof height as camera obstruction.
+    for (let d = 1; d <= 65; d += .5) {
+      const x = this.x - Math.sin(this.camYaw)*d, z = this.z - Math.cos(this.camYaw)*d;
+      const roof = this.collision.buildingHeightAt(x,z);
+      if (!roof) continue;
+      if (roof < this.y+5 || d < 3) break;
+      this.anchor.set(x,roof-.6,z);
+      this.tether = Math.hypot(d, this.anchor.y-this.y-1.5);
+      this.rope.visible = true;
+      this.grounded = false;
+      this.vy = Math.max(this.vy, 8);
+      return 'Attached · Steer with WASD · R to release';
+    }
+    return 'Face a nearby building to attach';
+  }
+
+  private pull(dt: number) {
+    const dx = this.x-this.anchor.x, dy = this.y+1.5-this.anchor.y, dz = this.z-this.anchor.z;
+    const length = Math.max(.001, Math.hypot(dx,dy,dz));
+    this.tether = Math.max(3, this.tether - dt*6);
+    const radial = (dx*this.vx + dy*this.vy + dz*this.vz)/length;
+    const impulse = length < this.tether ? 0 :
+      Math.max(0,radial + Math.min(12, (length-this.tether)*12)) / length;
+    this.vx -= impulse*dx;
+    this.vy -= impulse*dy;
+    this.vz -= impulse*dz;
+  }
   x = 0;
   y = 0;
   z = -36;
@@ -83,10 +141,15 @@ export class PlayerController {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly collision: CollisionWorld;
   private stepPhase = 0;
+  sensitivity = 1;
+  pace = 1;
+  field = THIRD_PERSON_FOV;
   private fov = THIRD_PERSON_FOV;
   private readonly lookTarget = new THREE.Vector3();
 
   constructor(camera: THREE.PerspectiveCamera, collision: CollisionWorld, character: CharacterHandle) {
+    this.rope.visible = false;
+    this.rope.frustumCulled = false;
     this.camera = camera;
     this.collision = collision;
     this.character = character;
@@ -95,6 +158,7 @@ export class PlayerController {
   }
 
   teleport(x: number, z: number, camYaw?: number): { x: number; z: number; moved: boolean } {
+    this.flying = this.rope.visible = false;
     const spot = this.collision.nearestFree(x, z, PLAYER_RADIUS);
     this.x = spot.x;
     this.z = spot.z;
@@ -129,6 +193,7 @@ export class PlayerController {
   }
 
   setBike(riding: boolean): void {
+    if (riding && (this.flying || this.rope.visible)) return;
     this.bike = riding;
     this.character.setBike(riding);
     if (!riding && !this.grounded) return;
@@ -141,8 +206,8 @@ export class PlayerController {
 
   /** Direct look input in pixels (also used by tests and touch drag). */
   look(dx: number, dy: number): void {
-    this.camYaw -= dx * LOOK_SENSITIVITY;
-    this.camPitch += dy * LOOK_SENSITIVITY;
+    this.camYaw -= dx * LOOK_SENSITIVITY * this.sensitivity;
+    this.camPitch += dy * LOOK_SENSITIVITY * this.sensitivity;
     const minPitch = this.firstPerson ? -1.1 : -0.12;
     const maxPitch = this.firstPerson ? 1.1 : 1.05;
     this.camPitch = Math.max(minPitch, Math.min(maxPitch, this.camPitch));
@@ -170,12 +235,12 @@ export class PlayerController {
     const wantSprint = input.sprintDown() && hasInput && move.y > -0.2;
     this.sprinting = wantSprint;
 
-    const topSpeed = this.bike
+    const topSpeed = this.flying ? (wantSprint ? 36 : 18) : this.pace * (this.bike
       ? (wantSprint ? BIKE_SPRINT_SPEED : BIKE_SPEED)
-      : (wantSprint ? SPRINT_SPEED : WALK_SPEED);
+      : (wantSprint ? SPRINT_SPEED : WALK_SPEED));
     const accel = this.bike ? 9 : (this.grounded ? 26 : 7);
     const decel = this.bike ? 10 : (this.grounded ? 30 : 3.5);
-    const rate = (hasInput ? accel : decel) * dt;
+    const rate = (this.flying ? 44 : this.rope.visible ? 5 : hasInput ? accel : decel) * dt;
     this.vx = approach(this.vx, hasInput ? mx * topSpeed : 0, rate);
     this.vz = approach(this.vz, hasInput ? mz * topSpeed : 0, rate);
 
@@ -184,14 +249,26 @@ export class PlayerController {
       this.grounded = false;
     }
 
+    if (this.rope.visible) this.pull(dt);
+    if (this.flying) {
+      this.vy = approach(this.vy, (input.lift?.() ?? 0)*15, 30*dt);
+      this.y = Math.min(160, Math.max(2.5, this.y + this.vy*dt, this.collision.buildingHeightAt(this.x,this.z)+3));
+    }
     const beforeX = this.x;
     const beforeZ = this.z;
-    const moved = this.collision.moveCircle(this.x, this.z, this.vx * dt, this.vz * dt, PLAYER_RADIUS);
-    this.x = moved.x;
-    this.z = moved.z;
-    this.blocked = moved.hit;
-    if (moved.blockedX) this.vx = 0;
-    if (moved.blockedZ) this.vz = 0;
+    const nx = this.x + this.vx*dt, nz = this.z + this.vz*dt;
+    if (this.flying && this.y > this.collision.buildingHeightAt(nx,nz)+3 && this.collision.insideBoundary(nx,nz)) {
+      this.x = nx;
+      this.z = nz;
+      this.blocked = null;
+    } else {
+      const moved = this.collision.moveCircle(this.x, this.z, this.vx * dt, this.vz * dt, PLAYER_RADIUS);
+      this.x = moved.x;
+      this.z = moved.z;
+      this.blocked = moved.hit;
+      if (moved.blockedX) this.vx = 0;
+      if (moved.blockedZ) this.vz = 0;
+    }
 
     const dx = this.x - beforeX;
     const dz = this.z - beforeZ;
@@ -200,7 +277,7 @@ export class PlayerController {
 
     // Terrain-aware placement: feet follow the terrain sampler and never drop below it.
     const ground = terrainHeight(this.x, this.z);
-    if (!this.grounded) {
+    if (!this.grounded && !this.flying) {
       this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
       if (this.y <= ground) {
@@ -208,11 +285,18 @@ export class PlayerController {
         this.vy = 0;
         this.grounded = true;
       }
-    } else {
+    } else if (!this.flying) {
       this.y = ground;
       this.vy = 0;
     }
     if (this.y < ground) this.y = ground;
+    if (this.rope.visible) {
+      const cord = this.rope.geometry.getAttribute('position');
+      cord.setXYZ(0, this.x, this.y+1.65, this.z);
+      cord.setXYZ(1, this.anchor.x, this.anchor.y, this.anchor.z);
+      cord.needsUpdate = true;
+      if (this.grounded || this.blocked) this.rope.visible = false;
+    }
 
     if (this.firstPerson) {
       this.facing = this.camYaw + Math.PI;
@@ -230,6 +314,8 @@ export class PlayerController {
     this.character.update(dt, {
       speed: actualSpeed,
       phase: this.stepPhase,
+      flying: this.flying,
+      swinging: this.rope.visible,
       grounded: this.grounded,
       bike: this.bike,
     });
@@ -240,7 +326,8 @@ export class PlayerController {
   private camDist = 4.9;
 
   private setFov(value: number): void {
-    if (Math.abs(this.fov - value) < 0.01) return;
+    value += this.field - THIRD_PERSON_FOV;
+    if (this.camera.fov === value && Math.abs(this.fov - value) < 0.01) return;
     this.fov = value;
     this.camera.fov = value;
     this.camera.updateProjectionMatrix();

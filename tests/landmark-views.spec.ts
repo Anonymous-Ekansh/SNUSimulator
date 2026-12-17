@@ -14,6 +14,8 @@ const VIEWS: View[] = [
   // Hostel cluster 1 courtyard: eye-level view across the lawn toward the enclosing wings.
   { name: 'hostel-courtyard-a', position: [-110, 1.8, 60], target: [-178, 10, 64], fov: 66 },
   { name: 'hostel-facade', position: [-92, 1.7, -8], target: [-131, 9, 24], fov: 60 },
+  { name: 'academic-d-front', position: [63, 2, -49], target: [87, 9, -49], fov: 51 },
+  { name: 'academic-court', position: [70, 2, -104], target: [123, 8, -80], fov: 65 },
   // Other archetypes.
   { name: 'academic-core', position: [70, 26, 30], target: [215, 8, -120], fov: 46 },
   { name: 'isc', position: [-260, 14, 330], target: [-336, 7, 410], fov: 52 },

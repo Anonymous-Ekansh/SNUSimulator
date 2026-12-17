@@ -76,3 +76,11 @@
 - **Map content:** minimap and full map draw only verified dataset features plus the four estimated waypoints. Names come from OSM. The map has fixed north-up orientation and fixed zoom.
 - **Persistence:** only quality, time of day, last spawn choice and character colours are saved in browser storage; player position is not saved.
 - **Application title:** The project is now named "SNU Simulator".
+
+## December visual revision
+
+The [current audit](campus-coverage.md) supersedes prior map and coverage notes. DH 3 is searchable with null geometry. Chess Garden has a named OSM outline, but the paving layout is estimated. The 24/7 shop cannot be inferred from the older Mini Mart point alone. Unnamed parking, gate, food and sports locations remain unassigned. See the audit for all null matches. The older partial Snoopy coordinate file is excluded from runtime. No new survey or DEM was obtained.
+
+Roads and paths use the existing width estimates. Rounded joins use half the width. Pale edging is estimated by visual proportion from the contemporary road and hostel views at 00:12 and 04:27, 22 cm per side on roads and 12 cm on paths. The denser planting uses alternating sides of long mapped road segments at a nominal 9 m pitch with clearance rejection, estimated from 01:30–02:20. Gaps in OSM centrelines remain unresolved, including the approach near the library spawn. The visual layer does not infer missing links.
+
+Building observations and estimates are in [library](library.md), [academic](academic.md) and [hostels](hostels.md). Modelled walkable surfaces are limited to the library approach plus the flat campus datum. Flight, tether height, simulated walkers, character and time-of-day settings are game mechanics. The rope attaches using collision heights, which may differ from the visible parapet. The guided walk is a sequence of destinations without pathfinding.

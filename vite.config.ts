@@ -20,9 +20,10 @@ function copyStaticResearchData(): Plugin {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [copyStaticResearchData()],
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
   },
 });

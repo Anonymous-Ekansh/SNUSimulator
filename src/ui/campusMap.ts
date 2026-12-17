@@ -1,4 +1,5 @@
-import type { CampusDataset, CampusFeature, Position2, SnoopyPlace } from '../data/types';
+import registry from '../../data/campus-registry.json';
+import type { CampusDataset, CampusFeature, Position2 } from '../data/types';
 import {
   linesOf,
   pointInPoly,
@@ -79,31 +80,6 @@ const PRIMARY_NAMES = new Set([
   'Tennis Courts', 'Basketball Courts', 'Squash Courts', 'Amphitheatre',
 ]);
 
-const SNOOPY_ORIGIN = { lat: 28.524987548, lng: 77.574293948 };
-const METRES_PER_LAT = 110574;
-const METRES_PER_LNG = 97806.746423;
-
-function snoopyKey(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function canonicalSnoopyName(name: string): string {
-  const aliases: Record<string, string> = {
-    blocka: 'A Block', blockb: 'B Block', blockc: 'C Block', blockd: 'D Block',
-    blockf: 'F Block', blockg: 'G Block', blockr: 'R Block',
-    indoorsportscomplex: 'ISC', dininghall1: 'DH 1', dininghall2: 'DH 2', dininghall3: 'DH 3',
-    gate1maingate: 'Gate 1 (Main Gate)', snubiodiversitypark: 'SNU Biodiversity Park',
-  };
-  return aliases[snoopyKey(name)] ?? name;
-}
-
-function snoopyLocal(place: SnoopyPlace): Position2 {
-  return [
-    (place.lng - SNOOPY_ORIGIN.lng) * METRES_PER_LNG,
-    -(place.lat - SNOOPY_ORIGIN.lat) * METRES_PER_LAT,
-  ];
-}
-
 function widthFromFeature(feature: CampusFeature): number {
   const tags = feature.properties.tags;
   const explicit = tags.width ? Number(tags.width.match(/[\d.]+/)?.[0]) : null;
@@ -166,6 +142,7 @@ export class CampusMap {
   readonly labels: MapLabel[] = [];
   readonly minX: number;
   readonly minZ: number;
+  readonly directory = registry.locations;
   readonly spanX: number;
   readonly spanZ: number;
   readonly base: HTMLCanvasElement;
@@ -179,10 +156,6 @@ export class CampusMap {
     this.spanX = (index.bounds[2] - index.bounds[0]) + pad * 2;
     this.spanZ = (index.bounds[3] - index.bounds[1]) + pad * 2;
 
-    const currentPlaces = new Map((dataset.snoopy_places ?? []).map((place) => [snoopyKey(canonicalSnoopyName(place.name)), place]));
-    const matchedSnoopy = new Set<string>();
-    // Keep physical polygons from the local world, but use Snoopy's current
-    // names and anchors for navigation wherever a place is confidently matched.
     const seen = new Set<string>();
     for (const feature of dataset.features) {
       const name = feature.properties.name;
@@ -203,36 +176,17 @@ export class CampusMap {
         tags: feature.properties.tags,
         name,
       };
-      const snoopy = currentPlaces.get(snoopyKey(name)) ?? currentPlaces.get(snoopyKey(canonicalSnoopyName(name)));
-      const displayName = snoopy ? canonicalSnoopyName(snoopy.name) : name;
-      if (snoopy) matchedSnoopy.add(snoopyKey(displayName));
+      const displayName = name;
       const key = `${displayName}|${classify(feature).kind}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const { kind, category } = classify(feature);
-      const [fallbackX, fallbackZ] = centroidOf(feature, poly);
-      const [x, z] = snoopy ? snoopyLocal(snoopy) : [fallbackX, fallbackZ];
+      const [x, z] = centroidOf(feature, poly);
       const trigger = kind === 'library' ? 42 : kind === 'lake' ? 10 : kind === 'sports' ? 8 : kind === 'park' ? 8 : 13;
       const shortName = SHORT_NAMES[displayName] ?? displayName;
       this.places.push({
         id: feature.id, name: displayName, shortName, category, kind, x, z, poly, trigger,
         primary: PRIMARY_NAMES.has(displayName) || kind === 'library', area: poly.area,
-      });
-    }
-    for (const snoopy of dataset.snoopy_places ?? []) {
-      const displayName = canonicalSnoopyName(snoopy.name);
-      if (matchedSnoopy.has(snoopyKey(displayName))) continue;
-      const [x, z] = snoopyLocal(snoopy);
-      const kind: PlaceKind = snoopy.type === 'Hostels' ? 'hostel'
-        : snoopy.type === 'Academics' ? 'academic'
-          : snoopy.type === 'Sports' ? 'sports'
-            : snoopy.type === 'Green Places' ? (displayName === 'Lake SNU' ? 'lake' : 'park')
-              : snoopy.type === 'Dining Hall' ? 'dining' : 'landmark';
-      this.places.push({
-        id: `snoopy-${snoopyKey(displayName)}`, name: displayName,
-        shortName: SHORT_NAMES[displayName] ?? displayName, category: snoopy.type,
-        kind, x, z, poly: null, trigger: kind === 'lake' ? 18 : 14,
-        primary: true, area: 0,
       });
     }
     // Navigation waypoints that are not OSM features (for example a courtyard
@@ -436,7 +390,8 @@ export class CampusMap {
       return [...this.places].sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name));
     }
     const matches = this.places.filter((place) => {
-      const haystack = `${place.name} ${place.category}`.toLowerCase();
+      const alias = this.directory.find(entry => entry.geometry_ref === place.id);
+      const haystack = `${place.name} ${place.category} ${alias?.name ?? ''} ${alias?.category ?? ''}`.toLowerCase();
       return tokens.every((token) => haystack.includes(token));
     });
     return matches.sort((a, b) => {

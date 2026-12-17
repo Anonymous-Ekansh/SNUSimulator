@@ -1,0 +1,30 @@
+{
+ "workflow":"Run tools/contact_sheets.py from root after FFmpeg extraction. review0 photos, review1 existing 4s official samples, review2 current 3s samples plus scene >0.27, review3 extra official cuts >0.16. Millisecond filenames. Ignore adjacent RGB mean absolute differences averaging under 5.67 per channel.",
+ "benchmark":"Harvard local reference source inventory before revision: render budget with software fallback, batched land cover and cached canopy profiles, altitude shadow tiers, lamp field and local solar clock, near window and yard ranges, shared asset promises, capsule and grid collisions, walk/bike/flight/swing, path crowds, room transport. No borrowed assets or code.",
+ "status":"Visual observations verified in sampled frames only. Area assignments estimated by appearance. Unnamed locations and floor plans unresolved. Join campus-registry geometry_ref to campus.geojson for footprint, orientation and tagged height/levels. See building-archetypes and builder notes for estimates.",
+ "official_seconds":{
+ "0-31":"Titles then aerial design, lake and sports oval. Proposed layout only.",
+ "32-63":"Cream institutional wings, teal bays and planted courts",
+ "64-79":"Residential aerial, brick bases",
+ "80-131":"Palm boulevard, low hedges, paths and glazed forecourt",
+ "132-143":"Residential courts, red piers and projecting trim",
+ "144-163":"Academic courts, glazed bays and covered links",
+ "164-237":"Lobby, corridors, classrooms, labs, auditorium and library caption. Insufficient for a connected interior.",
+ "238-255":"Outdoor life and end credits"
+ },
+ "current_seconds":{
+ "0-11":"Academic family, deep glazed entry and clipped hedges",
+ "12-35":"Open verge, flowering trees and lights",
+ "36-68":"Residential type with exposed red ends and balconies, individual block unresolved",
+ "69-101":"Dense mixed shade over hedges and road",
+ "102-155":"Open lawns with broadleaf tree rows and golf cart",
+ "156-171":"Long pale facade and repeated glazed bays",
+ "172-236":"Open fields, fencing and young roadside planting",
+ "237-257":"Shaded junction and flowering hedges",
+ "258-285":"Hostel reference, cream over two red storeys, blank brick returns",
+ "286-311":"Fenced courts, trees and light masts",
+ "312-338":"Lawns, palms and paved paths",
+ "339-380":"Hostel reference, red piers, inset entrance and courtyard path",
+ "381-418":"Palm rows, playing field and long roof behind fencing"
+ }
+}

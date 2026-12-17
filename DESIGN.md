@@ -6,7 +6,7 @@
 - Priority: architectural and geographical recognition first; gameplay is secondary.
 - Look: realistic proportions, moderately detailed, clean, restrained and light enough for browser use. Avoid cartoon massing, generic towers and invented landscaping.
 - Devices: capable laptops at a stable 60 FPS target; supported phones at 30–60 FPS.
-- Delivery: single-player static site deployable to Cloudflare Pages.
+- Delivery: single-player static site for GitHub Pages under /SNUSimulator/.
 - Stack: Three.js, TypeScript, Vite, WebGL 2, offline Python/Node geospatial preprocessing, optional Blender-to-GLB for selected landmarks, and Playwright verification.
 
 ## Coordinate frame

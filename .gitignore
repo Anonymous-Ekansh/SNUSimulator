@@ -7,3 +7,6 @@ playwright-report/
 test-results/
 *.log
 research/video-frames/frame-*.jpg
+research/*.mp4
+research/video-frames/
+research/photos/

@@ -1,4 +1,4 @@
-export type InputAction = 'pause' | 'map' | 'view' | 'bike' | 'fullscreen';
+export type InputAction = 'pause' | 'map' | 'view' | 'bike' | 'fly' | 'rope' | 'fullscreen';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -67,7 +67,7 @@ export class InputManager {
     if (isTypingTarget(event.target)) return;
     const code = event.code;
     const isAction =
-      code === 'KeyP' || code === 'KeyM' || code === 'KeyV' || code === 'KeyB' || code === 'KeyF';
+      code === 'KeyP' || code === 'KeyM' || code === 'KeyV' || code === 'KeyB' || code === 'KeyF' || code === 'KeyG' || code === 'KeyR';
     // Pause key also works while paused so the player can resume with the keyboard.
     if (this.enabled || code === 'KeyP') {
       if (isAction && !event.repeat) {
@@ -76,6 +76,8 @@ export class InputManager {
           if (code === 'KeyM') this.onAction('map');
           else if (code === 'KeyV') this.onAction('view');
           else if (code === 'KeyB') this.onAction('bike');
+          else if (code === 'KeyG') this.onAction('fly');
+          else if (code === 'KeyR') this.onAction('rope');
           else if (code === 'KeyF') this.onAction('fullscreen');
         }
       }
@@ -198,6 +200,10 @@ export class InputManager {
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
     return { x, y };
+  }
+
+  lift(): number {
+    return Number(this.keys.has('Space')) - Number(this.keys.has('KeyQ'));
   }
 
   sprintDown(): boolean {

@@ -161,7 +161,7 @@ export class CollisionWorld {
         if (this.isFree(px, pz, radius)) return { x: px, z: pz, moved: true };
       }
     }
-    return { x: 0, z: -40, moved: true };
+    return { x, z, moved: false };
   }
 
   /** Highest building at (x, z), or 0 when in the open. */

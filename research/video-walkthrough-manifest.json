@@ -1,8 +1,19 @@
 {
   "source": "research/3dwalkthrough.mp4",
   "duration_seconds": 255.575601,
-  "video": { "codec": "h264", "width": 1280, "height": 720, "frame_rate": "25/1", "audio_codec": "aac" },
-  "sampling": { "interval_seconds": 4, "frames": 64, "derived_width": 960, "contact_sheet_tiles": "4x3" },
+  "video": {
+    "codec": "h264",
+    "width": 1280,
+    "height": 720,
+    "frame_rate": "25/1",
+    "audio_codec": "aac"
+  },
+  "sampling": {
+    "interval_seconds": 4,
+    "frames": 64,
+    "derived_width": 960,
+    "contact_sheet_tiles": "4x3"
+  },
   "cached_outputs": [
     "research/video-frames/walkthrough-contact-sheet.jpg",
     "research/video-frames/sheet-1.jpg",
@@ -10,16 +21,17 @@
     "research/video-frames/sheet-25.jpg",
     "research/video-frames/sheet-37.jpg"
   ],
-  "scene_notes": [
-    { "sample_range_seconds": "0-48", "area": "aerial masterplan and campus organisation", "observations": "Radial academic/residential organisation, lake to the west, large oval sports field, continuous green campus edge." },
-    { "sample_range_seconds": "48-96", "area": "academic precinct", "observations": "Cream/white multi-wing academic masses, tall teal glazing, flat roofs and parapets, landscaped internal courts." },
-    { "sample_range_seconds": "96-144", "area": "campus streets and public realm", "observations": "Broad asphalt roads with yellow kerb edges, brick-edged pedestrian paths, palms, clipped shrubs and lawn bands." },
-    { "sample_range_seconds": "144-204", "area": "hostel/residential precinct", "observations": "Cream upper hostel floors over red-brick lower floors, repeated dark windows, enclosed green courtyards, low planting and paved forecourts." },
-    { "sample_range_seconds": "204-255", "area": "central academic/library architecture", "observations": "Long white/cream institutional wings around planted courtyards, deep glazed entrances, large vertical windows, raised roof volumes and connected walkways." }
-  ],
+  "scene_notes": {
+    "0-31": "Titles then aerial design, lake and sports oval. Proposed layout only.",
+    "32-63": "Cream institutional wings, teal bays and planted courts",
+    "64-79": "Residential aerial, brick bases",
+    "80-131": "Palm boulevard, low hedges, paths and glazed forecourt",
+    "132-143": "Residential courts, red piers and projecting trim",
+    "144-163": "Academic courts, glazed bays and covered links",
+    "164-237": "Lobby, corridors, classrooms, labs, auditorium and library caption. Insufficient for a connected interior.",
+    "238-255": "Outdoor life and end credits"
+  },
   "limitations": [
-    "Walkthrough is a rendered architectural flythrough, not a survey; it is used for architectural appearance and public-realm cues only.",
-    "Interior shots are ignored as requested.",
-    "Scene-to-place mapping is cross-referenced against Snoopy/OSM anchors; no proprietary meshes, textures or map tiles are imported."
+    "Design rendering only. Contemporary evidence takes precedence. Interior shots lack floor plans or verified door alignments."
   ]
 }

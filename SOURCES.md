@@ -10,7 +10,7 @@ All proprietary imagery, photographs and videos are reference-only and are not i
 
 ## Interactive visual references
 
-- [Snoopy campus map](https://snoopy.rohitjg.com/) — inspected in map and satellite modes. Its current public named-place anchors are cached in [data/snoopy-places.json](data/snoopy-places.json) for navigation and reconciliation; no Snoopy imagery, tiles or proprietary meshes are redistributed.
+- [Snoopy campus map](https://snoopy.rohitjg.com/) — inspected in map and satellite modes. Rohit J G’s 64-name directory was checked against [the coverage registry](data/campus-registry.json). The older partial coordinate cache is research-only. Runtime anchors use local OSM geometry or an explicitly estimated walk waypoint; no Snoopy imagery, tiles or proprietary meshes are redistributed.
 - [Google Earth SNU search](https://earth.google.com/web/search/Shiv+Nadar+University,+Dadri,+India) — overhead and tilted views inspected for organisation, roof patterns, vegetation and surroundings. Detailed 3D building meshes were unavailable. No imagery, tiles or meshes were extracted.
 
 ## Official university sources
@@ -39,3 +39,9 @@ All proprietary imagery, photographs and videos are reference-only and are not i
 - `research/photos/hostel2.jpeg` — close hostel façade, punched windows, brick piers, flat parapet and paving.
 
 Capture dates and reuse rights for these files were not supplied. They remain reference-only and are hashed in `research/reference-manifest.json` for provenance.
+
+## December visual revision
+
+- [Snoopy by Rohit J G](https://snoopy.rohitjg.com/) supplied the directory cross-check. The registry ships names and open-data references only.
+- [Harvard Simulator](https://dev1niscool.github.io/harvard-simulator/) and its [source](https://github.com/dev1niscool/harvard-simulator) were reviewed as references, including the local source snapshot 372b3ae. No assets or source files were imported.
+- [Design walkthrough](https://www.youtube.com/watch?v=svksUhlL7No) and [contemporary drive](https://youtu.be/8W9R11ONulY) were sampled locally, alongside all five supplied photographs. See research/visual-review.json. This pass could reach the Google Earth landing page only.

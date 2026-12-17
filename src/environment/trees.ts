@@ -1,3 +1,4 @@
+import { leafMaterial, sprays } from './leaves';
 import * as THREE from 'three';
 import { mergeColored, paintGeometry, type MaterialLibrary } from './materials';
 import type { QualityPreset } from './quality';
@@ -69,9 +70,23 @@ function limb(from: [number, number, number], to: [number, number, number], r: n
 // per species and remains within the scene triangle budget.
 function blob(r: number, x: number, y: number, z: number, hex: number, detail = 2, flat = 0.84): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(r, detail);
-  g.scale(1, flat, 1);
+  // Distort shared crowns once. Adjacent faces use identical displacement.
+  const pos = g.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), b = pos.getY(i), c = pos.getZ(i);
+    const k = 1 + .14 * Math.sin((a + x) * 39 + b * 27) * Math.cos((c + z) * 43)
+      + .09 * Math.cos(a * 71 - c * 53 + y * 10);
+    pos.setXYZ(i, a*k, b*k*flat, c*k);
+  }
+  g.computeVertexNormals();
   g.translate(x, y, z);
-  return paintGeometry(g, hex);
+  paintGeometry(g, hex);
+  const colors = g.getAttribute('color');
+  for (let i = 0; i < colors.count; i++) {
+    const shade = .84 + .32 * (pos.getY(i) - y) / r + .11 * Math.sin(pos.getX(i)*90 + pos.getZ(i)*37);
+    colors.setXYZ(i, colors.getX(i)*shade, colors.getY(i)*shade, colors.getZ(i)*shade);
+  }
+  return g;
 }
 
 function cylinder(rTop: number, rBottom: number, height: number, bottomY: number, radial: number, hex: number, x = 0, z = 0): THREE.BufferGeometry {
@@ -425,7 +440,7 @@ export function planTrees(
     if (len < 10) continue;
     const ex = dx / len;
     const ez = dz / len;
-    const count = Math.max(1, Math.round(len / 18));
+    const count = Math.max(1, Math.round(len / 9));
     const sideBase = hash2(Math.round(seg.ax), Math.round(seg.az), 3) > 0.5 ? 1 : -1;
     for (let k = 0; k < count; k += 1) {
       const t = (k + 0.5) / count;
@@ -433,7 +448,7 @@ export function planTrees(
       const off = seg.hw + 1.9 + rand() * 1.3;
       const x = seg.ax + dx * t + ez * off * side + (rand() - 0.5) * 2.4;
       const z = seg.az + dz * t - ex * off * side + (rand() - 0.5) * 2.4;
-      if (rand() > 0.66) continue;
+      if (rand() > 0.88) continue;
       if (!clear(x, z, { spacing: 5.6, building: 5.5, path: 1.2, road: 0.8, water: 2.5 })) continue;
       const species = pickSpecies(rand, [0.62, 0.3, 0.08]);
       const height = species === 'palm' ? 7 + rand() * 3.5 : species === 'tall' ? 9 + rand() * 4.5 : 7.5 + rand() * 4;
@@ -571,6 +586,13 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   const speciesList: Record<TreeSpecies, TreeDescriptor[]> = { broadleaf: [], tall: [], palm: [] };
   for (const tree of trees) speciesList[tree.species].push(tree);
 
+  const leaf = leafMaterial();
+  const crowns = {
+    broadleaf: sprays(detailGeo.broadleaf, leaf, counts.broadleaf),
+    tall: sprays(detailGeo.tall, leaf, counts.tall),
+    palm: null,
+  };
+  group.add(crowns.broadleaf, crowns.tall);
   const nearDummy = new THREE.Object3D();
   const farDummy = new THREE.Object3D();
   const impDummy = new THREE.Object3D();
@@ -633,6 +655,8 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     for (const species of ['broadleaf', 'tall', 'palm'] as TreeSpecies[]) {
       const buf = buffers[species];
       const list = buf.list;
+      const leaves = crowns[species];
+      if (leaves) leaves.count = 0;
       let n = 0; let f = 0;
       for (let idx = 0; idx < buf.densityCount; idx += 1) {
         const t = list[idx];
@@ -645,6 +669,9 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           nearDummy.rotation.set(0, t.yaw, 0);
           nearDummy.scale.set(t.crownScale, t.height, t.crownScale);
           nearDummy.updateMatrix();
+          if (leaves && preset.grassRadius && d2 + camY*camY < 85*85) {
+            leaves.setMatrixAt(leaves.count++, nearDummy.matrix);
+          }
           buf.near.setMatrixAt(n, nearDummy.matrix);
           buf.near.setColorAt(n, t.tint);
           n += 1;
@@ -666,6 +693,10 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           buf.far.setColorAt(f, t.tint);
           f += 1;
         }
+      }
+      if (leaves) {
+        leaves.visible = leaves.count > 0;
+        leaves.instanceMatrix.needsUpdate = true;
       }
       buf.near.count = n;
       buf.far.count = f;

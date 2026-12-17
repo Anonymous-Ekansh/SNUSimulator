@@ -1,3 +1,4 @@
+import { buildAcademicBlocks } from './academic';
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
 import {
@@ -305,8 +306,10 @@ export function buildCampusArchetypes(
   const institutional = newBuckets();
   const dining = newBuckets();
   const sports = newBuckets();
+  const academic = buildAcademicBlocks(specs, materials, group);
   for (const spec of specs) {
     replacedIds.push(spec.featureId);
+    if (academic.has(spec.featureId)) continue;
     if (spec.style === 'isc') buildSportsShell(spec, sports, windows);
     else if (spec.style === 'dining') buildInstitutionalBlock(spec, dining, windows);
     else buildInstitutionalBlock(spec, institutional, windows);

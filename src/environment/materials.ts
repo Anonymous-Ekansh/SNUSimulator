@@ -293,6 +293,20 @@ export function createMaterialLibrary(): MaterialLibrary {
   const darkGlass = new THREE.MeshStandardMaterial({
     color: 0x242b29, roughness: 0.3, metalness: 0.08, emissive: 0xffc27a, emissiveIntensity: 0,
   });
+  // Sky and ground reflection gradient, attenuated by the same daylight
+  // that controls the warm night windows. Shared by all landmark panes.
+  for (const glass of [tealGlass, darkGlass]) {
+    glass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+        float above = smoothstep(-.08,.15,reflected.y);
+        vec3 tint = mix(vec3(.048,.061,.044),vec3(.19,.33,.42),above);
+        float rim = pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),3.0);
+        outgoingLight += tint * (.23 + .54*rim) * max(0.0, 1.0 - emissive.r*3.0);
+        #include <opaque_fragment>
+      `);
+    };
+  }
   const lampGlass = new THREE.MeshStandardMaterial({
     color: 0xfff1d6, roughness: 0.4, metalness: 0, emissive: 0xffbd6a, emissiveIntensity: 0,
   });
