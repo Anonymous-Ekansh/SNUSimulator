@@ -1,0 +1,20 @@
+[out:json][timeout:180];
+(
+  way["building"](28.5155,77.5655,28.5360,77.5845);
+  relation["building"](28.5155,77.5655,28.5360,77.5845);
+  way["building:part"](28.5155,77.5655,28.5360,77.5845);
+  way["highway"](28.5155,77.5655,28.5360,77.5845);
+  way["landuse"~"grass|meadow|forest|recreation_ground|village_green|residential|commercial"](28.5155,77.5655,28.5360,77.5845);
+  way["leisure"~"park|garden|pitch|track|stadium|playground|golf_course"](28.5155,77.5655,28.5360,77.5845);
+  relation["leisure"~"park|garden|stadium|golf_course"](28.5155,77.5655,28.5360,77.5845);
+  way["natural"~"wood|scrub|water|grassland|sand|wetland"](28.5155,77.5655,28.5360,77.5845);
+  relation["natural"~"wood|water|wetland"](28.5155,77.5655,28.5360,77.5845);
+  way["waterway"](28.5155,77.5655,28.5360,77.5845);
+  way["amenity"](28.5155,77.5655,28.5360,77.5845);
+  relation["amenity"](28.5155,77.5655,28.5360,77.5845);
+  node["natural"="tree"](28.5155,77.5655,28.5360,77.5845);
+  way["natural"="tree_row"](28.5155,77.5655,28.5360,77.5845);
+  node["amenity"~"bench|fountain|bicycle_parking|waste_basket"](28.5155,77.5655,28.5360,77.5845);
+  node["highway"="street_lamp"](28.5155,77.5655,28.5360,77.5845);
+);
+out body geom;

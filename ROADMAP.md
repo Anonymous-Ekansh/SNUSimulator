@@ -1,0 +1,48 @@
+# Roadmap
+
+## Phase 0 — Design and research foundation (current)
+
+Acceptance criteria:
+
+- Licensed campus boundary, WGS84 geometry and local metre projection exist.
+- Required landmark inventory records evidence status and nulls ambiguous placement.
+- Sources and legal restrictions are documented.
+- Labelled top-down preview is compared against reference maps.
+- Outstanding placement and massing conflicts are explicit.
+
+## Phase 1 — Diagnostic scaffold
+
+- Vite + TypeScript + pinned Three.js.
+- WebGL 2 failure messaging, static loading shell, deterministic frame stepping, screenshot and benchmark handles.
+- Neutral terrain plane and open-data footprint renderer only.
+- Cloudflare Pages-compatible build and Playwright boot check.
+
+## Phase 2 — Geographic base
+
+- Simplified/corrected OSM buildings, roads, paths, land cover, water and sports geometry.
+- Survey-grade origin consistency and collision index.
+- Open DEM evaluation; use a flat documented placeholder if no suitable licensed elevation source is found.
+
+## Phase 3 — Recognisable procedural campus
+
+- Chunked ordinary building extrusion and campus-specific façade archetypes.
+- Road/path widths, paving, Central Vista, lawns, tree belts and sports surfaces.
+- Review from player height against reference views.
+
+## Phase 4 — Landmark modelling
+
+- One isolated builder per verified landmark or building cluster.
+- Photo-matched Central Library, academic core, hostels, ISC, dining and recreation landmarks.
+- Each landmark stays below 20k triangles and three draw calls.
+
+## Phase 5 — Navigation and presentation
+
+- Walking camera, collision, minimap and place-name resolution.
+- Touch controls and quality presets.
+- Original title/UI identity and any confirmed SNU-specific mechanic.
+
+## Phase 6 — Performance, accessibility and release
+
+- Laptop/mobile benchmarks, adaptive resolution, LOD and progressive loading.
+- Legal credits, hashed static build, failure tests and Cloudflare Pages deployment.
+

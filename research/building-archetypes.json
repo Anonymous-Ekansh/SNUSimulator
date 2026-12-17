@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "archetypes": {
+    "academic_block": {
+      "label": "Cream institutional academic block",
+      "evidence": "Supplied library photograph and official tour frames at 0 s and 4 s",
+      "massing": "Rectilinear four-storey wings forming courts and atria; flat parapeted service roofs.",
+      "facade": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "windows": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "landscape": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads."
+    },
+    "central_library": {
+      "label": "Monumental ship-like library",
+      "evidence": "User photograph, official handbook description, official tour frame at 28 s",
+      "massing": "Three-storey asymmetric institutional volume wrapped by a deep roof slab and perimeter colonnade.",
+      "facade": {
+        "materials": [
+          "warm beige wall panels",
+          "off-white concrete columns",
+          "green-tinted curtain wall",
+          "muted terracotta base band"
+        ],
+        "confidence": "high"
+      },
+      "windows": "Tall narrow green-tinted bays plus a multi-storey glazed entrance wall.",
+      "roof": "Broad flat slab/parapet with a subtly curved ship-like plan edge and service volumes.",
+      "entrance": "Broad steps and accessible ramp to a glazed entrance under the colonnade.",
+      "landscape": "Formal lawns, hedges, paved forecourt, sparse ornamental trees and tall lamp posts."
+    },
+    "hostel_courtyard": {
+      "label": "Six-storey cream-and-brick courtyard hostel",
+      "evidence": "User photographs hostel1.jpeg and hostel2.jpeg; OSM level tags for clusters 1-3",
+      "massing": "Multiple rectilinear wings around lawn courts, with stair/lift towers projecting above parapets.",
+      "facade": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "windows": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof": "Flat parapeted roof with tanks and service elements.",
+      "entrance": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "landscape": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors."
+    },
+    "dining_hall": {
+      "label": "Campus dining pavilion",
+      "evidence": "OSM footprint plus official dining sources; exterior architecture not yet photo-verified",
+      "massing": "Low institutional pavilion attached to or near hostel clusters.",
+      "facade": {
+        "materials": [],
+        "confidence": "low"
+      },
+      "windows": null,
+      "roof": null,
+      "entrance": null,
+      "landscape": "Pedestrian forecourt and hostel circulation."
+    },
+    "indoor_sports_complex": {
+      "label": "Long-span sports shell",
+      "evidence": "Official sports page, INI project page and official tour frame at 12 s",
+      "massing": "Large column-free steel long-span hall, approximately 120,000 sq ft.",
+      "facade": {
+        "materials": [
+          "light neutral exterior shell",
+          "large shaded openings",
+          "colour-saturated blue interior"
+        ],
+        "confidence": "medium"
+      },
+      "windows": "Limited exterior glazing appropriate to a sports hall; high-level openings.",
+      "roof": "Broad long-span low-slope roof.",
+      "entrance": "Large sheltered public entrance; exact orientation needs ground-level photography.",
+      "landscape": "Adjacent football field, courts, parking and service circulation."
+    },
+    "retail_pavilion": {
+      "label": "Shopping/food pavilion",
+      "evidence": "Official tour frames at 16 s and 20 s",
+      "massing": "Low one-to-two-storey rectilinear pavilion with shopfront modules.",
+      "facade": {
+        "materials": [
+          "warm brown cladding/brick",
+          "grey metal fascia",
+          "green-grey glazing and shutters"
+        ],
+        "confidence": "medium"
+      },
+      "windows": "Full-height storefront bays and metal shutters.",
+      "roof": "Flat projecting fascia/parapet.",
+      "entrance": "Individual shopfront entrances from a pedestrian court.",
+      "landscape": "Hardscape court with small ornamental trees and seating."
+    },
+    "open_space": {
+      "label": "Formal campus landscape",
+      "evidence": "OSM, Snoopy visual reference, Google Earth and official tour frames",
+      "massing": null,
+      "facade": null,
+      "windows": null,
+      "roof": null,
+      "entrance": null,
+      "landscape": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads."
+    }
+  }
+}

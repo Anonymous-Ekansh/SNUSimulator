@@ -1,0 +1,5945 @@
+{
+  "schema_version": 1,
+  "research_date": "2026-12-17",
+  "classification": {
+    "verified": "direct open-data or official-source fact",
+    "estimated": "derived from levels/photos with method stated",
+    "unresolved": "deliberately null pending evidence"
+  },
+  "origin": {
+    "origin": "Central Library OSM footprint centroid",
+    "lat0": 28.524987548,
+    "lon0": 77.574293948,
+    "axes": "+x east, +z south",
+    "units": "metres",
+    "projection": "local equirectangular",
+    "kx_m_per_lon_degree": 97806.746423,
+    "kz_m_per_lat_degree": 110574.0,
+    "storage": "properties.local_geometry; primary GeoJSON geometry remains WGS84"
+  },
+  "items": [
+    {
+      "id": "central-library",
+      "official_names": [
+        "Central Library"
+      ],
+      "common_names": [
+        "Library"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5249875,
+        "lon": 77.5742939,
+        "local_x_m": 0.0,
+        "local_z_m": -0.0,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149870"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5737182,
+          28.5250066
+        ],
+        [
+          77.5738201,
+          28.5250797
+        ],
+        [
+          77.5739328,
+          28.5251339
+        ],
+        [
+          77.5740481,
+          28.5251692
+        ],
+        [
+          77.5741661,
+          28.5251928
+        ],
+        [
+          77.5742922,
+          28.5251975
+        ],
+        [
+          77.5743968,
+          28.5251904
+        ],
+        [
+          77.5745175,
+          28.5251645
+        ],
+        [
+          77.5746221,
+          28.5251244
+        ],
+        [
+          77.5747106,
+          28.5250773
+        ],
+        [
+          77.5747911,
+          28.5250278
+        ],
+        [
+          77.5748313,
+          28.5249925
+        ],
+        [
+          77.5747696,
+          28.5249359
+        ],
+        [
+          77.5746919,
+          28.5248911
+        ],
+        [
+          77.5746033,
+          28.524844
+        ],
+        [
+          77.5745014,
+          28.5248134
+        ],
+        [
+          77.5743915,
+          28.5247898
+        ],
+        [
+          77.5742734,
+          28.5247851
+        ],
+        [
+          77.5741313,
+          28.5247898
+        ],
+        [
+          77.5740374,
+          28.5248086
+        ],
+        [
+          77.5739167,
+          28.5248511
+        ],
+        [
+          77.5738336,
+          28.5248958
+        ],
+        [
+          77.5737638,
+          28.5249524
+        ],
+        [
+          77.5737182,
+          28.5250066
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -56.31,
+          -2.11
+        ],
+        [
+          -46.35,
+          -10.19
+        ],
+        [
+          -35.32,
+          -16.18
+        ],
+        [
+          -24.05,
+          -20.09
+        ],
+        [
+          -12.5,
+          -22.7
+        ],
+        [
+          -0.17,
+          -23.22
+        ],
+        [
+          10.06,
+          -22.43
+        ],
+        [
+          21.86,
+          -19.57
+        ],
+        [
+          32.1,
+          -15.13
+        ],
+        [
+          40.75,
+          -9.92
+        ],
+        [
+          48.62,
+          -4.45
+        ],
+        [
+          52.56,
+          -0.55
+        ],
+        [
+          46.52,
+          5.71
+        ],
+        [
+          38.92,
+          10.66
+        ],
+        [
+          30.26,
+          15.87
+        ],
+        [
+          20.29,
+          19.26
+        ],
+        [
+          9.54,
+          21.87
+        ],
+        [
+          -2.01,
+          22.39
+        ],
+        [
+          -15.91,
+          21.87
+        ],
+        [
+          -25.09,
+          19.79
+        ],
+        [
+          -36.9,
+          15.09
+        ],
+        [
+          -45.03,
+          10.14
+        ],
+        [
+          -51.85,
+          3.89
+        ],
+        [
+          -56.31,
+          -2.11
+        ]
+      ],
+      "orientation_deg_from_true_north": 89.5,
+      "height_m": {
+        "value": 12.0,
+        "status": "verified_osm_tag",
+        "method": "OSM height"
+      },
+      "visible_floors": {
+        "value": 3,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Monumental ship-like library",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm beige wall panels",
+          "off-white concrete columns",
+          "green-tinted curtain wall",
+          "muted terracotta base band"
+        ],
+        "confidence": "high"
+      },
+      "window_design": "Tall narrow green-tinted bays plus a multi-storey glazed entrance wall.",
+      "roof_geometry": "Broad flat slab/parapet with a subtly curved ship-like plan edge and service volumes.",
+      "entrance_configuration": "Broad steps and accessible ramp to a glazed entrance under the colonnade.",
+      "surrounding_landscaping": "Formal lawns, hedges, paved forecourt, sparse ornamental trees and tall lamp posts.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/369149870",
+          "role": "footprint, height, levels"
+        },
+        {
+          "url": "https://snu.edu.in/site/assets/files/16490/student_handbook_5_8_2025.pdf?v=2",
+          "role": "official name and ship-like description"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "exterior at 28 s and aerial context at 36 s"
+        },
+        {
+          "url": "research/photos/central-library.jpeg",
+          "role": "user-provided exterior photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM height and levels are usable, but the curved/ship-like perimeter and roof service volumes need photogrammetric dimension checks."
+      ]
+    },
+    {
+      "id": "central-vista",
+      "official_names": [
+        "Central Vista"
+      ],
+      "common_names": [
+        "Central quadrangle",
+        "Central lawn"
+      ],
+      "category": "landscape",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://inidesignstudio.com/portfolio/architect-masterplan-shiv-nadar-university-dadri-greater-noida-utterpradesh-india/",
+          "role": "masterplan axis and ceremonial landscape"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "aerial layout at 0 s and 36 s"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "The official masterplan verifies the axial landscaped quadrangle, but no named OSM polygon separates it from adjacent lawns."
+      ]
+    },
+    {
+      "id": "academic-a",
+      "official_names": [
+        "A Block"
+      ],
+      "common_names": [
+        "Block A",
+        "Academic Block A"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.526457,
+        "lon": 77.5769742,
+        "local_x_m": 262.14,
+        "local_z_m": -162.48,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369216635"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5769038,
+          28.5261171
+        ],
+        [
+          77.576956,
+          28.5261286
+        ],
+        [
+          77.5769407,
+          28.5261478
+        ],
+        [
+          77.5769232,
+          28.526183
+        ],
+        [
+          77.576913,
+          28.5262464
+        ],
+        [
+          77.5769137,
+          28.5263104
+        ],
+        [
+          77.5769306,
+          28.5263816
+        ],
+        [
+          77.5769029,
+          28.5263969
+        ],
+        [
+          77.5768902,
+          28.5265163
+        ],
+        [
+          77.5768813,
+          28.5265929
+        ],
+        [
+          77.5768345,
+          28.5268941
+        ],
+        [
+          77.5768931,
+          28.5268999
+        ],
+        [
+          77.5768769,
+          28.5269599
+        ],
+        [
+          77.5771146,
+          28.5269828
+        ],
+        [
+          77.5771244,
+          28.5269228
+        ],
+        [
+          77.5771472,
+          28.5269228
+        ],
+        [
+          77.5773328,
+          28.5258412
+        ],
+        [
+          77.577056,
+          28.5257811
+        ],
+        [
+          77.5769038,
+          28.5261171
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          255.26,
+          -124.9
+        ],
+        [
+          260.37,
+          -126.17
+        ],
+        [
+          258.87,
+          -128.29
+        ],
+        [
+          257.16,
+          -132.19
+        ],
+        [
+          256.16,
+          -139.2
+        ],
+        [
+          256.23,
+          -146.27
+        ],
+        [
+          257.88,
+          -154.15
+        ],
+        [
+          255.17,
+          -155.84
+        ],
+        [
+          253.93,
+          -169.04
+        ],
+        [
+          253.06,
+          -177.51
+        ],
+        [
+          248.48,
+          -210.82
+        ],
+        [
+          254.21,
+          -211.46
+        ],
+        [
+          252.63,
+          -218.09
+        ],
+        [
+          275.88,
+          -220.62
+        ],
+        [
+          276.84,
+          -213.99
+        ],
+        [
+          279.07,
+          -213.99
+        ],
+        [
+          297.22,
+          -94.39
+        ],
+        [
+          270.15,
+          -87.75
+        ],
+        [
+          255.26,
+          -124.9
+        ]
+      ],
+      "orientation_deg_from_true_north": 177.3,
+      "height_m": {
+        "value": 15.9,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 4,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "footprint and levels"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "academic massing at 0 s and 4 s"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Façade assignment is archetypal; block-specific entrances and elevations require ground-level photographs."
+      ]
+    },
+    {
+      "id": "academic-b",
+      "official_names": [
+        "B Block"
+      ],
+      "common_names": [
+        "Block B",
+        "Academic Block B"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5263045,
+        "lon": 77.576535,
+        "local_x_m": 219.19,
+        "local_z_m": -145.62,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369216634"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5760195,
+          28.5266048
+        ],
+        [
+          77.5762476,
+          28.5267345
+        ],
+        [
+          77.576301,
+          28.5266772
+        ],
+        [
+          77.5763247,
+          28.5266945
+        ],
+        [
+          77.5765376,
+          28.5264463
+        ],
+        [
+          77.576588,
+          28.5263909
+        ],
+        [
+          77.576645,
+          28.5263252
+        ],
+        [
+          77.5766362,
+          28.5262919
+        ],
+        [
+          77.5767123,
+          28.5262454
+        ],
+        [
+          77.5767567,
+          28.5262127
+        ],
+        [
+          77.5767915,
+          28.5261768
+        ],
+        [
+          77.5768215,
+          28.5261368
+        ],
+        [
+          77.5768423,
+          28.5261017
+        ],
+        [
+          77.5769038,
+          28.5261171
+        ],
+        [
+          77.577056,
+          28.5257811
+        ],
+        [
+          77.5768182,
+          28.5256494
+        ],
+        [
+          77.5763206,
+          28.5261913
+        ],
+        [
+          77.5762666,
+          28.5262514
+        ],
+        [
+          77.576038,
+          28.5265174
+        ],
+        [
+          77.5760736,
+          28.5265434
+        ],
+        [
+          77.5760195,
+          28.5266048
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          168.77,
+          -178.83
+        ],
+        [
+          191.08,
+          -193.17
+        ],
+        [
+          196.3,
+          -186.83
+        ],
+        [
+          198.62,
+          -188.74
+        ],
+        [
+          219.44,
+          -161.3
+        ],
+        [
+          224.37,
+          -155.17
+        ],
+        [
+          229.95,
+          -147.91
+        ],
+        [
+          229.09,
+          -144.23
+        ],
+        [
+          236.53,
+          -139.09
+        ],
+        [
+          240.87,
+          -135.47
+        ],
+        [
+          244.28,
+          -131.5
+        ],
+        [
+          247.21,
+          -127.08
+        ],
+        [
+          249.25,
+          -123.2
+        ],
+        [
+          255.26,
+          -124.9
+        ],
+        [
+          270.15,
+          -87.75
+        ],
+        [
+          246.89,
+          -73.18
+        ],
+        [
+          198.22,
+          -133.1
+        ],
+        [
+          192.94,
+          -139.75
+        ],
+        [
+          170.58,
+          -169.16
+        ],
+        [
+          174.06,
+          -172.04
+        ],
+        [
+          168.77,
+          -178.83
+        ]
+      ],
+      "orientation_deg_from_true_north": 136.1,
+      "height_m": {
+        "value": 15.9,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 4,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "footprint and levels"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "academic massing at 0 s and 4 s"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Façade assignment is archetypal; block-specific entrances and elevations require ground-level photographs."
+      ]
+    },
+    {
+      "id": "academic-c",
+      "official_names": [
+        "C Block"
+      ],
+      "common_names": [
+        "Block C",
+        "Academic Block C"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5258104,
+        "lon": 77.5760257,
+        "local_x_m": 169.38,
+        "local_z_m": -90.98,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149869"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5756592,
+          28.5262622
+        ],
+        [
+          77.5754872,
+          28.5260867
+        ],
+        [
+          77.5755324,
+          28.5260445
+        ],
+        [
+          77.575509,
+          28.5260202
+        ],
+        [
+          77.5758022,
+          28.5258038
+        ],
+        [
+          77.5758492,
+          28.5257691
+        ],
+        [
+          77.5761976,
+          28.5255121
+        ],
+        [
+          77.5762885,
+          28.5255886
+        ],
+        [
+          77.5764207,
+          28.525506
+        ],
+        [
+          77.5763572,
+          28.525388
+        ],
+        [
+          77.5765198,
+          28.5253264
+        ],
+        [
+          77.5765563,
+          28.5253943
+        ],
+        [
+          77.5766816,
+          28.5255531
+        ],
+        [
+          77.5761022,
+          28.5259863
+        ],
+        [
+          77.5760263,
+          28.526043
+        ],
+        [
+          77.5757349,
+          28.5262609
+        ],
+        [
+          77.5757131,
+          28.5262314
+        ],
+        [
+          77.5756592,
+          28.5262622
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          133.53,
+          -140.94
+        ],
+        [
+          116.71,
+          -121.54
+        ],
+        [
+          121.13,
+          -116.87
+        ],
+        [
+          118.84,
+          -114.18
+        ],
+        [
+          147.52,
+          -90.26
+        ],
+        [
+          152.11,
+          -86.42
+        ],
+        [
+          186.19,
+          -58.0
+        ],
+        [
+          195.08,
+          -66.46
+        ],
+        [
+          208.01,
+          -57.33
+        ],
+        [
+          201.8,
+          -44.28
+        ],
+        [
+          217.7,
+          -37.47
+        ],
+        [
+          221.27,
+          -44.98
+        ],
+        [
+          233.53,
+          -62.54
+        ],
+        [
+          176.86,
+          -110.44
+        ],
+        [
+          169.44,
+          -116.71
+        ],
+        [
+          140.93,
+          -140.8
+        ],
+        [
+          138.8,
+          -137.54
+        ],
+        [
+          133.53,
+          -140.94
+        ]
+      ],
+      "orientation_deg_from_true_north": 132.8,
+      "height_m": {
+        "value": 15.9,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 4,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "footprint and levels"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "academic massing at 0 s and 4 s"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Façade assignment is archetypal; block-specific entrances and elevations require ground-level photographs."
+      ]
+    },
+    {
+      "id": "academic-d",
+      "official_names": [
+        "D Block"
+      ],
+      "common_names": [
+        "Block D",
+        "Academic Block D"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5253782,
+        "lon": 77.5758157,
+        "local_x_m": 148.84,
+        "local_z_m": -43.2,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149868"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5752009,
+          28.5255454
+        ],
+        [
+          77.5752679,
+          28.5255377
+        ],
+        [
+          77.5752752,
+          28.5255723
+        ],
+        [
+          77.5756694,
+          28.5255134
+        ],
+        [
+          77.5757327,
+          28.5255039
+        ],
+        [
+          77.5761659,
+          28.5254392
+        ],
+        [
+          77.576158,
+          28.5253315
+        ],
+        [
+          77.5763188,
+          28.5253022
+        ],
+        [
+          77.5763572,
+          28.525388
+        ],
+        [
+          77.5765198,
+          28.5253264
+        ],
+        [
+          77.5764848,
+          28.5251997
+        ],
+        [
+          77.5764625,
+          28.5250987
+        ],
+        [
+          77.5752242,
+          28.5252816
+        ],
+        [
+          77.5752315,
+          28.5253149
+        ],
+        [
+          77.5751673,
+          28.5253187
+        ],
+        [
+          77.5752009,
+          28.5255454
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          88.71,
+          -61.68
+        ],
+        [
+          95.26,
+          -60.83
+        ],
+        [
+          95.97,
+          -64.66
+        ],
+        [
+          134.53,
+          -58.15
+        ],
+        [
+          140.72,
+          -57.1
+        ],
+        [
+          183.09,
+          -49.94
+        ],
+        [
+          182.32,
+          -38.03
+        ],
+        [
+          198.04,
+          -34.79
+        ],
+        [
+          201.8,
+          -44.28
+        ],
+        [
+          217.7,
+          -37.47
+        ],
+        [
+          214.28,
+          -23.46
+        ],
+        [
+          212.1,
+          -12.29
+        ],
+        [
+          90.98,
+          -32.51
+        ],
+        [
+          91.7,
+          -36.2
+        ],
+        [
+          85.42,
+          -36.62
+        ],
+        [
+          88.71,
+          -61.68
+        ]
+      ],
+      "orientation_deg_from_true_north": 98.9,
+      "height_m": {
+        "value": 15.9,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 4,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "footprint and levels"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "academic massing at 0 s and 4 s"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Façade assignment is archetypal; block-specific entrances and elevations require ground-level photographs."
+      ]
+    },
+    {
+      "id": "academic-f",
+      "official_names": [
+        "F Block"
+      ],
+      "common_names": [
+        "Block F",
+        "Academic Block F"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "campus architecture reference"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Snoopy names the location, but the current OSM extract has no unambiguous matching footprint."
+      ]
+    },
+    {
+      "id": "academic-g",
+      "official_names": [
+        "G Block"
+      ],
+      "common_names": [
+        "Block G",
+        "Academic Block G"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "campus architecture reference"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Snoopy names the location, but the current OSM extract has no unambiguous matching footprint."
+      ]
+    },
+    {
+      "id": "academic-r",
+      "official_names": [
+        "R Block"
+      ],
+      "common_names": [
+        "Block R",
+        "Research Block"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "campus architecture reference"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Snoopy names the location, but the current OSM extract has no unambiguous matching footprint."
+      ]
+    },
+    {
+      "id": "hostel-1a",
+      "official_names": [
+        "Sunderbans 1A"
+      ],
+      "common_names": [
+        "Hostel 1A"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5247884,
+        "lon": 77.5729527,
+        "local_x_m": -131.18,
+        "local_z_m": 22.02,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149873"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5727225,
+          28.5245572
+        ],
+        [
+          77.5728306,
+          28.5246367
+        ],
+        [
+          77.5729332,
+          28.5246725
+        ],
+        [
+          77.5729781,
+          28.5246801
+        ],
+        [
+          77.5730342,
+          28.5246896
+        ],
+        [
+          77.573184,
+          28.5246682
+        ],
+        [
+          77.5732925,
+          28.5246267
+        ],
+        [
+          77.5733595,
+          28.524741
+        ],
+        [
+          77.5732723,
+          28.524794
+        ],
+        [
+          77.5730631,
+          28.5248164
+        ],
+        [
+          77.5730336,
+          28.5249766
+        ],
+        [
+          77.5730149,
+          28.524979
+        ],
+        [
+          77.5729988,
+          28.5250002
+        ],
+        [
+          77.5729478,
+          28.5250143
+        ],
+        [
+          77.5729129,
+          28.5249884
+        ],
+        [
+          77.5729143,
+          28.5249672
+        ],
+        [
+          77.5728915,
+          28.5249672
+        ],
+        [
+          77.5729049,
+          28.5248034
+        ],
+        [
+          77.5727171,
+          28.5247233
+        ],
+        [
+          77.5726849,
+          28.5247139
+        ],
+        [
+          77.5726447,
+          28.5246773
+        ],
+        [
+          77.5726246,
+          28.5246526
+        ],
+        [
+          77.5727225,
+          28.5245572
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -153.7,
+          47.59
+        ],
+        [
+          -143.13,
+          38.79
+        ],
+        [
+          -133.09,
+          34.84
+        ],
+        [
+          -128.7,
+          34.0
+        ],
+        [
+          -123.21,
+          32.95
+        ],
+        [
+          -108.56,
+          35.31
+        ],
+        [
+          -97.95,
+          39.9
+        ],
+        [
+          -91.4,
+          27.26
+        ],
+        [
+          -99.92,
+          21.4
+        ],
+        [
+          -120.39,
+          18.92
+        ],
+        [
+          -123.27,
+          1.21
+        ],
+        [
+          -125.1,
+          0.95
+        ],
+        [
+          -126.67,
+          -1.4
+        ],
+        [
+          -131.66,
+          -2.96
+        ],
+        [
+          -135.08,
+          -0.09
+        ],
+        [
+          -134.94,
+          2.25
+        ],
+        [
+          -137.17,
+          2.25
+        ],
+        [
+          -135.86,
+          20.36
+        ],
+        [
+          -154.23,
+          29.22
+        ],
+        [
+          -157.38,
+          30.26
+        ],
+        [
+          -161.31,
+          34.31
+        ],
+        [
+          -163.27,
+          37.04
+        ],
+        [
+          -153.7,
+          47.59
+        ]
+      ],
+      "orientation_deg_from_true_north": 72.0,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-1b",
+      "official_names": [
+        "Chilika 1B"
+      ],
+      "common_names": [
+        "Hostel 1B"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5241595,
+        "lon": 77.5730661,
+        "local_x_m": -120.09,
+        "local_z_m": 91.56,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149871"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5727503,
+          28.5242989
+        ],
+        [
+          77.5728549,
+          28.5242565
+        ],
+        [
+          77.5729837,
+          28.5242329
+        ],
+        [
+          77.5730494,
+          28.5242353
+        ],
+        [
+          77.5731151,
+          28.5242377
+        ],
+        [
+          77.5732277,
+          28.5242824
+        ],
+        [
+          77.5733163,
+          28.5243484
+        ],
+        [
+          77.5734235,
+          28.5242612
+        ],
+        [
+          77.5733699,
+          28.5241882
+        ],
+        [
+          77.5732948,
+          28.5241599
+        ],
+        [
+          77.57315,
+          28.5241128
+        ],
+        [
+          77.573166,
+          28.5239478
+        ],
+        [
+          77.5731017,
+          28.5238983
+        ],
+        [
+          77.5730212,
+          28.5239266
+        ],
+        [
+          77.5729944,
+          28.5240963
+        ],
+        [
+          77.5729059,
+          28.524101
+        ],
+        [
+          77.5727825,
+          28.5241151
+        ],
+        [
+          77.5726832,
+          28.5241717
+        ],
+        [
+          77.5727503,
+          28.5242989
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -150.98,
+          76.15
+        ],
+        [
+          -140.75,
+          80.83
+        ],
+        [
+          -128.15,
+          83.44
+        ],
+        [
+          -121.73,
+          83.18
+        ],
+        [
+          -115.3,
+          82.91
+        ],
+        [
+          -104.29,
+          77.97
+        ],
+        [
+          -95.62,
+          70.67
+        ],
+        [
+          -85.14,
+          80.32
+        ],
+        [
+          -90.38,
+          88.39
+        ],
+        [
+          -97.72,
+          91.52
+        ],
+        [
+          -111.89,
+          96.72
+        ],
+        [
+          -110.32,
+          114.97
+        ],
+        [
+          -116.61,
+          120.44
+        ],
+        [
+          -124.48,
+          117.31
+        ],
+        [
+          -127.1,
+          98.55
+        ],
+        [
+          -135.76,
+          98.03
+        ],
+        [
+          -147.83,
+          96.47
+        ],
+        [
+          -157.54,
+          90.21
+        ],
+        [
+          -150.98,
+          76.15
+        ]
+      ],
+      "orientation_deg_from_true_north": 83.7,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-2bx",
+      "official_names": [
+        "Kaziranga 2BX"
+      ],
+      "common_names": [
+        "Hostel 2BX"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-2b",
+      "official_names": [
+        "Kaziranga 2B"
+      ],
+      "common_names": [
+        "Hostel 2B"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5227723,
+        "lon": 77.5735107,
+        "local_x_m": -76.61,
+        "local_z_m": 244.95,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369217548"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5731047,
+          28.5227767
+        ],
+        [
+          77.5732451,
+          28.5227697
+        ],
+        [
+          77.5733578,
+          28.522794
+        ],
+        [
+          77.5734098,
+          28.52282
+        ],
+        [
+          77.5734448,
+          28.5228375
+        ],
+        [
+          77.5735279,
+          28.5229035
+        ],
+        [
+          77.5735911,
+          28.5229747
+        ],
+        [
+          77.5736109,
+          28.5230216
+        ],
+        [
+          77.5737453,
+          28.5229764
+        ],
+        [
+          77.5737295,
+          28.5229504
+        ],
+        [
+          77.5737453,
+          28.5229434
+        ],
+        [
+          77.5737216,
+          28.5228948
+        ],
+        [
+          77.5736823,
+          28.5228485
+        ],
+        [
+          77.5736287,
+          28.5228062
+        ],
+        [
+          77.5735575,
+          28.5227419
+        ],
+        [
+          77.5736485,
+          28.5225977
+        ],
+        [
+          77.5736287,
+          28.5225786
+        ],
+        [
+          77.573605,
+          28.52253
+        ],
+        [
+          77.5735293,
+          28.5225346
+        ],
+        [
+          77.573501,
+          28.5225296
+        ],
+        [
+          77.5734099,
+          28.5226717
+        ],
+        [
+          77.5732234,
+          28.5226276
+        ],
+        [
+          77.5730973,
+          28.5226327
+        ],
+        [
+          77.5731047,
+          28.5227767
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -116.32,
+          244.46
+        ],
+        [
+          -102.58,
+          245.24
+        ],
+        [
+          -91.56,
+          242.55
+        ],
+        [
+          -86.48,
+          239.67
+        ],
+        [
+          -83.05,
+          237.74
+        ],
+        [
+          -74.92,
+          230.44
+        ],
+        [
+          -68.74,
+          222.57
+        ],
+        [
+          -66.81,
+          217.38
+        ],
+        [
+          -53.66,
+          222.38
+        ],
+        [
+          -55.21,
+          225.26
+        ],
+        [
+          -53.66,
+          226.03
+        ],
+        [
+          -55.98,
+          231.4
+        ],
+        [
+          -59.82,
+          236.52
+        ],
+        [
+          -65.07,
+          241.2
+        ],
+        [
+          -72.03,
+          248.31
+        ],
+        [
+          -63.13,
+          264.26
+        ],
+        [
+          -65.07,
+          266.37
+        ],
+        [
+          -67.38,
+          271.74
+        ],
+        [
+          -74.79,
+          271.23
+        ],
+        [
+          -77.56,
+          271.79
+        ],
+        [
+          -86.47,
+          256.07
+        ],
+        [
+          -104.71,
+          260.95
+        ],
+        [
+          -117.04,
+          260.38
+        ],
+        [
+          -116.32,
+          244.46
+        ]
+      ],
+      "orientation_deg_from_true_north": 52.7,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-2a",
+      "official_names": [
+        "Hemis 2A"
+      ],
+      "common_names": [
+        "Hostel 2A"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5232894,
+        "lon": 77.5730752,
+        "local_x_m": -119.2,
+        "local_z_m": 187.78,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369216636"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5729242,
+          28.5234367
+        ],
+        [
+          77.572946,
+          28.5234488
+        ],
+        [
+          77.57294,
+          28.5234627
+        ],
+        [
+          77.5729539,
+          28.5235062
+        ],
+        [
+          77.5730172,
+          28.5235096
+        ],
+        [
+          77.573027,
+          28.523494
+        ],
+        [
+          77.5730527,
+          28.5235062
+        ],
+        [
+          77.5731496,
+          28.5233568
+        ],
+        [
+          77.5732905,
+          28.5233984
+        ],
+        [
+          77.573348,
+          28.5234099
+        ],
+        [
+          77.5734047,
+          28.5234124
+        ],
+        [
+          77.5734719,
+          28.5233933
+        ],
+        [
+          77.57346,
+          28.5232699
+        ],
+        [
+          77.5733857,
+          28.523277
+        ],
+        [
+          77.5732105,
+          28.5232453
+        ],
+        [
+          77.5731563,
+          28.5232145
+        ],
+        [
+          77.5731085,
+          28.5231873
+        ],
+        [
+          77.5730545,
+          28.523143
+        ],
+        [
+          77.5729944,
+          28.5230798
+        ],
+        [
+          77.5729548,
+          28.5230133
+        ],
+        [
+          77.57283,
+          28.5230587
+        ],
+        [
+          77.5728408,
+          28.5230892
+        ],
+        [
+          77.5728276,
+          28.5230945
+        ],
+        [
+          77.5728456,
+          28.5231293
+        ],
+        [
+          77.5728732,
+          28.5231652
+        ],
+        [
+          77.572944,
+          28.52322
+        ],
+        [
+          77.5730196,
+          28.5232907
+        ],
+        [
+          77.5729242,
+          28.5234367
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -133.97,
+          171.48
+        ],
+        [
+          -131.84,
+          170.15
+        ],
+        [
+          -132.43,
+          168.61
+        ],
+        [
+          -131.07,
+          163.8
+        ],
+        [
+          -124.87,
+          163.42
+        ],
+        [
+          -123.92,
+          165.15
+        ],
+        [
+          -121.4,
+          163.8
+        ],
+        [
+          -111.92,
+          180.32
+        ],
+        [
+          -98.14,
+          175.72
+        ],
+        [
+          -92.52,
+          174.45
+        ],
+        [
+          -86.97,
+          174.17
+        ],
+        [
+          -80.4,
+          176.28
+        ],
+        [
+          -81.57,
+          189.93
+        ],
+        [
+          -88.83,
+          189.14
+        ],
+        [
+          -105.97,
+          192.65
+        ],
+        [
+          -111.27,
+          196.05
+        ],
+        [
+          -115.94,
+          199.06
+        ],
+        [
+          -121.23,
+          203.96
+        ],
+        [
+          -127.1,
+          210.95
+        ],
+        [
+          -130.98,
+          218.3
+        ],
+        [
+          -143.18,
+          213.28
+        ],
+        [
+          -142.13,
+          209.91
+        ],
+        [
+          -143.42,
+          209.32
+        ],
+        [
+          -141.66,
+          205.47
+        ],
+        [
+          -138.96,
+          201.5
+        ],
+        [
+          -132.03,
+          195.44
+        ],
+        [
+          -124.64,
+          187.63
+        ],
+        [
+          -133.97,
+          171.48
+        ]
+      ],
+      "orientation_deg_from_true_north": 54.6,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-2c",
+      "official_names": [
+        "Periyar 2C"
+      ],
+      "common_names": [
+        "Hostel 2C"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5227033,
+        "lon": 77.5727014,
+        "local_x_m": -155.76,
+        "local_z_m": 252.58,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369249655"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5729938,
+          28.522422
+        ],
+        [
+          77.5730611,
+          28.5225619
+        ],
+        [
+          77.5729637,
+          28.5226039
+        ],
+        [
+          77.5728894,
+          28.522663
+        ],
+        [
+          77.5728204,
+          28.5227236
+        ],
+        [
+          77.5727673,
+          28.5227812
+        ],
+        [
+          77.5727355,
+          28.5228807
+        ],
+        [
+          77.5727142,
+          28.522946
+        ],
+        [
+          77.5727266,
+          28.5230641
+        ],
+        [
+          77.5725458,
+          28.523081
+        ],
+        [
+          77.572563,
+          28.5229621
+        ],
+        [
+          77.572585,
+          28.5229584
+        ],
+        [
+          77.5726381,
+          28.5227563
+        ],
+        [
+          77.5726187,
+          28.5227345
+        ],
+        [
+          77.5725992,
+          28.5227438
+        ],
+        [
+          77.5724913,
+          28.5226863
+        ],
+        [
+          77.5724966,
+          28.5226521
+        ],
+        [
+          77.5724718,
+          28.522621
+        ],
+        [
+          77.5724918,
+          28.5225917
+        ],
+        [
+          77.5725302,
+          28.5226023
+        ],
+        [
+          77.5725567,
+          28.5225713
+        ],
+        [
+          77.5726718,
+          28.5226272
+        ],
+        [
+          77.57267,
+          28.5226443
+        ],
+        [
+          77.5726877,
+          28.5226552
+        ],
+        [
+          77.5728735,
+          28.5225122
+        ],
+        [
+          77.5728558,
+          28.5224951
+        ],
+        [
+          77.5729195,
+          28.5224469
+        ],
+        [
+          77.5729938,
+          28.522422
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -127.16,
+          283.68
+        ],
+        [
+          -120.58,
+          268.21
+        ],
+        [
+          -130.11,
+          263.57
+        ],
+        [
+          -137.37,
+          257.03
+        ],
+        [
+          -144.12,
+          250.33
+        ],
+        [
+          -149.32,
+          243.96
+        ],
+        [
+          -152.43,
+          232.96
+        ],
+        [
+          -154.51,
+          225.74
+        ],
+        [
+          -153.3,
+          212.68
+        ],
+        [
+          -170.98,
+          210.81
+        ],
+        [
+          -169.3,
+          223.96
+        ],
+        [
+          -167.15,
+          224.37
+        ],
+        [
+          -161.95,
+          246.72
+        ],
+        [
+          -163.85,
+          249.13
+        ],
+        [
+          -165.76,
+          248.1
+        ],
+        [
+          -176.31,
+          254.46
+        ],
+        [
+          -175.79,
+          258.24
+        ],
+        [
+          -178.22,
+          261.68
+        ],
+        [
+          -176.26,
+          264.92
+        ],
+        [
+          -172.51,
+          263.75
+        ],
+        [
+          -169.91,
+          267.17
+        ],
+        [
+          -158.66,
+          260.99
+        ],
+        [
+          -158.83,
+          259.1
+        ],
+        [
+          -157.1,
+          257.9
+        ],
+        [
+          -138.93,
+          273.71
+        ],
+        [
+          -140.66,
+          275.6
+        ],
+        [
+          -134.43,
+          280.93
+        ],
+        [
+          -127.16,
+          283.68
+        ]
+      ],
+      "orientation_deg_from_true_north": 147.0,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-3a",
+      "official_names": [
+        "Gir 3A"
+      ],
+      "common_names": [
+        "Hostel 3A"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5253091,
+        "lon": 77.5709689,
+        "local_x_m": -325.21,
+        "local_z_m": -35.56,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369376660"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5709153,
+          28.5253791
+        ],
+        [
+          77.5707221,
+          28.5254023
+        ],
+        [
+          77.5706381,
+          28.5253928
+        ],
+        [
+          77.5706381,
+          28.5253748
+        ],
+        [
+          77.5706032,
+          28.5253706
+        ],
+        [
+          77.5706369,
+          28.5252451
+        ],
+        [
+          77.5707113,
+          28.5252525
+        ],
+        [
+          77.5707713,
+          28.5252588
+        ],
+        [
+          77.5708313,
+          28.525262
+        ],
+        [
+          77.5709045,
+          28.5252493
+        ],
+        [
+          77.5709789,
+          28.5252272
+        ],
+        [
+          77.5710174,
+          28.5252029
+        ],
+        [
+          77.5711074,
+          28.5251344
+        ],
+        [
+          77.5711722,
+          28.5250574
+        ],
+        [
+          77.5712994,
+          28.5251291
+        ],
+        [
+          77.571285,
+          28.5251492
+        ],
+        [
+          77.571303,
+          28.5251587
+        ],
+        [
+          77.5712538,
+          28.5252145
+        ],
+        [
+          77.5710762,
+          28.5253474
+        ],
+        [
+          77.5711338,
+          28.5254761
+        ],
+        [
+          77.5711194,
+          28.5255141
+        ],
+        [
+          77.5710882,
+          28.5255457
+        ],
+        [
+          77.5710426,
+          28.5255436
+        ],
+        [
+          77.5710054,
+          28.5255309
+        ],
+        [
+          77.5709153,
+          28.5253791
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -330.45,
+          -43.3
+        ],
+        [
+          -349.35,
+          -45.86
+        ],
+        [
+          -357.57,
+          -44.81
+        ],
+        [
+          -357.57,
+          -42.82
+        ],
+        [
+          -360.98,
+          -42.36
+        ],
+        [
+          -357.68,
+          -28.48
+        ],
+        [
+          -350.41,
+          -29.3
+        ],
+        [
+          -344.54,
+          -29.99
+        ],
+        [
+          -338.67,
+          -30.35
+        ],
+        [
+          -331.51,
+          -28.94
+        ],
+        [
+          -324.23,
+          -26.5
+        ],
+        [
+          -320.47,
+          -23.81
+        ],
+        [
+          -311.67,
+          -16.24
+        ],
+        [
+          -305.33,
+          -7.72
+        ],
+        [
+          -292.89,
+          -15.65
+        ],
+        [
+          -294.3,
+          -17.87
+        ],
+        [
+          -292.53,
+          -18.92
+        ],
+        [
+          -297.35,
+          -25.1
+        ],
+        [
+          -314.72,
+          -39.79
+        ],
+        [
+          -309.08,
+          -54.02
+        ],
+        [
+          -310.49,
+          -58.22
+        ],
+        [
+          -313.54,
+          -61.72
+        ],
+        [
+          -318.0,
+          -61.48
+        ],
+        [
+          -321.64,
+          -60.08
+        ],
+        [
+          -330.45,
+          -43.3
+        ]
+      ],
+      "orientation_deg_from_true_north": 108.3,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-3b",
+      "official_names": [
+        "Dibang 3B"
+      ],
+      "common_names": [
+        "Hostel 3B"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5247368,
+        "lon": 77.570736,
+        "local_x_m": -347.99,
+        "local_z_m": 27.73,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369386752"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5705183,
+          28.5250038
+        ],
+        [
+          77.5705816,
+          28.5249499
+        ],
+        [
+          77.5706547,
+          28.5248874
+        ],
+        [
+          77.5707101,
+          28.5248492
+        ],
+        [
+          77.5707971,
+          28.5248249
+        ],
+        [
+          77.5708861,
+          28.5248075
+        ],
+        [
+          77.5709711,
+          28.5248005
+        ],
+        [
+          77.5710582,
+          28.5248084
+        ],
+        [
+          77.5711073,
+          28.5246949
+        ],
+        [
+          77.5710759,
+          28.5246946
+        ],
+        [
+          77.5710759,
+          28.5246755
+        ],
+        [
+          77.5710106,
+          28.5246668
+        ],
+        [
+          77.5709572,
+          28.5246685
+        ],
+        [
+          77.5708801,
+          28.5246789
+        ],
+        [
+          77.5707753,
+          28.5246911
+        ],
+        [
+          77.5707061,
+          28.52454
+        ],
+        [
+          77.5706824,
+          28.5245469
+        ],
+        [
+          77.5706691,
+          28.524528
+        ],
+        [
+          77.5706254,
+          28.5245187
+        ],
+        [
+          77.5705926,
+          28.5245498
+        ],
+        [
+          77.5706006,
+          28.5245754
+        ],
+        [
+          77.5705736,
+          28.524582
+        ],
+        [
+          77.5706416,
+          28.5247387
+        ],
+        [
+          77.5704762,
+          28.5248469
+        ],
+        [
+          77.5704187,
+          28.524908
+        ],
+        [
+          77.5704239,
+          28.5249186
+        ],
+        [
+          77.5704013,
+          28.5249378
+        ],
+        [
+          77.5705183,
+          28.5250038
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -369.28,
+          -1.8
+        ],
+        [
+          -363.09,
+          4.16
+        ],
+        [
+          -355.94,
+          11.07
+        ],
+        [
+          -350.52,
+          15.3
+        ],
+        [
+          -342.02,
+          17.98
+        ],
+        [
+          -333.31,
+          19.91
+        ],
+        [
+          -325.0,
+          20.68
+        ],
+        [
+          -316.48,
+          19.81
+        ],
+        [
+          -311.68,
+          32.36
+        ],
+        [
+          -314.75,
+          32.39
+        ],
+        [
+          -314.75,
+          34.5
+        ],
+        [
+          -321.13,
+          35.47
+        ],
+        [
+          -326.36,
+          35.28
+        ],
+        [
+          -333.9,
+          34.13
+        ],
+        [
+          -344.15,
+          32.78
+        ],
+        [
+          -350.92,
+          49.49
+        ],
+        [
+          -353.23,
+          48.72
+        ],
+        [
+          -354.53,
+          50.81
+        ],
+        [
+          -358.81,
+          51.84
+        ],
+        [
+          -362.02,
+          48.4
+        ],
+        [
+          -361.23,
+          45.57
+        ],
+        [
+          -363.88,
+          44.84
+        ],
+        [
+          -357.22,
+          27.52
+        ],
+        [
+          -373.4,
+          15.55
+        ],
+        [
+          -379.03,
+          8.8
+        ],
+        [
+          -378.52,
+          7.62
+        ],
+        [
+          -380.73,
+          5.5
+        ],
+        [
+          -369.28,
+          -1.8
+        ]
+      ],
+      "orientation_deg_from_true_north": 111.9,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-3c",
+      "official_names": [
+        "Kanha 3C"
+      ],
+      "common_names": [
+        "Hostel 3C"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5248177,
+        "lon": 77.5714843,
+        "local_x_m": -274.8,
+        "local_z_m": 18.78,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369376659"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5713786,
+          28.5251614
+        ],
+        [
+          77.5715467,
+          28.5251944
+        ],
+        [
+          77.5715664,
+          28.5251441
+        ],
+        [
+          77.5715585,
+          28.5250642
+        ],
+        [
+          77.5715388,
+          28.525059
+        ],
+        [
+          77.571517,
+          28.5248696
+        ],
+        [
+          77.5716848,
+          28.5248028
+        ],
+        [
+          77.5716775,
+          28.5247695
+        ],
+        [
+          77.5717088,
+          28.5247509
+        ],
+        [
+          77.5717088,
+          28.524717
+        ],
+        [
+          77.5716862,
+          28.5247016
+        ],
+        [
+          77.5716585,
+          28.5247048
+        ],
+        [
+          77.5716308,
+          28.5246786
+        ],
+        [
+          77.5714516,
+          28.5247387
+        ],
+        [
+          77.5713139,
+          28.5245766
+        ],
+        [
+          77.5713247,
+          28.5245618
+        ],
+        [
+          77.5712203,
+          28.5244795
+        ],
+        [
+          77.5711266,
+          28.5246093
+        ],
+        [
+          77.5712167,
+          28.5246514
+        ],
+        [
+          77.5713547,
+          28.5248139
+        ],
+        [
+          77.5713823,
+          28.5248908
+        ],
+        [
+          77.571403,
+          28.5250487
+        ],
+        [
+          77.5713786,
+          28.5251614
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -285.14,
+          -19.22
+        ],
+        [
+          -268.7,
+          -22.87
+        ],
+        [
+          -266.77,
+          -17.31
+        ],
+        [
+          -267.55,
+          -8.48
+        ],
+        [
+          -269.47,
+          -7.9
+        ],
+        [
+          -271.6,
+          13.04
+        ],
+        [
+          -255.19,
+          20.43
+        ],
+        [
+          -255.91,
+          24.11
+        ],
+        [
+          -252.84,
+          26.17
+        ],
+        [
+          -252.84,
+          29.92
+        ],
+        [
+          -255.06,
+          31.62
+        ],
+        [
+          -257.76,
+          31.26
+        ],
+        [
+          -260.47,
+          34.16
+        ],
+        [
+          -278.0,
+          27.52
+        ],
+        [
+          -291.47,
+          45.44
+        ],
+        [
+          -290.41,
+          47.08
+        ],
+        [
+          -300.62,
+          56.18
+        ],
+        [
+          -309.79,
+          41.82
+        ],
+        [
+          -300.98,
+          37.17
+        ],
+        [
+          -287.48,
+          19.2
+        ],
+        [
+          -284.78,
+          10.7
+        ],
+        [
+          -282.75,
+          -6.76
+        ],
+        [
+          -285.14,
+          -19.22
+        ]
+      ],
+      "orientation_deg_from_true_north": 20.5,
+      "height_m": {
+        "value": 23.1,
+        "status": "estimated_from_osm_levels",
+        "method": "levels × 3.6 m + 1.5 m"
+      },
+      "visible_floors": {
+        "value": 6,
+        "status": "verified_osm_tag"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-4a",
+      "official_names": [
+        "Manas 4A"
+      ],
+      "common_names": [
+        "Hostel 4A"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-4b",
+      "official_names": [
+        "Marine 4B"
+      ],
+      "common_names": [
+        "Hostel 4B"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-4c",
+      "official_names": [
+        "Mudumalai 4C"
+      ],
+      "common_names": [
+        "Hostel 4C"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-5a",
+      "official_names": [
+        "Betla 5A"
+      ],
+      "common_names": [
+        "Hostel 5A"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-5b",
+      "official_names": [
+        "Bandipur 5B"
+      ],
+      "common_names": [
+        "Hostel 5B"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-5c",
+      "official_names": [
+        "Bandhavgarh 5C"
+      ],
+      "common_names": [
+        "Hostel 5C"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-6a",
+      "official_names": [
+        "Sariksa 6A"
+      ],
+      "common_names": [
+        "Hostel 6A",
+        "possibly Sariska 6A"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-6b",
+      "official_names": [
+        "Satpura 6B"
+      ],
+      "common_names": [
+        "Hostel 6B"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-eagle",
+      "official_names": [
+        "Eagle Nest"
+      ],
+      "common_names": [
+        "Eagle's Nest"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-tower-6",
+      "official_names": [
+        "Tower 6"
+      ],
+      "common_names": [],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "hostel-tower-9",
+      "official_names": [
+        "Tower 9"
+      ],
+      "common_names": [],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Six-storey cream-and-brick courtyard hostel",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm cream render",
+          "red brick lower two floors and piers",
+          "dark brown/green window frames"
+        ],
+        "confidence": "high for photographed type"
+      },
+      "window_design": "Regular small punched windows; occasional tall glazed stair bays and shallow arched heads.",
+      "roof_geometry": "Flat parapeted roof with tanks and service elements.",
+      "entrance_configuration": "Recessed glazed lobby, often centred on a courtyard-facing wing.",
+      "surrounding_landscaping": "Central lawn, clipped perimeter hedges, small shade trees, benches and paved connectors.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "current common name and visual location only"
+        },
+        {
+          "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+          "role": "hostel 4/5 project context"
+        },
+        {
+          "url": "research/photos/hostel1.jpeg",
+          "role": "courtyard type photograph"
+        },
+        {
+          "url": "research/photos/hostel2.jpeg",
+          "role": "façade type photograph"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Confirm current official naming, exact footprint and whether the photographed six-storey archetype applies to this block."
+      ]
+    },
+    {
+      "id": "dh-1",
+      "official_names": [
+        "Dining Hall 1"
+      ],
+      "common_names": [
+        "DH 1",
+        "DH1"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.5237499,
+        "lon": 77.5734702,
+        "local_x_m": -80.57,
+        "local_z_m": 136.86,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369149872"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5734863,
+          28.5240624
+        ],
+        [
+          77.5735735,
+          28.5238832
+        ],
+        [
+          77.5736177,
+          28.5238868
+        ],
+        [
+          77.573648,
+          28.523818
+        ],
+        [
+          77.5736928,
+          28.5237159
+        ],
+        [
+          77.5736486,
+          28.5236747
+        ],
+        [
+          77.5736942,
+          28.5235733
+        ],
+        [
+          77.5734166,
+          28.5235286
+        ],
+        [
+          77.5733763,
+          28.5235969
+        ],
+        [
+          77.5733441,
+          28.5235922
+        ],
+        [
+          77.5732952,
+          28.5236966
+        ],
+        [
+          77.5732623,
+          28.5237666
+        ],
+        [
+          77.5732932,
+          28.5237854
+        ],
+        [
+          77.5732342,
+          28.5239174
+        ],
+        [
+          77.5734863,
+          28.5240624
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -78.99,
+          102.3
+        ],
+        [
+          -70.46,
+          122.11
+        ],
+        [
+          -66.14,
+          121.71
+        ],
+        [
+          -63.18,
+          129.32
+        ],
+        [
+          -58.8,
+          140.61
+        ],
+        [
+          -63.12,
+          145.17
+        ],
+        [
+          -58.66,
+          156.38
+        ],
+        [
+          -85.81,
+          161.32
+        ],
+        [
+          -89.75,
+          153.77
+        ],
+        [
+          -92.9,
+          154.29
+        ],
+        [
+          -97.68,
+          142.75
+        ],
+        [
+          -100.9,
+          135.01
+        ],
+        [
+          -97.88,
+          132.93
+        ],
+        [
+          -103.65,
+          118.33
+        ],
+        [
+          -78.99,
+          102.3
+        ]
+      ],
+      "orientation_deg_from_true_north": 157.8,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Campus dining pavilion",
+      "facade_materials_and_colours": {
+        "materials": [],
+        "confidence": "low"
+      },
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Pedestrian forecourt and hostel circulation.",
+      "reference_sources": [
+        {
+          "url": "https://snu.edu.in/facilities/cafe/",
+          "role": "official dining function"
+        },
+        {
+          "url": "https://snu.edu.in/site/assets/files/4259/parents_handbook_a5_040724.pdf?v=2",
+          "role": "DH1/DH2 and satellite DH3 description"
+        },
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "candidate footprints"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Exterior elevations, floor count and entrance side are not photo-verified."
+      ]
+    },
+    {
+      "id": "dh-2",
+      "official_names": [
+        "Dining Hall 2"
+      ],
+      "common_names": [
+        "DH 2",
+        "DH2"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.524482,
+        "lon": 77.5702176,
+        "local_x_m": -398.7,
+        "local_z_m": 55.9,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/394600733"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5701438,
+          28.5242299
+        ],
+        [
+          77.5699806,
+          28.5242552
+        ],
+        [
+          77.5699674,
+          28.5243217
+        ],
+        [
+          77.5699722,
+          28.5243723
+        ],
+        [
+          77.570001,
+          28.5244261
+        ],
+        [
+          77.5700262,
+          28.5244598
+        ],
+        [
+          77.570061,
+          28.524482
+        ],
+        [
+          77.5700939,
+          28.5245595
+        ],
+        [
+          77.570127,
+          28.524636
+        ],
+        [
+          77.5701282,
+          28.5246918
+        ],
+        [
+          77.5701342,
+          28.5247277
+        ],
+        [
+          77.5701534,
+          28.5247699
+        ],
+        [
+          77.570175,
+          28.5248036
+        ],
+        [
+          77.5704703,
+          28.5246381
+        ],
+        [
+          77.5704451,
+          28.524579
+        ],
+        [
+          77.5704799,
+          28.5245442
+        ],
+        [
+          77.5704873,
+          28.5245198
+        ],
+        [
+          77.5704645,
+          28.5244714
+        ],
+        [
+          77.5704181,
+          28.5243733
+        ],
+        [
+          77.5704006,
+          28.5243644
+        ],
+        [
+          77.5703839,
+          28.5243586
+        ],
+        [
+          77.5703239,
+          28.5242394
+        ],
+        [
+          77.5701666,
+          28.5242626
+        ],
+        [
+          77.5701438,
+          28.5242299
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -405.91,
+          83.78
+        ],
+        [
+          -421.87,
+          80.98
+        ],
+        [
+          -423.17,
+          73.63
+        ],
+        [
+          -422.7,
+          68.03
+        ],
+        [
+          -419.88,
+          62.08
+        ],
+        [
+          -417.41,
+          58.36
+        ],
+        [
+          -414.01,
+          55.9
+        ],
+        [
+          -410.79,
+          47.33
+        ],
+        [
+          -407.56,
+          38.87
+        ],
+        [
+          -407.44,
+          32.7
+        ],
+        [
+          -406.85,
+          28.73
+        ],
+        [
+          -404.97,
+          24.07
+        ],
+        [
+          -402.86,
+          20.34
+        ],
+        [
+          -373.98,
+          38.64
+        ],
+        [
+          -376.44,
+          45.17
+        ],
+        [
+          -373.04,
+          49.02
+        ],
+        [
+          -372.32,
+          51.72
+        ],
+        [
+          -374.55,
+          57.07
+        ],
+        [
+          -379.08,
+          67.92
+        ],
+        [
+          -380.8,
+          68.9
+        ],
+        [
+          -382.43,
+          69.55
+        ],
+        [
+          -388.3,
+          82.73
+        ],
+        [
+          -403.68,
+          80.16
+        ],
+        [
+          -405.91,
+          83.78
+        ]
+      ],
+      "orientation_deg_from_true_north": 31.5,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Campus dining pavilion",
+      "facade_materials_and_colours": {
+        "materials": [],
+        "confidence": "low"
+      },
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Pedestrian forecourt and hostel circulation.",
+      "reference_sources": [
+        {
+          "url": "https://snu.edu.in/facilities/cafe/",
+          "role": "official dining function"
+        },
+        {
+          "url": "https://snu.edu.in/site/assets/files/4259/parents_handbook_a5_040724.pdf?v=2",
+          "role": "DH1/DH2 and satellite DH3 description"
+        },
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "candidate footprints"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Exterior elevations, floor count and entrance side are not photo-verified."
+      ]
+    },
+    {
+      "id": "dh-3",
+      "official_names": [
+        "Dining Hall 3"
+      ],
+      "common_names": [
+        "DH 3",
+        "DH3"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Campus dining pavilion",
+      "facade_materials_and_colours": {
+        "materials": [],
+        "confidence": "low"
+      },
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Pedestrian forecourt and hostel circulation.",
+      "reference_sources": [
+        {
+          "url": "https://snu.edu.in/facilities/cafe/",
+          "role": "official dining function"
+        },
+        {
+          "url": "https://snu.edu.in/site/assets/files/4259/parents_handbook_a5_040724.pdf?v=2",
+          "role": "DH1/DH2 and satellite DH3 description"
+        },
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "candidate footprints"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Exterior elevations, floor count and entrance side are not photo-verified.",
+        "OSM contains two conflicting Dining Hall 3 footprints; this record is intentionally unresolved until field verification."
+      ]
+    },
+    {
+      "id": "sarc",
+      "official_names": [
+        "Student Activity and Recreation Centre"
+      ],
+      "common_names": [
+        "SARC",
+        "SARC Food Court",
+        "UARC"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Shopping/food pavilion",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm brown cladding/brick",
+          "grey metal fascia",
+          "green-grey glazing and shutters"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Full-height storefront bays and metal shutters.",
+      "roof_geometry": "Flat projecting fascia/parapet.",
+      "entrance_configuration": "Individual shopfront entrances from a pedestrian court.",
+      "surrounding_landscaping": "Hardscape court with small ornamental trees and seating.",
+      "reference_sources": [
+        {
+          "url": "https://snu.edu.in/site/assets/files/4259/parents_handbook_a5_040724.pdf?v=2",
+          "role": "UARC description"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "SARC common name and visual location only"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Official handbook uses UARC while Snoopy uses SARC Food Court; confirm whether these names refer to the same building."
+      ]
+    },
+    {
+      "id": "isc",
+      "official_names": [
+        "Indoor Sports Complex"
+      ],
+      "common_names": [
+        "ISC",
+        "Indoor Sports Stadium"
+      ],
+      "category": "building",
+      "coordinates": {
+        "lat": 28.521279,
+        "lon": 77.5708575,
+        "local_x_m": -336.1,
+        "local_z_m": 410.07,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/454615138"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5705073,
+          28.5217435
+        ],
+        [
+          77.5714774,
+          28.5213964
+        ],
+        [
+          77.5712078,
+          28.5208145
+        ],
+        [
+          77.5702377,
+          28.5211615
+        ],
+        [
+          77.5705073,
+          28.5217435
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -370.36,
+          358.71
+        ],
+        [
+          -275.48,
+          397.09
+        ],
+        [
+          -301.85,
+          461.43
+        ],
+        [
+          -396.73,
+          423.06
+        ],
+        [
+          -370.36,
+          358.71
+        ]
+      ],
+      "orientation_deg_from_true_north": 111.8,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Long-span sports shell",
+      "facade_materials_and_colours": {
+        "materials": [
+          "light neutral exterior shell",
+          "large shaded openings",
+          "colour-saturated blue interior"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Limited exterior glazing appropriate to a sports hall; high-level openings.",
+      "roof_geometry": "Broad long-span low-slope roof.",
+      "entrance_configuration": "Large sheltered public entrance; exact orientation needs ground-level photography.",
+      "surrounding_landscaping": "Adjacent football field, courts, parking and service circulation.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/454615138",
+          "role": "footprint"
+        },
+        {
+          "url": "https://snu.edu.in/facilities/sports/",
+          "role": "official area and facilities"
+        },
+        {
+          "url": "https://inidesignstudio.com/portfolio/indoor-sports-stadium-snu/",
+          "role": "architectural concept"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "interior at 12 s"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM supplies footprint but not height; external shell profile requires additional elevations."
+      ]
+    },
+    {
+      "id": "shopping-arcade",
+      "official_names": [
+        "Shopping Arcade"
+      ],
+      "common_names": [],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Shopping/food pavilion",
+      "facade_materials_and_colours": {
+        "materials": [
+          "warm brown cladding/brick",
+          "grey metal fascia",
+          "green-grey glazing and shutters"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Full-height storefront bays and metal shutters.",
+      "roof_geometry": "Flat projecting fascia/parapet.",
+      "entrance_configuration": "Individual shopfront entrances from a pedestrian court.",
+      "surrounding_landscaping": "Hardscape court with small ornamental trees and seating.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+          "role": "exterior at 20 s"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Snoopy and official sources verify the name, but OSM has no named footprint."
+      ]
+    },
+    {
+      "id": "uac",
+      "official_names": [
+        "University Administrative Centre"
+      ],
+      "common_names": [
+        "UAC",
+        "Management Block"
+      ],
+      "category": "building",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Cream institutional academic block",
+      "facade_materials_and_colours": {
+        "materials": [
+          "cream/beige rendered or panelled wall",
+          "dark green-grey glazing",
+          "limited red-brick accents"
+        ],
+        "confidence": "medium"
+      },
+      "window_design": "Deep-set rectangular punched windows mixed with tall glazed stair/atrium bays.",
+      "roof_geometry": "Flat, parapeted, visibly carrying service equipment.",
+      "entrance_configuration": "Recessed or double-height glazed entrance within a projecting rectilinear frame.",
+      "surrounding_landscaping": "Formal lawns, clipped hedges, orthogonal paths and tree-lined internal roads.",
+      "reference_sources": [
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "UAC name and visual location only"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/1330195551",
+          "role": "unconfirmed Management Block candidate"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "Management Block is an OSM candidate, but equivalence to UAC is not verified; no coordinate is assigned."
+      ]
+    },
+    {
+      "id": "chess-garden",
+      "official_names": [
+        "Chess Garden"
+      ],
+      "common_names": [],
+      "category": "landscape",
+      "coordinates": {
+        "lat": 28.5239043,
+        "lon": 77.5720647,
+        "local_x_m": -218.04,
+        "local_z_m": 119.78,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/904404333"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5720109,
+          28.5240122
+        ],
+        [
+          77.5721899,
+          28.5239464
+        ],
+        [
+          77.5721184,
+          28.5237964
+        ],
+        [
+          77.5719394,
+          28.5238623
+        ],
+        [
+          77.5720109,
+          28.5240122
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -223.3,
+          107.85
+        ],
+        [
+          -205.79,
+          115.12
+        ],
+        [
+          -212.78,
+          131.71
+        ],
+        [
+          -230.29,
+          124.42
+        ],
+        [
+          -223.3,
+          107.85
+        ]
+      ],
+      "orientation_deg_from_true_north": 110.0,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "open geometry"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual/name cross-check only"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM maps a leisure polygon; paving pattern, chess furniture and planting need photographs."
+      ]
+    },
+    {
+      "id": "cricket-ground",
+      "official_names": [
+        "Cricket Ground"
+      ],
+      "common_names": [],
+      "category": "sports",
+      "coordinates": {
+        "lat": 28.52597,
+        "lon": 77.5729695,
+        "local_x_m": -129.54,
+        "local_z_m": -108.63,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/1330195547"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5737308,
+          28.5260526
+        ],
+        [
+          77.5736691,
+          28.5262474
+        ],
+        [
+          77.5735448,
+          28.5264175
+        ],
+        [
+          77.573369,
+          28.5265479
+        ],
+        [
+          77.5731573,
+          28.526627
+        ],
+        [
+          77.5729284,
+          28.5266477
+        ],
+        [
+          77.5727027,
+          28.5266083
+        ],
+        [
+          77.5725003,
+          28.5265121
+        ],
+        [
+          77.5723391,
+          28.5263678
+        ],
+        [
+          77.5722912,
+          28.526187
+        ],
+        [
+          77.5722398,
+          28.5259845
+        ],
+        [
+          77.5722208,
+          28.5257885
+        ],
+        [
+          77.5723148,
+          28.525604
+        ],
+        [
+          77.5724666,
+          28.525452
+        ],
+        [
+          77.5726626,
+          28.5253461
+        ],
+        [
+          77.5728854,
+          28.5252956
+        ],
+        [
+          77.5731152,
+          28.5253051
+        ],
+        [
+          77.5733317,
+          28.5253736
+        ],
+        [
+          77.5735155,
+          28.5254952
+        ],
+        [
+          77.5736504,
+          28.525659
+        ],
+        [
+          77.5737243,
+          28.5258505
+        ],
+        [
+          77.5737308,
+          28.5260526
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -55.08,
+          -117.77
+        ],
+        [
+          -61.11,
+          -139.31
+        ],
+        [
+          -73.27,
+          -158.12
+        ],
+        [
+          -90.47,
+          -172.53
+        ],
+        [
+          -111.17,
+          -181.28
+        ],
+        [
+          -133.56,
+          -183.57
+        ],
+        [
+          -155.63,
+          -179.21
+        ],
+        [
+          -175.43,
+          -168.58
+        ],
+        [
+          -191.2,
+          -152.62
+        ],
+        [
+          -195.88,
+          -132.63
+        ],
+        [
+          -200.91,
+          -110.24
+        ],
+        [
+          -202.77,
+          -88.56
+        ],
+        [
+          -193.57,
+          -68.16
+        ],
+        [
+          -178.73,
+          -51.36
+        ],
+        [
+          -159.56,
+          -39.65
+        ],
+        [
+          -137.77,
+          -34.06
+        ],
+        [
+          -115.29,
+          -35.11
+        ],
+        [
+          -94.11,
+          -42.69
+        ],
+        [
+          -76.14,
+          -56.13
+        ],
+        [
+          -62.94,
+          -74.25
+        ],
+        [
+          -55.72,
+          -95.42
+        ],
+        [
+          -55.08,
+          -117.77
+        ]
+      ],
+      "orientation_deg_from_true_north": 15.5,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/1330195547",
+          "role": "pitch polygon"
+        },
+        {
+          "url": "https://snu.edu.in/facilities/sports/",
+          "role": "official cricket facilities"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "Boundary is OSM-mapped; wicket, nets, stands and lighting need current photography."
+      ]
+    },
+    {
+      "id": "football-ground",
+      "official_names": [
+        "Football Ground"
+      ],
+      "common_names": [
+        "Soccer field"
+      ],
+      "category": "sports",
+      "coordinates": {
+        "lat": 28.5223405,
+        "lon": 77.5714222,
+        "local_x_m": -280.87,
+        "local_z_m": 292.69,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/754563858"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5713248,
+          28.5229448
+        ],
+        [
+          77.5719702,
+          28.5227156
+        ],
+        [
+          77.5715198,
+          28.5217362
+        ],
+        [
+          77.5708742,
+          28.5219655
+        ],
+        [
+          77.5713248,
+          28.5229448
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -290.4,
+          225.87
+        ],
+        [
+          -227.28,
+          251.22
+        ],
+        [
+          -271.33,
+          359.51
+        ],
+        [
+          -334.47,
+          334.16
+        ],
+        [
+          -290.4,
+          225.87
+        ]
+      ],
+      "orientation_deg_from_true_north": 22.3,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/754563858",
+          "role": "pitch polygon"
+        },
+        {
+          "url": "https://snu.edu.in/facilities/sports/",
+          "role": "official soccer field"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM spelling includes both Football Ground and a duplicate typo elsewhere; selected named pitch is within campus."
+      ]
+    },
+    {
+      "id": "amphitheatre",
+      "official_names": [
+        "Amphitheatre"
+      ],
+      "common_names": [
+        "Amphitheater"
+      ],
+      "category": "landscape",
+      "coordinates": {
+        "lat": 28.5240438,
+        "lon": 77.5740495,
+        "local_x_m": -23.91,
+        "local_z_m": 104.36,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/1444743649"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5741152,
+          28.5241204
+        ],
+        [
+          77.5741658,
+          28.5241059
+        ],
+        [
+          77.5742084,
+          28.5240779
+        ],
+        [
+          77.5742461,
+          28.5240327
+        ],
+        [
+          77.5739654,
+          28.5238883
+        ],
+        [
+          77.5739338,
+          28.5239383
+        ],
+        [
+          77.5739275,
+          28.5239863
+        ],
+        [
+          77.5739396,
+          28.5240334
+        ],
+        [
+          77.5739688,
+          28.5240742
+        ],
+        [
+          77.5740118,
+          28.5241043
+        ],
+        [
+          77.574062,
+          28.5241199
+        ],
+        [
+          77.5741152,
+          28.5241204
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          -17.48,
+          95.88
+        ],
+        [
+          -12.53,
+          97.49
+        ],
+        [
+          -8.37,
+          100.58
+        ],
+        [
+          -4.68,
+          105.58
+        ],
+        [
+          -32.13,
+          121.55
+        ],
+        [
+          -35.22,
+          116.02
+        ],
+        [
+          -35.84,
+          110.71
+        ],
+        [
+          -34.66,
+          105.5
+        ],
+        [
+          -31.8,
+          100.99
+        ],
+        [
+          -27.6,
+          97.66
+        ],
+        [
+          -22.69,
+          95.94
+        ],
+        [
+          -17.48,
+          95.88
+        ]
+      ],
+      "orientation_deg_from_true_north": 60.3,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/1444743649",
+          "role": "location/outline"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "name cross-check only"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM centroid is verified; seating geometry and stage orientation are incomplete."
+      ]
+    },
+    {
+      "id": "snu-lake",
+      "official_names": [
+        "SNU Lake"
+      ],
+      "common_names": [
+        "Lake SNU",
+        "University Lake"
+      ],
+      "category": "water",
+      "coordinates": {
+        "lat": 28.5252124,
+        "lon": 77.5776923,
+        "local_x_m": 332.38,
+        "local_z_m": -24.86,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/369162950"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5775808,
+          28.5256802
+        ],
+        [
+          77.5775009,
+          28.5257221
+        ],
+        [
+          77.5774417,
+          28.5257305
+        ],
+        [
+          77.5773455,
+          28.5256415
+        ],
+        [
+          77.5772666,
+          28.5255746
+        ],
+        [
+          77.5772418,
+          28.5254507
+        ],
+        [
+          77.5772922,
+          28.5253729
+        ],
+        [
+          77.5774781,
+          28.5252028
+        ],
+        [
+          77.5774667,
+          28.5249395
+        ],
+        [
+          77.5774306,
+          28.5247788
+        ],
+        [
+          77.5774773,
+          28.5246429
+        ],
+        [
+          77.577678,
+          28.524618
+        ],
+        [
+          77.5778251,
+          28.5245816
+        ],
+        [
+          77.5779444,
+          28.5245369
+        ],
+        [
+          77.5780407,
+          28.5246192
+        ],
+        [
+          77.578377,
+          28.5251223
+        ],
+        [
+          77.5782284,
+          28.525231
+        ],
+        [
+          77.5780747,
+          28.5253766
+        ],
+        [
+          77.5780314,
+          28.5253138
+        ],
+        [
+          77.5779503,
+          28.5253432
+        ],
+        [
+          77.5778778,
+          28.5254943
+        ],
+        [
+          77.5776811,
+          28.5256987
+        ],
+        [
+          77.5775808,
+          28.5256802
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          321.48,
+          -76.59
+        ],
+        [
+          313.66,
+          -81.22
+        ],
+        [
+          307.87,
+          -82.15
+        ],
+        [
+          298.46,
+          -72.31
+        ],
+        [
+          290.75,
+          -64.91
+        ],
+        [
+          288.32,
+          -51.21
+        ],
+        [
+          293.25,
+          -42.61
+        ],
+        [
+          311.43,
+          -23.8
+        ],
+        [
+          310.32,
+          5.31
+        ],
+        [
+          306.79,
+          23.08
+        ],
+        [
+          311.35,
+          38.11
+        ],
+        [
+          330.98,
+          40.86
+        ],
+        [
+          345.37,
+          44.89
+        ],
+        [
+          357.04,
+          49.83
+        ],
+        [
+          366.46,
+          40.73
+        ],
+        [
+          399.35,
+          -14.9
+        ],
+        [
+          384.82,
+          -26.92
+        ],
+        [
+          369.78,
+          -43.02
+        ],
+        [
+          365.55,
+          -36.08
+        ],
+        [
+          357.62,
+          -39.33
+        ],
+        [
+          350.52,
+          -56.03
+        ],
+        [
+          331.29,
+          -78.63
+        ],
+        [
+          321.48,
+          -76.59
+        ]
+      ],
+      "orientation_deg_from_true_north": 161.7,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/369162950",
+          "role": "shoreline polygon"
+        },
+        {
+          "url": "https://snu.edu.in/life-at-shiv-nadar/",
+          "role": "official campus amenity reference"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM shoreline is usable, but seasonal water level and bank vegetation require date-stamped reference photography."
+      ]
+    },
+    {
+      "id": "biodiversity-park",
+      "official_names": [
+        "SNU Biodiversity Park"
+      ],
+      "common_names": [
+        "Biodiversity Park"
+      ],
+      "category": "landscape",
+      "coordinates": {
+        "lat": 28.5212723,
+        "lon": 77.5763525,
+        "local_x_m": 201.34,
+        "local_z_m": 410.81,
+        "status": "verified_openstreetmap_geometry",
+        "source": "https://www.openstreetmap.org/way/1330195553"
+      },
+      "footprint_polygon_wgs84": [
+        [
+          77.5763649,
+          28.5228642
+        ],
+        [
+          77.5773927,
+          28.5225304
+        ],
+        [
+          77.5772664,
+          28.5222753
+        ],
+        [
+          77.5771,
+          28.5220648
+        ],
+        [
+          77.5769856,
+          28.5219477
+        ],
+        [
+          77.5767318,
+          28.521816
+        ],
+        [
+          77.5765596,
+          28.5216791
+        ],
+        [
+          77.5764191,
+          28.5214925
+        ],
+        [
+          77.5763495,
+          28.5212831
+        ],
+        [
+          77.5763731,
+          28.5210643
+        ],
+        [
+          77.5763755,
+          28.5207698
+        ],
+        [
+          77.5762823,
+          28.5204349
+        ],
+        [
+          77.5761796,
+          28.520154
+        ],
+        [
+          77.5760722,
+          28.5199196
+        ],
+        [
+          77.5749984,
+          28.5202919
+        ],
+        [
+          77.5752202,
+          28.5204505
+        ],
+        [
+          77.5753218,
+          28.5205911
+        ],
+        [
+          77.5763649,
+          28.5228642
+        ]
+      ],
+      "footprint_polygon_local_xz_m": [
+        [
+          202.55,
+          234.79
+        ],
+        [
+          303.08,
+          271.7
+        ],
+        [
+          290.73,
+          299.9
+        ],
+        [
+          274.45,
+          323.18
+        ],
+        [
+          263.26,
+          336.13
+        ],
+        [
+          238.44,
+          350.69
+        ],
+        [
+          221.6,
+          365.83
+        ],
+        [
+          207.85,
+          386.46
+        ],
+        [
+          201.05,
+          409.62
+        ],
+        [
+          203.36,
+          433.81
+        ],
+        [
+          203.59,
+          466.37
+        ],
+        [
+          194.47,
+          503.4
+        ],
+        [
+          184.43,
+          534.46
+        ],
+        [
+          173.93,
+          560.38
+        ],
+        [
+          68.9,
+          519.22
+        ],
+        [
+          90.59,
+          501.68
+        ],
+        [
+          100.53,
+          486.13
+        ],
+        [
+          202.55,
+          234.79
+        ]
+      ],
+      "orientation_deg_from_true_north": 30.3,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/way/1330195553",
+          "role": "park polygon"
+        },
+        {
+          "url": "https://snu.edu.in/site/assets/files/3875/snioe_report_sdg_15_-_life_on_land_final.pdf",
+          "role": "official biodiversity map"
+        }
+      ],
+      "confidence": "high",
+      "outstanding_uncertainties": [
+        "OSM park outline is recent but internal habitat boundaries, trails and vegetation density are not mapped."
+      ]
+    },
+    {
+      "id": "public-circulation",
+      "official_names": [
+        "Campus roads and pedestrian network"
+      ],
+      "common_names": [
+        "Circular Road",
+        "2011 Street"
+      ],
+      "category": "circulation",
+      "coordinates": null,
+      "footprint_polygon_wgs84": null,
+      "footprint_polygon_local_xz_m": null,
+      "orientation_deg_from_true_north": null,
+      "height_m": {
+        "value": null,
+        "status": "unresolved",
+        "method": null
+      },
+      "visible_floors": {
+        "value": null,
+        "status": "unresolved"
+      },
+      "architectural_style": "Formal campus landscape",
+      "facade_materials_and_colours": null,
+      "window_design": null,
+      "roof_geometry": null,
+      "entrance_configuration": null,
+      "surrounding_landscaping": "Large lawns subdivided by orthogonal and diagonal paths, clipped hedges, rows of small trees and curving service roads.",
+      "reference_sources": [
+        {
+          "url": "https://www.openstreetmap.org/copyright",
+          "role": "road and path geometry"
+        },
+        {
+          "url": "https://snoopy.rohitjg.com/",
+          "role": "visual cross-check only"
+        },
+        {
+          "url": "https://inidesignstudio.com/portfolio/architect-masterplan-shiv-nadar-university-dadri-greater-noida-utterpradesh-india/",
+          "role": "campus circulation intent"
+        }
+      ],
+      "confidence": "low",
+      "outstanding_uncertainties": [
+        "No unambiguous OSM feature match; coordinates and footprint deliberately left null.",
+        "OSM supplies individual road/path ways rather than one footprint; validate missing pedestrian connectors against current field survey."
+      ]
+    }
+  ]
+}

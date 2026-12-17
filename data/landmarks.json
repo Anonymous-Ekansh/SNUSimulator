@@ -1,0 +1,536 @@
+{
+  "schema_version": 1,
+  "origin": {
+    "origin": "Central Library OSM footprint centroid",
+    "lat0": 28.524987548,
+    "lon0": 77.574293948,
+    "axes": "+x east, +z south",
+    "units": "metres",
+    "projection": "local equirectangular",
+    "kx_m_per_lon_degree": 97806.746423,
+    "kz_m_per_lat_degree": 110574.0,
+    "storage": "properties.local_geometry; primary GeoJSON geometry remains WGS84"
+  },
+  "source_inventory": "../research/campus-inventory.json",
+  "landmarks": [
+    {
+      "id": "central-library",
+      "name": "Central Library",
+      "category": "building",
+      "local_xz_m": [
+        0.0,
+        -0.0
+      ],
+      "latlon": [
+        28.5249875,
+        77.5742939
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "central-vista",
+      "name": "Central Vista",
+      "category": "landscape",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "academic-a",
+      "name": "A Block",
+      "category": "building",
+      "local_xz_m": [
+        262.14,
+        -162.48
+      ],
+      "latlon": [
+        28.526457,
+        77.5769742
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "academic-b",
+      "name": "B Block",
+      "category": "building",
+      "local_xz_m": [
+        219.19,
+        -145.62
+      ],
+      "latlon": [
+        28.5263045,
+        77.576535
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "academic-c",
+      "name": "C Block",
+      "category": "building",
+      "local_xz_m": [
+        169.38,
+        -90.98
+      ],
+      "latlon": [
+        28.5258104,
+        77.5760257
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "academic-d",
+      "name": "D Block",
+      "category": "building",
+      "local_xz_m": [
+        148.84,
+        -43.2
+      ],
+      "latlon": [
+        28.5253782,
+        77.5758157
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "academic-f",
+      "name": "F Block",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "academic-g",
+      "name": "G Block",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "academic-r",
+      "name": "R Block",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-1a",
+      "name": "Sunderbans 1A",
+      "category": "building",
+      "local_xz_m": [
+        -131.18,
+        22.02
+      ],
+      "latlon": [
+        28.5247884,
+        77.5729527
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-1b",
+      "name": "Chilika 1B",
+      "category": "building",
+      "local_xz_m": [
+        -120.09,
+        91.56
+      ],
+      "latlon": [
+        28.5241595,
+        77.5730661
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-2bx",
+      "name": "Kaziranga 2BX",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-2b",
+      "name": "Kaziranga 2B",
+      "category": "building",
+      "local_xz_m": [
+        -76.61,
+        244.95
+      ],
+      "latlon": [
+        28.5227723,
+        77.5735107
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-2a",
+      "name": "Hemis 2A",
+      "category": "building",
+      "local_xz_m": [
+        -119.2,
+        187.78
+      ],
+      "latlon": [
+        28.5232894,
+        77.5730752
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-2c",
+      "name": "Periyar 2C",
+      "category": "building",
+      "local_xz_m": [
+        -155.76,
+        252.58
+      ],
+      "latlon": [
+        28.5227033,
+        77.5727014
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-3a",
+      "name": "Gir 3A",
+      "category": "building",
+      "local_xz_m": [
+        -325.21,
+        -35.56
+      ],
+      "latlon": [
+        28.5253091,
+        77.5709689
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-3b",
+      "name": "Dibang 3B",
+      "category": "building",
+      "local_xz_m": [
+        -347.99,
+        27.73
+      ],
+      "latlon": [
+        28.5247368,
+        77.570736
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-3c",
+      "name": "Kanha 3C",
+      "category": "building",
+      "local_xz_m": [
+        -274.8,
+        18.78
+      ],
+      "latlon": [
+        28.5248177,
+        77.5714843
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "hostel-4a",
+      "name": "Manas 4A",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-4b",
+      "name": "Marine 4B",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-4c",
+      "name": "Mudumalai 4C",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-5a",
+      "name": "Betla 5A",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-5b",
+      "name": "Bandipur 5B",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-5c",
+      "name": "Bandhavgarh 5C",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-6a",
+      "name": "Sariksa 6A",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-6b",
+      "name": "Satpura 6B",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-eagle",
+      "name": "Eagle Nest",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-tower-6",
+      "name": "Tower 6",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "hostel-tower-9",
+      "name": "Tower 9",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "dh-1",
+      "name": "Dining Hall 1",
+      "category": "building",
+      "local_xz_m": [
+        -80.57,
+        136.86
+      ],
+      "latlon": [
+        28.5237499,
+        77.5734702
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "dh-2",
+      "name": "Dining Hall 2",
+      "category": "building",
+      "local_xz_m": [
+        -398.7,
+        55.9
+      ],
+      "latlon": [
+        28.524482,
+        77.5702176
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "dh-3",
+      "name": "Dining Hall 3",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "sarc",
+      "name": "Student Activity and Recreation Centre",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "isc",
+      "name": "Indoor Sports Complex",
+      "category": "building",
+      "local_xz_m": [
+        -336.1,
+        410.07
+      ],
+      "latlon": [
+        28.521279,
+        77.5708575
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "shopping-arcade",
+      "name": "Shopping Arcade",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "uac",
+      "name": "University Administrative Centre",
+      "category": "building",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    },
+    {
+      "id": "chess-garden",
+      "name": "Chess Garden",
+      "category": "landscape",
+      "local_xz_m": [
+        -218.04,
+        119.78
+      ],
+      "latlon": [
+        28.5239043,
+        77.5720647
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "cricket-ground",
+      "name": "Cricket Ground",
+      "category": "sports",
+      "local_xz_m": [
+        -129.54,
+        -108.63
+      ],
+      "latlon": [
+        28.52597,
+        77.5729695
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "football-ground",
+      "name": "Football Ground",
+      "category": "sports",
+      "local_xz_m": [
+        -280.87,
+        292.69
+      ],
+      "latlon": [
+        28.5223405,
+        77.5714222
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "amphitheatre",
+      "name": "Amphitheatre",
+      "category": "landscape",
+      "local_xz_m": [
+        -23.91,
+        104.36
+      ],
+      "latlon": [
+        28.5240438,
+        77.5740495
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "snu-lake",
+      "name": "SNU Lake",
+      "category": "water",
+      "local_xz_m": [
+        332.38,
+        -24.86
+      ],
+      "latlon": [
+        28.5252124,
+        77.5776923
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "biodiversity-park",
+      "name": "SNU Biodiversity Park",
+      "category": "landscape",
+      "local_xz_m": [
+        201.34,
+        410.81
+      ],
+      "latlon": [
+        28.5212723,
+        77.5763525
+      ],
+      "confidence": "high",
+      "geometry_status": "verified_openstreetmap_geometry"
+    },
+    {
+      "id": "public-circulation",
+      "name": "Campus roads and pedestrian network",
+      "category": "circulation",
+      "local_xz_m": null,
+      "latlon": null,
+      "confidence": "low",
+      "geometry_status": "unresolved"
+    }
+  ]
+}

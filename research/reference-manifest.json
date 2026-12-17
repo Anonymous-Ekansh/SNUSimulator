@@ -1,0 +1,184 @@
+{
+  "generated": "2026-12-17",
+  "policy": "Reference photos, proprietary map imagery and videos are not shipped as game assets.",
+  "sources": [
+    {
+      "id": "osm",
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/copyright",
+      "type": "open_geodata",
+      "license": "ODbL",
+      "used_for": [
+        "boundary",
+        "footprints",
+        "roads",
+        "paths",
+        "sports",
+        "water",
+        "vegetation"
+      ],
+      "access_status": "retrieved"
+    },
+    {
+      "id": "snoopy",
+      "title": "Snoopy campus map",
+      "url": "https://snoopy.rohitjg.com/",
+      "type": "interactive_reference",
+      "license": "not established",
+      "used_for": [
+        "place names",
+        "visual cross-check"
+      ],
+      "access_status": "map and satellite layers inspected; no data copied into distributable geometry"
+    },
+    {
+      "id": "google-earth",
+      "title": "Google Earth web view",
+      "url": "https://earth.google.com/web/search/Shiv+Nadar+University,+Dadri,+India",
+      "type": "visual_reference",
+      "license": "proprietary reference only",
+      "used_for": [
+        "campus organisation",
+        "surrounding landscape",
+        "overhead and tilted verification"
+      ],
+      "access_status": "overhead and tilted imagery inspected; detailed 3D building mesh unavailable"
+    },
+    {
+      "id": "official-life",
+      "title": "Life at Shiv Nadar",
+      "url": "https://snu.edu.in/life-at-shiv-nadar/",
+      "type": "official_web",
+      "used_for": [
+        "campus extent",
+        "facilities",
+        "tree count"
+      ]
+    },
+    {
+      "id": "official-sports",
+      "title": "Sports facilities",
+      "url": "https://snu.edu.in/facilities/sports/",
+      "type": "official_web",
+      "used_for": [
+        "ISC area and sports inventory"
+      ]
+    },
+    {
+      "id": "official-cafe",
+      "title": "Cafe & Dining",
+      "url": "https://snu.edu.in/facilities/cafe/",
+      "type": "official_web",
+      "used_for": [
+        "dining hall functions"
+      ]
+    },
+    {
+      "id": "parents-handbook",
+      "title": "Parents Handbook",
+      "url": "https://snu.edu.in/site/assets/files/4259/parents_handbook_a5_040724.pdf?v=2",
+      "type": "official_pdf",
+      "used_for": [
+        "DH1/DH2/DH3",
+        "UARC",
+        "campus services"
+      ]
+    },
+    {
+      "id": "student-handbook",
+      "title": "Student Handbook",
+      "url": "https://snu.edu.in/site/assets/files/16490/student_handbook_5_8_2025.pdf?v=2",
+      "type": "official_pdf",
+      "used_for": [
+        "library description",
+        "ISC"
+      ]
+    },
+    {
+      "id": "masterplan",
+      "title": "SNU Masterplan",
+      "url": "https://inidesignstudio.com/portfolio/architect-masterplan-shiv-nadar-university-dadri-greater-noida-utterpradesh-india/",
+      "type": "architect_portfolio",
+      "used_for": [
+        "central quadrangle",
+        "campus axes",
+        "planning intent"
+      ]
+    },
+    {
+      "id": "isc-architecture",
+      "title": "Indoor Sports Stadium, SNU",
+      "url": "https://inidesignstudio.com/portfolio/indoor-sports-stadium-snu/",
+      "type": "architect_portfolio",
+      "used_for": [
+        "ISC structural concept"
+      ]
+    },
+    {
+      "id": "hostel-45",
+      "title": "Hostels 4 and 5",
+      "url": "https://aeonconsultants.in/projects/hostel-45-shiv-nadar-university-dadri/",
+      "type": "consultant_portfolio",
+      "used_for": [
+        "hostel estate context"
+      ]
+    },
+    {
+      "id": "official-tour",
+      "title": "Discover the All-Inclusive Campus Experience",
+      "url": "https://www.youtube.com/watch?v=rSj2NbEQ5cY",
+      "type": "official_video",
+      "used_for": [
+        "academic massing",
+        "Central Vista",
+        "ISC interior",
+        "Shopping Arcade",
+        "Central Library",
+        "night aerial"
+      ],
+      "inspected_timestamps_seconds": [
+        0,
+        4,
+        12,
+        16,
+        20,
+        28,
+        36
+      ]
+    },
+    {
+      "id": "drone-tour",
+      "title": "SNU Campus Tour 4K Drone Fly-Through",
+      "url": "https://www.youtube.com/watch?v=IkUshWBjqes",
+      "type": "third_party_video",
+      "used_for": [
+        "candidate future façade verification"
+      ],
+      "access_status": "metadata and public listing inspected; full frame review incomplete due source throttling"
+    },
+    {
+      "id": "local-central-library",
+      "type": "user_provided_photo",
+      "path": "research/photos/central-library.jpeg",
+      "sha256": "9b86edb6d65806941cb82a219d4d4f8635a7b08bad031f646b5c45d7cf65ba5f",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true
+    },
+    {
+      "id": "local-hostel1",
+      "type": "user_provided_photo",
+      "path": "research/photos/hostel1.jpeg",
+      "sha256": "364211bb477b02c98adb23f9319f30871a22727e8f76010ea6ef41ef095f7e11",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true
+    },
+    {
+      "id": "local-hostel2",
+      "type": "user_provided_photo",
+      "path": "research/photos/hostel2.jpeg",
+      "sha256": "526263f2eba6f961997e165fc120c527ca5c7db87284a4d60c5bf08af5f4165d",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true
+    }
+  ]
+}
