@@ -4,6 +4,11 @@ import type { WorldResult } from '../world/buildWorld';
 import type { QualityLevel } from '../environment/quality';
 import type { LightingState } from '../environment/lighting';
 import { localToMinimap, localToWgs84, minimapToLocal, wgs84ToLocal } from '../geo/coordinates';
+import type { PlayerController } from '../player/controller';
+import type { CollisionWorld } from '../player/collisionWorld';
+import type { SpawnPoint } from '../player/spawns';
+import type { CampusMap } from '../ui/campusMap';
+import type { GameUi, SheetName } from '../ui/gameUi';
 
 export interface BenchResult { ms: number; calls: number; triangles: number; glError: number }
 
@@ -12,6 +17,19 @@ export interface DevEnvironmentControls {
   setQuality(quality: QualityLevel): void;
   getQuality(): QualityLevel;
   getLightingState(): LightingState;
+  enterFreeCamera?(): void;
+  startExplore?(spawnId?: string): void;
+  pause?(): void;
+  resume?(): void;
+  returnToTitle?(): void;
+  openMap?(): void;
+  closeMap?(): void;
+  openSheet?(name: SheetName): void;
+  player?: PlayerController;
+  collisionWorld?: CollisionWorld;
+  map?: CampusMap;
+  ui?: GameUi;
+  spawns?: SpawnPoint[];
 }
 
 declare global {
@@ -37,6 +55,34 @@ export function installDevTools(
     controls,
     collision: world.collision,
     environment: world.environment,
+    player: env?.player ?? null,
+    collisionWorld: env?.collisionWorld ?? null,
+    map: env?.map ?? null,
+    ui: env?.ui ?? null,
+    spawns: env?.spawns ?? [],
+    get mode(): string { return env?.ui?.getMode() ?? 'free'; },
+    startExplore(spawnId?: string) {
+      env?.startExplore?.(spawnId);
+      renderFrame();
+      return env?.ui?.getMode() ?? 'free';
+    },
+    pause() { env?.pause?.(); renderFrame(); },
+    resume() { env?.resume?.(); renderFrame(); },
+    returnToTitle() { env?.returnToTitle?.(); renderFrame(); },
+    openMap() { env?.openMap?.(); renderFrame(); },
+    closeMap() { env?.closeMap?.(); renderFrame(); },
+    openSheet(name: SheetName) { env?.openSheet?.(name); renderFrame(); },
+    enterFreeCamera() {
+      env?.enterFreeCamera?.();
+      renderFrame();
+    },
+    playerState() {
+      return env?.player?.getState() ?? null;
+    },
+    placeAt(x: number, z: number) {
+      const place = env?.map?.placeAt(x, z);
+      return place ? { id: place.id, name: place.name, category: place.category } : null;
+    },
     geo: {
       wgs84ToLocal,
       localToWgs84,
@@ -52,6 +98,7 @@ export function installDevTools(
       return renderer.info.render;
     },
     setView(position: [number, number, number], target: [number, number, number], fov = 42) {
+      env?.enterFreeCamera?.();
       camera.fov = fov;
       camera.position.set(position[0], position[1], position[2]);
       camera.updateProjectionMatrix();
@@ -61,6 +108,7 @@ export function installDevTools(
       return renderer.info.render;
     },
     setAerial() {
+      env?.enterFreeCamera?.();
       camera.position.set(700, 980, 960);
       controls.target.set(20, 0, -80);
       controls.update();

@@ -16,7 +16,7 @@ The browser will never call Overpass, OSM or a terrain service at runtime. Raw d
 
 ## Runtime modules implemented in the base-world phase
 
-- `src/main.ts`: WebGL 2 renderer, loading/failure state, lighting rig and environment wiring, time/quality panel, resize/context-loss handling and development aerial camera.
+- `src/main.ts`: WebGL 2 renderer, loading/failure state, lighting rig and environment wiring, resize/context-loss handling, development aerial camera (`?dev=1`) and later the mode state machine for title, explore, pause and map.
 - `src/data/`: typed GeoJSON loading and validation.
 - `src/geo/coordinates.ts`: the single WGS84/local/minimap conversion contract.
 - `src/world/`: 225 m chunks, exact polygon/line geometry, height policy, land cover and shared collision index.
@@ -37,12 +37,25 @@ The browser will never call Overpass, OSM or a terrain service at runtime. Raw d
 - `src/environment/requests.ts`: landscape placement hints emitted by landmarks.
 - `src/ui/` (inline in `src/main.ts`): time-of-day slider, golden/noon/night shortcuts and quality buttons.
 
+## Runtime modules implemented in the playable phase (2026-12-17)
+
+- `src/player/terrain.ts`: single terrain height sampler (flat placeholder datum) used by feet, jump landing and camera floor.
+- `src/player/collisionWorld.ts`: circle collision against OSM building footprints, water polygons, campus boundary and prop circles; sliding; nearest-free recovery; camera obstruction samples.
+- `src/player/character.ts`: original procedural humanoid and bicycle built from vertex-coloured geometry with one material; pose blending and colour palettes.
+- `src/player/controller.ts`: walk / sprint / jump / bicycle motion, camera orbit and obstruction pull-in, first-person and third-person modes.
+- `src/player/input.ts`: keyboard, pointer-lock / drag mouse look, touch look and virtual-stick hooks.
+- `src/player/spawns.ts`: eight estimated public spawn points.
+- `src/ui/campusMap.ts`: map model and pre-rendered base map from the same dataset, minimap, full map, destinations, search and picking.
+- `src/ui/gameUi.ts`: title screen, HUD, pause menu, map overlay, settings / character / controls sheets and touch controls.
+- `src/main.ts`: mode state machine (`title`, `explore`, `paused`, `map`, and `free` for `?dev=1` validation), title camera, lighting / shadow focus on the player, quality and time wiring, settings persistence and failure handling.
+- `src/environment/props.ts` / `index.ts`: expose obstacle circles for lamps, benches, signs and tree trunks.
+- `src/debug/devTools.ts`: adds player, collision, map, UI, spawn, mode and sheet handles for automated tests.
+
 ## Planned later modules
 
-- `src/player/`: movement, collision, camera and touch input.
-- `src/ui/`: map, place banners and settings.
 - `tools/`: geospatial builds, asset validation, preview render and pack verification.
 - `labs/`: local tuning pages excluded from production builds.
+- Optional later: gamepad input, audio, and a real terrain height field behind `terrainHeight`.
 
 ## Spatial strategy
 

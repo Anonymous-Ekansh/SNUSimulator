@@ -54,3 +54,15 @@ The scaffold, geographic base, landmark models and environment layer are impleme
 | Hedge / shrub | `#456f41` / `#557f48` |
 
 Landscape placement rules, evidence classes and measurements are in `research/environment-validation.md`.
+
+## Playable layer and provisional identity (implemented 2026-12-17)
+
+- **Provisional title:** "Nadar Trails" with the subtitle "Shiv Nadar University · campus exploration". The name is an original working title until a final name is confirmed. The interface is original and does not copy Stanford Simulator branding, layout or assets.
+- **Visual language:** deep green glass panels, cream text, muted gold accents and a serif display face for titles; body text and controls stay in the system sans stack. The campus stays visible behind title and pause scrims.
+- **Title screen:** slow camera move across the real reconstructed library, hostel courtyard, lake, aerial campus and vista axis; Start location selector, Explore Campus, time pills (Day / Golden hour / Night), Graphics & Time, Character, Controls and Fullscreen.
+- **HUD:** minimap card with destination chip top-right; Pause and Map buttons top-left; landmark name banner top-centre that fades after about 4 s; keyboard hint bottom-centre that fades after 9 s; small OpenStreetMap credit. The centre of the view stays clear.
+- **Touch layout:** left virtual stick, drag-to-look on the view, and Sprint / Bike / View / Jump buttons at bottom-right. Hint and credit are hidden on coarse pointers to avoid overlap.
+- **Character:** simple original procedural figure (about 1.8 m tall) in a relaxed set of day-wear colours: six shirt colours, four trousers, four skin tones, four hair colours, four shoe colours and five bicycle colours. The bicycle is a step-through style frame with a saddle, handlebar and two wheels.
+- **Map style:** dark green map panel, cream building footprints with the Library highlighted in gold; roads pale grey-green, brick paths cream, water teal, sports and parks green. North is always up.
+
+Player mechanics, collision rules, spawn points, evidence classes and test results are in `research/gameplay-validation.md`.

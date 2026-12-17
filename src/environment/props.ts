@@ -7,6 +7,9 @@ import { LandscapeIndex, hash2, pointInPoly, type PolyShape } from './spatial';
 
 export interface CourtyardAnchor { centre: Position2; radius: number; }
 
+/** Simple circular obstacle used for player and camera collision. */
+export interface ObstacleCircle { x: number; z: number; r: number; }
+
 export interface PropsStats {
   hedges: number;
   shrubs: number;
@@ -21,6 +24,7 @@ export interface PropsStats {
 export interface PropsSystem {
   group: THREE.Group;
   stats: PropsStats;
+  obstacles: ObstacleCircle[];
   update(camera: THREE.PerspectiveCamera): void;
   setQuality(preset: QualityPreset): void;
 }
@@ -186,6 +190,7 @@ export function buildProps(
   group.name = 'environment-props';
 
   const occupied: [number, number][] = [];
+  const obstacles: ObstacleCircle[] = [];
   const tooClose = (x: number, z: number, dist: number): boolean => {
     for (const [px, pz] of occupied) if (Math.hypot(px - x, pz - z) < dist) return true;
     return false;
@@ -343,6 +348,7 @@ export function buildProps(
     if (index.nearestPolyDistance(index.parking, x, z, 1.0) <= 1.0) return false;
     commit(x, z);
     benchMatrices.push({ x, z, yaw });
+    obstacles.push({ x, z, r: 0.95 });
     benchItems.push({ matrix: compose(x, 0.06, z, yaw, 1, 1, 1) });
     return true;
   };
@@ -410,6 +416,7 @@ export function buildProps(
     if (!spotFree(x, z, { building: minBuilding, path: 0.12, road: 0.35, water: 1.2, sport: 0.8, parking: 0.6 })) return false;
     commit(x, z);
     const m = compose(x, 0.05, z, 0, 1, 1, 1);
+    obstacles.push({ x, z, r: 0.24 });
     lampItems.push({ matrix: m });
     lampGlassItems.push({ matrix: m });
     lampGlowItems.push({ matrix: compose(x, 0.28, z, 0, 8.5, 1, 8.5) });
@@ -484,6 +491,7 @@ export function buildProps(
     if (tooClose(x, z, 6)) return false;
     if (!spotFree(x, z, { building: allowNearWall ? 0.4 : 1.0, path: 0.3, road: 0.4, water: 1.2, sport: 0.8, parking: 1.0 })) return false;
     commit(x, z);
+    obstacles.push({ x, z, r: 0.22 });
     signItems.push({ matrix: compose(x, 0.05, z, yaw, 1, 1, 1) });
     return true;
   };
@@ -641,5 +649,5 @@ export function buildProps(
     get grassCapacity() { return grassStatsCapacity; },
   };
 
-  return { group, stats, update, setQuality };
+  return { group, stats, obstacles, update, setQuality };
 }

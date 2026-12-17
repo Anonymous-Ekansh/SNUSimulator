@@ -61,3 +61,18 @@
 - **Materials:** hex values are estimated from the supplied photos under a single lighting model; they are not colorimetric samples.
 - **Lighting keyframes and solar date:** art-directed. The solar-position formula uses latitude 28.525 N and day 280 (early October) so sunrise is about 06:15 and sunset about 17:45; it is not tied to any photo capture time. Night window glow is uniform because landmark windows share instanced materials.
 - **Performance:** headless Chrome 1440×1000 DPR 1 only; DPR 2 laptop and phone performance remain unmeasured.
+
+## Playable layer assumptions recorded in the 2026-12-17 phase
+
+- **Spawn points:** all eight public spawn points are estimated walkable spots on or beside verified OSM paths, lawns, courtyards and sports grounds; they are not surveyed entrances or gates. When a tree, lamp, bench or sign stands on the exact point, the controller moves the player to the nearest free spot.
+- **Navigation waypoints:** Hostel 1 Courtyard (-147.3, 60), Sports Courts (-248, 76), Central Vista Walk (-9.6, -73) and Academic Blocks (96, -140) are estimated UI labels for waypoints/gathering spots. They add no geometry. Central Vista Walk lies on a verified OSM footway, but the Vista boundary itself stays unresolved.
+- **Landmark banner categories:** building categories (Library, Hostel, Academic block, Dining hall, Sports, Services, Landmark) are derived from OSM tags for display only.
+- **Dining Hall 3:** excluded from destinations, landmark banners and map labels because the OSM name matches two separate footprints (conflict recorded above). It remains modelled only as a placeholder from the current dataset.
+- **Collision geometry:** building collision reuses the verified footprints with the same estimated heights as the 3D walls; footprints are solid, so covered gaps and underpasses are not walkable. Water collision uses the verified polygons with an estimated margin; the campus boundary acts as a fence. Prop and tree-trunk collision radii are estimated from the procedural models. Hedges, shrubs, reeds and grass are passable.
+- **Terrain:** no elevation model exists in the verified dataset. Character placement, jump landing and camera floor all use `terrainHeight(x, z)`, which returns the flat placeholder datum y = 0. Paths are drawn about 0.2 m above the ground mesh, but the player walks on the datum without step bumps.
+- **Character and bicycle:** original procedural models and poses made for this project. They are not based on any real person, campus uniform or specific bicycle model.
+- **Player values:** walk/sprint/bike speeds, jump height, acceleration, camera distance, look sensitivity and camera pull-in rates are playability choices, not measured campus facts.
+- **Title camera:** the five title shots and their timings are art direction showing the reconstructed campus.
+- **Map content:** minimap and full map draw only verified dataset features plus the four estimated waypoints. Names come from OSM. The map has fixed north-up orientation and fixed zoom.
+- **Persistence:** only quality, time of day, last spawn choice and character colours are saved in browser storage; player position is not saved.
+- **Provisional title:** "Nadar Trails" is a working title, not a confirmed project name.

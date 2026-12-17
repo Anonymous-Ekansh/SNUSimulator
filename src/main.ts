@@ -6,12 +6,37 @@ import { buildWorld } from './world/buildWorld';
 import { installDevTools } from './debug/devTools';
 import { createLightingRig } from './environment/lighting';
 import { QUALITY_PRESETS, defaultQuality, type QualityLevel } from './environment/quality';
+import { CollisionWorld } from './player/collisionWorld';
+import {
+  CHARACTER_OPTIONS,
+  DEFAULT_CHARACTER_COLORS,
+  createCharacter,
+  type CharacterColorKey,
+  type CharacterColors,
+} from './player/character';
+import { PlayerController } from './player/controller';
+import { InputManager } from './player/input';
+import { SPAWN_POINTS, findSpawn } from './player/spawns';
+import { CampusMap, type MapPlace } from './ui/campusMap';
+import { GameUi, type AppMode, type SheetName } from './ui/gameUi';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 const loading = document.querySelector<HTMLElement>('#loading')!;
 const loadingStatus = document.querySelector<HTMLElement>('#loading-status')!;
 const progress = document.querySelector<HTMLElement>('#progress > i')!;
 const errorBox = document.querySelector<HTMLElement>('#error')!;
+const errorMessage = document.querySelector<HTMLElement>('#error-message')!;
+const retryButton = document.querySelector<HTMLButtonElement>('#retry-button')!;
+
+const SETTINGS_KEY = 'nadar-trails-settings-v1';
+const COLORS_KEY = 'nadar-trails-character-v1';
+const DEFAULT_SPAWN = 'library-forecourt';
+
+interface SavedSettings {
+  quality?: QualityLevel;
+  hour?: number;
+  spawnId?: string;
+}
 
 function setProgress(message: string, value: number): void {
   loadingStatus.textContent = message;
@@ -20,23 +45,106 @@ function setProgress(message: string, value: number): void {
 
 function fail(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  loadingStatus.textContent = 'The base world could not start.';
+  loading.classList.remove('hidden');
+  loadingStatus.textContent = 'Nadar Trails could not start in this browser.';
+  progress.parentElement?.classList.add('error');
+  errorMessage.textContent = message;
+  errorBox.classList.remove('hidden');
   errorBox.style.display = 'block';
-  errorBox.textContent = message;
   console.error(error);
 }
 
-function formatHour(value: number): string {
-  const wrapped = ((value % 24) + 24) % 24;
-  const hours = Math.floor(wrapped);
-  const minutes = Math.round((wrapped - hours) * 60) % 60;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+retryButton.addEventListener('click', () => location.reload());
+
+function loadSavedSettings(): SavedSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as SavedSettings;
+    const out: SavedSettings = {};
+    if (parsed.quality === 'low' || parsed.quality === 'medium' || parsed.quality === 'high') out.quality = parsed.quality;
+    if (typeof parsed.hour === 'number' && Number.isFinite(parsed.hour)) out.hour = ((parsed.hour % 24) + 24) % 24;
+    if (typeof parsed.spawnId === 'string' && SPAWN_POINTS.some((s) => s.id === parsed.spawnId)) out.spawnId = parsed.spawnId;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveSettings(settings: SavedSettings): void {
+  try {
+    const current = loadSavedSettings();
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...current, ...settings }));
+  } catch {
+    // Private mode or blocked storage: settings just stay in memory.
+  }
+}
+
+function loadSavedColors(): CharacterColors {
+  try {
+    const raw = localStorage.getItem(COLORS_KEY);
+    if (!raw) return { ...DEFAULT_CHARACTER_COLORS };
+    const parsed = JSON.parse(raw) as Partial<Record<CharacterColorKey, unknown>>;
+    const out = { ...DEFAULT_CHARACTER_COLORS };
+    for (const key of Object.keys(out) as CharacterColorKey[]) {
+      const value = parsed[key];
+      if (typeof value === 'number' && CHARACTER_OPTIONS[key].options.some((o) => o.hex === value)) out[key] = value;
+    }
+    return out;
+  } catch {
+    return { ...DEFAULT_CHARACTER_COLORS };
+  }
+}
+
+function saveColors(colors: CharacterColors): void {
+  try {
+    localStorage.setItem(COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // ignore
+  }
+}
+
+// Cinematic title camera: slow moves between the real reconstructed places.
+interface TitleShot { tx: number; ty: number; tz: number; radius: number; height: number; az: number; fov: number; }
+const TITLE_SHOT_SECONDS = 9;
+const TITLE_SHOTS: TitleShot[] = [
+  { tx: 0, ty: 6, tz: 0, radius: 98, height: 21, az: -2.3, fov: 44 },        // Central Library forecourt
+  { tx: -147, ty: 4, tz: 60, radius: 66, height: 27, az: 0.6, fov: 46 },     // Hostel courtyard
+  { tx: 332, ty: 0, tz: -25, radius: 86, height: 23, az: 2.1, fov: 44 },     // Lake SNU
+  { tx: 20, ty: 0, tz: -80, radius: 520, height: 300, az: -0.6, fov: 42 },   // Aerial campus
+  { tx: 0, ty: 8, tz: -140, radius: 155, height: 50, az: 2.9, fov: 44 },     // Central Vista axis
+];
+
+function titleCamera(t: number, position: THREE.Vector3, target: THREE.Vector3): number {
+  const count = TITLE_SHOTS.length;
+  const seg = TITLE_SHOT_SECONDS;
+  const wrapped = ((t % (seg * count)) + seg * count) % (seg * count);
+  const index = Math.floor(wrapped / seg);
+  const local = (wrapped - index * seg) / seg;
+  const eased = local < 0.5 ? 2 * local * local : 1 - Math.pow(-2 * local + 2, 2) / 2;
+  const a = TITLE_SHOTS[index];
+  const b = TITLE_SHOTS[(index + 1) % count];
+  let dAz = (b.az - a.az) % (Math.PI * 2);
+  if (dAz > Math.PI) dAz -= Math.PI * 2;
+  if (dAz < -Math.PI) dAz += Math.PI * 2;
+  const az = a.az + dAz * eased;
+  const radius = a.radius + (b.radius - a.radius) * eased;
+  const height = a.height + (b.height - a.height) * eased;
+  const tx = a.tx + (b.tx - a.tx) * eased;
+  const ty = a.ty + (b.ty - a.ty) * eased;
+  const tz = a.tz + (b.tz - a.tz) * eased;
+  target.set(tx, ty, tz);
+  position.set(tx + Math.cos(az) * radius, Math.max(3, ty + height), tz + Math.sin(az) * radius);
+  return a.fov + (b.fov - a.fov) * eased;
 }
 
 async function start(): Promise<void> {
+  const devMode = new URLSearchParams(location.search).has('dev');
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
-  if (!context) throw new Error('WebGL 2 is required. Try a current browser with hardware acceleration enabled.');
+  if (!context) {
+    throw new Error('WebGL 2 is required to explore the campus. Try a current browser with hardware acceleration enabled.');
+  }
   app.append(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
@@ -48,7 +156,7 @@ async function start(): Promise<void> {
   renderer.setSize(innerWidth, innerHeight);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 6_000);
+  const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.25, 6_000);
   camera.position.set(700, 980, 960);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -59,43 +167,93 @@ async function start(): Promise<void> {
   controls.minDistance = 2;
   controls.maxDistance = 2_600;
   controls.zoomToCursor = true;
+  controls.enabled = false;
 
+  setProgress('Loading the verified OpenStreetMap research pack…', 0.2);
   const dataset = await loadCampus(setProgress);
-  setProgress('Building landmarks, landscape and environment systems…', 0.66);
+  setProgress('Building landmarks, landscape and environment systems…', 0.62);
   const world = buildWorld(dataset);
   scene.add(world.root);
   const lighting = createLightingRig(scene, renderer, world.materials);
-  setProgress('Preparing light, sky and camera…', 0.88);
+  setProgress('Preparing walkable ground, collision and map…', 0.78);
 
-  // ---------------- Environment panel (time of day and quality) ----------------
-  const panel = document.createElement('aside');
-  panel.className = 'env-panel';
-  panel.innerHTML = `
-    <div class="env-row">
-      <label for="env-time">Time</label>
-      <input id="env-time" type="range" min="0" max="24" step="0.25" value="15.5" aria-label="Time of day">
-      <output id="env-time-out" for="env-time">15:30</output>
-    </div>
-    <div class="env-row env-buttons">
-      <button type="button" data-hour="12">Noon</button>
-      <button type="button" data-hour="16.75">Golden</button>
-      <button type="button" data-hour="21">Night</button>
-    </div>
-    <div class="env-row env-buttons">
-      <span class="env-label">Quality</span>
-      <button type="button" data-quality="low">Low</button>
-      <button type="button" data-quality="medium">Medium</button>
-      <button type="button" data-quality="high">High</button>
-    </div>`;
-  document.body.append(panel);
-  const timeSlider = panel.querySelector<HTMLInputElement>('#env-time')!;
-  const timeOutput = panel.querySelector<HTMLOutputElement>('#env-time-out')!;
-  const qualityButtons = [...panel.querySelectorAll<HTMLButtonElement>('[data-quality]')];
-
+  const saved = loadSavedSettings();
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  let quality: QualityLevel = defaultQuality();
+  let quality: QualityLevel = saved.quality ?? defaultQuality();
+  let hour = saved.hour ?? 15.5;
+  let spawnId = saved.spawnId ?? DEFAULT_SPAWN;
+  let colors = loadSavedColors();
 
-  const applyQuality = (level: QualityLevel): void => {
+  // ---------------- Player systems ----------------
+  const collision = new CollisionWorld(world.environment.index, world.environment.obstacles);
+  const character = createCharacter(colors);
+  character.root.visible = false;
+  scene.add(character.root);
+  const player = new PlayerController(camera, collision, character);
+  const input = new InputManager(renderer.domElement);
+
+  // Estimated navigation waypoints that have no OSM polygon (UI labels only, not geometry).
+  const navPlaces: MapPlace[] = [
+    { id: 'nav-hostel-1-courtyard', name: 'Hostel 1 Courtyard', shortName: 'Hostel 1', category: 'Courtyard', kind: 'hostel', x: -147.3, z: 60, poly: null, trigger: 17, primary: false, area: 0 },
+    { id: 'nav-sports-courts', name: 'Sports Courts', shortName: 'Sports Courts', category: 'Sports area', kind: 'sports', x: -248, z: 76, poly: null, trigger: 18, primary: false, area: 0 },
+    { id: 'nav-central-vista', name: 'Central Vista Walk', shortName: 'Central Vista', category: 'Campus axis', kind: 'landmark', x: -9.6, z: -73, poly: null, trigger: 20, primary: false, area: 0 },
+    { id: 'nav-academic-blocks', name: 'Academic Blocks', shortName: 'Academic Blocks', category: 'Academic area', kind: 'academic', x: 96, z: -140, poly: null, trigger: 18, primary: false, area: 0 },
+  ];
+  const map = new CampusMap(dataset, world.environment.index, navPlaces);
+  setProgress('Preparing map, interface and controls…', 0.9);
+
+  // ---------------- Environment panel (dev validation mode only) ----------------
+  let envPanel: HTMLElement | null = null;
+  let devPanel: HTMLElement | null = null;
+  let envTimeSlider: HTMLInputElement | null = null;
+  let envTimeOutput: HTMLOutputElement | null = null;
+  const envQualityButtons: HTMLButtonElement[] = [];
+  if (devMode) {
+    envPanel = document.createElement('aside');
+    envPanel.className = 'env-panel';
+    envPanel.innerHTML = `
+      <div class="env-row">
+        <label for="env-time">Time</label>
+        <input id="env-time" type="range" min="0" max="24" step="0.25" value="15.5" aria-label="Time of day">
+        <output id="env-time-out" for="env-time">15:30</output>
+      </div>
+      <div class="env-row env-buttons">
+        <button type="button" data-hour="12">Noon</button>
+        <button type="button" data-hour="16.75">Golden</button>
+        <button type="button" data-hour="21">Night</button>
+      </div>
+      <div class="env-row env-buttons">
+        <span class="env-label">Quality</span>
+        <button type="button" data-quality="low">Low</button>
+        <button type="button" data-quality="medium">Medium</button>
+        <button type="button" data-quality="high">High</button>
+      </div>`;
+    document.body.append(envPanel);
+    envTimeSlider = envPanel.querySelector<HTMLInputElement>('#env-time');
+    envTimeOutput = envPanel.querySelector<HTMLOutputElement>('#env-time-out');
+    envQualityButtons.push(...envPanel.querySelectorAll<HTMLButtonElement>('[data-quality]'));
+    devPanel = document.createElement('aside');
+    devPanel.className = 'dev-panel';
+    devPanel.innerHTML = `<h1>SNU campus · environment review</h1>
+      <p>${world.stats.buildings} OSM footprints · ${world.stats.roads} road lines · ${world.stats.paths} paths · ${world.stats.trees.toLocaleString()} trees</p>
+      <p>Terrain is a flat placeholder. Drag to rotate, right-drag to pan, scroll to zoom. Add <code>?dev=0</code> to open the normal title screen without this panel.</p>`;
+    document.body.append(devPanel);
+  }
+  if (devMode) {
+    const credit = document.createElement('div');
+    credit.className = 'credit';
+    credit.textContent = '© OpenStreetMap contributors · unofficial SNU visualisation';
+    document.body.append(credit);
+  }
+
+  // ---------------- Modes and UI wiring ----------------
+  let mode: AppMode = devMode ? 'free' : 'title';
+  let titleClock = 0;
+  let currentPlace: MapPlace | null = null;
+  let placeAccum = 0;
+  let lockWasHeld = false;
+
+  function applyQuality(level: QualityLevel, persist = true): void {
     quality = level;
     const preset = QUALITY_PRESETS[level];
     world.environment.setQuality(level);
@@ -103,74 +261,408 @@ async function start(): Promise<void> {
     const ratio = Math.min(devicePixelRatio || 1, coarse ? preset.maxPixelRatioCoarse : preset.maxPixelRatio);
     renderer.setPixelRatio(ratio);
     renderer.setSize(innerWidth, innerHeight);
-    qualityButtons.forEach((button) => button.classList.toggle('active', button.dataset.quality === level));
-  };
+    envQualityButtons.forEach((button) => button.classList.toggle('active', button.dataset.quality === level));
+    ui?.setSettings(quality, hour);
+    if (persist) saveSettings({ quality });
+  }
 
-  const setTime = (hours: number): void => {
-    const wrapped = ((hours % 24) + 24) % 24;
-    lighting.setTimeOfDay(wrapped);
-    timeSlider.value = String(wrapped);
-    timeOutput.textContent = formatHour(wrapped);
-  };
+  function applyTime(hours: number, persist = true): void {
+    hour = ((hours % 24) + 24) % 24;
+    lighting.setTimeOfDay(hour);
+    if (envTimeSlider && document.activeElement !== envTimeSlider) envTimeSlider.value = String(hour);
+    if (envTimeOutput) envTimeOutput.textContent = formatHour(hour);
+    ui?.setSettings(quality, hour);
+    if (persist) saveSettings({ hour });
+  }
 
-  timeSlider.addEventListener('input', () => setTime(Number(timeSlider.value)));
-  panel.querySelectorAll<HTMLButtonElement>('[data-hour]').forEach((button) => {
-    button.addEventListener('click', () => setTime(Number(button.dataset.hour)));
+  function applyColors(next: CharacterColors, persist = true): void {
+    colors = { ...next };
+    character.setColors(colors);
+    ui?.setColors(colors);
+    if (persist) saveColors(colors);
+  }
+
+  function formatHour(value: number): string {
+    const wrapped = ((value % 24) + 24) % 24;
+    const h = Math.floor(wrapped);
+    const m = Math.round((wrapped - h) * 60) % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function toggleFullscreen(): void {
+    const doc = document as Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => Promise<void> };
+    const element = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      const exit = document.exitFullscreen?.bind(document) ?? doc.webkitExitFullscreen?.bind(doc);
+      try { const r = exit?.() as unknown; if (r && typeof (r as Promise<void>).catch === 'function') (r as Promise<void>).catch(() => {}); } catch { /* ignore */ }
+    } else {
+      const request = element.requestFullscreen?.bind(element) ?? element.webkitRequestFullscreen?.bind(element);
+      if (!request) {
+        ui?.showToast('Fullscreen is not available in this browser.');
+        return;
+      }
+      try {
+        const r = request() as unknown;
+        if (r && typeof (r as Promise<void>).catch === 'function') {
+          (r as Promise<void>).catch(() => ui?.showToast('Fullscreen was blocked by the browser.'));
+        }
+      } catch {
+        ui?.showToast('Fullscreen is not available in this browser.');
+      }
+    }
+  }
+
+  function refreshPlace(force = false): void {
+    placeAccum = 0;
+    const place = map.placeAt(player.x, player.z);
+    if (force || place?.id !== currentPlace?.id) {
+      currentPlace = place;
+      ui.setPlace(place);
+    }
+  }
+
+  function pushHud(dt: number): void {
+    const facingX = Math.sin(player.facing);
+    const facingZ = Math.cos(player.facing);
+    const camX = -Math.sin(player.camYaw);
+    const camZ = -Math.cos(player.camYaw);
+    const dest = ui.getDestination();
+    const destDist = dest ? Math.hypot(dest.x - player.x, dest.z - player.z) : null;
+    ui.updateHud({
+      x: player.x,
+      z: player.z,
+      facingX,
+      facingZ,
+      camX,
+      camZ,
+      destination: dest,
+      destinationDistance: destDist,
+    }, dt);
+  }
+
+  function setPanelsVisible(visible: boolean): void {
+    if (envPanel) envPanel.style.display = visible ? '' : 'none';
+    if (devPanel) devPanel.style.display = visible ? '' : 'none';
+  }
+
+  function enterExplore(spawn?: string, resume = false): void {
+    if (spawn && !resume) {
+      spawnId = spawn;
+      ui.setSpawn(spawnId);
+      saveSettings({ spawnId });
+    }
+    if (!resume) {
+      const point = findSpawn(spawnId);
+      player.teleport(point.x, point.z, point.yaw);
+      currentPlace = null;
+    }
+    mode = 'explore';
+    controls.enabled = false;
+    character.root.visible = true;
+    character.setHidden(player.firstPerson);
+    if (devMode) setPanelsVisible(false);
+    ui.setMode('explore');
+    input.setEnabled(true);
+    input.resetTransient();
+    refreshPlace(true);
+    pushHud(0);
+    input.requestPointerLock();
+  }
+
+  function pause(): void {
+    if (mode !== 'explore') return;
+    mode = 'paused';
+    input.setEnabled(false);
+    ui.setMode('paused');
+    input.releasePointerLock();
+  }
+
+  function resume(): void {
+    if (mode !== 'paused') return;
+    if (ui.isSheetOpen()) ui.closeSheet();
+    mode = 'explore';
+    ui.setMode('explore');
+    input.setEnabled(true);
+    input.resetTransient();
+    input.requestPointerLock();
+  }
+
+  function returnToTitle(): void {
+    ui.closeSheet();
+    input.setEnabled(false);
+    input.releasePointerLock();
+    mode = 'title';
+    controls.enabled = false;
+    character.root.visible = false;
+    if (devMode) setPanelsVisible(true);
+    ui.setMode('title');
+  }
+
+  function openMap(): void {
+    if (mode !== 'explore') return;
+    mode = 'map';
+    input.setEnabled(false);
+    ui.setMode('map');
+    ui.openMap();
+    input.releasePointerLock();
+  }
+
+  function closeMap(): void {
+    if (mode !== 'map') return;
+    ui.closeMap();
+    mode = 'explore';
+    ui.setMode('explore');
+    input.setEnabled(true);
+    input.resetTransient();
+    input.requestPointerLock();
+  }
+
+  function enterFreeCamera(): void {
+    if (mode === 'free') return;
+    ui.closeSheet();
+    ui.closeMap();
+    input.setEnabled(false);
+    input.releasePointerLock();
+    mode = 'free';
+    character.root.visible = false;
+    controls.enabled = true;
+    if (devMode) setPanelsVisible(true);
+    ui.setMode('free');
+  }
+
+  function startExploreFromDev(id?: string): void {
+    if (mode === 'free' || mode === 'title') {
+      enterExplore(id ?? spawnId, false);
+      return;
+    }
+    if (mode === 'map') ui.closeMap();
+    if (mode === 'paused') ui.closeSheet();
+    enterExplore(id ?? spawnId, false);
+  }
+
+  const ui = new GameUi({
+    map,
+    spawns: SPAWN_POINTS,
+    input,
+    initialQuality: quality,
+    initialHour: hour,
+    initialSpawnId: spawnId,
+    initialColors: colors,
+    handlers: {
+      onExplore: (id) => enterExplore(id, false),
+      onResume: () => resume(),
+      onPauseRequest: () => pause(),
+      onReturnToTitle: () => returnToTitle(),
+      onSpawnTeleport: (id) => {
+        const point = findSpawn(id);
+        spawnId = id;
+        ui.setSpawn(id);
+        saveSettings({ spawnId: id });
+        player.teleport(point.x, point.z, point.yaw);
+        currentPlace = null;
+        if (mode === 'map') {
+          ui.closeMap();
+          mode = 'explore';
+          ui.setMode('explore');
+          input.setEnabled(true);
+          input.resetTransient();
+          refreshPlace(true);
+          input.requestPointerLock();
+        } else if (mode === 'paused') {
+          resume();
+          refreshPlace(true);
+        }
+      },
+      onQualityChange: (level) => applyQuality(level),
+      onTimeChange: (value) => applyTime(value),
+      onColorsChange: (next) => applyColors(next),
+      onFullscreen: () => toggleFullscreen(),
+      onBikeToggle: () => {
+        if (mode !== 'explore') return;
+        const riding = player.toggleBike();
+        ui.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
+      },
+      onViewToggle: () => {
+        if (mode !== 'explore') return;
+        const firstPerson = player.toggleView();
+        ui.showToast(firstPerson ? 'First-person view' : 'Third-person view');
+      },
+      onMapOpen: () => openMap(),
+      onMapClose: () => closeMap(),
+    },
   });
-  qualityButtons.forEach((button) => {
+
+  input.onAction = (action) => {
+    if (action === 'pause') {
+      if (mode === 'explore') pause();
+      else if (mode === 'paused' && !ui.isSheetOpen()) resume();
+      return;
+    }
+    if (mode !== 'explore') return;
+    if (action === 'map') openMap();
+    else if (action === 'fullscreen') toggleFullscreen();
+    else if (action === 'bike') {
+      const riding = player.toggleBike();
+      ui.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
+    } else if (action === 'view') {
+      const firstPerson = player.toggleView();
+      ui.showToast(firstPerson ? 'First-person view' : 'Third-person view');
+    }
+  };
+  input.onPointerLock = (locked) => {
+    if (locked) lockWasHeld = true;
+    else {
+      if (lockWasHeld && mode === 'explore' && input.isEnabled()) pause();
+      lockWasHeld = false;
+    }
+  };
+
+  envTimeSlider?.addEventListener('input', () => applyTime(Number(envTimeSlider!.value)));
+  envPanel?.querySelectorAll<HTMLButtonElement>('[data-hour]').forEach((button) => {
+    button.addEventListener('click', () => applyTime(Number(button.dataset.hour)));
+  });
+  envQualityButtons.forEach((button) => {
     button.addEventListener('click', () => applyQuality(button.dataset.quality as QualityLevel));
   });
 
-  // ---------------- Development info panel (local validation only) ----------------
-  const devPanel = document.createElement('aside');
-  devPanel.className = 'dev-panel';
-  devPanel.innerHTML = `<h1>SNU campus · environment review</h1>
-    <p>${world.stats.buildings} OSM footprints · ${world.stats.roads} road lines · ${world.stats.paths} paths · ${world.stats.trees.toLocaleString()} trees</p>
-    <p>Terrain is a flat placeholder. Drag to rotate, right-drag to pan, scroll to zoom. Use the panel at bottom-left for time of day and quality.</p>`;
-  document.body.append(devPanel);
-  const credit = document.createElement('div');
-  credit.className = 'credit';
-  credit.textContent = '© OpenStreetMap contributors · unofficial SNU research visualisation';
-  document.body.append(credit);
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (ui.handleEscape()) {
+        event.preventDefault();
+        return;
+      }
+      if (mode === 'paused') {
+        if (!ui.isSheetOpen()) resume();
+      } else if (mode === 'explore') {
+        pause();
+      }
+    } else if (event.key === 'Enter' && mode === 'title' && !ui.isSheetOpen()) {
+      const active = document.activeElement;
+      if (active instanceof HTMLButtonElement || active instanceof HTMLSelectElement || active instanceof HTMLInputElement) return;
+      event.preventDefault();
+      enterExplore(ui.getSpawnId(), false);
+    } else if (event.key === 'KeyM' && mode === 'title' && ui.isSheetOpen()) {
+      // Let the sheet handle its own keys; nothing to do.
+    }
+  });
 
+  document.addEventListener('fullscreenchange', () => {
+    ui.setFullscreen(Boolean(document.fullscreenElement));
+    ui.redrawOpenMap();
+  });
+
+  applyQuality(quality, false);
+  applyTime(hour, false);
+  applyColors(colors, false);
+  ui.setSpawn(spawnId);
+  ui.setPlace(null);
+
+  // ---------------- Render loop ----------------
+  const tmpTarget = new THREE.Vector3();
+  const rendererCanvas = renderer.domElement;
   let animationFrame = 0;
   let lastTime = performance.now();
-  const render = (): void => {
-    const now = performance.now();
-    const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
-    lastTime = now;
-    controls.update();
-    lighting.update(camera, controls.target);
-    world.environment.update(camera, dt);
-    renderer.render(scene, camera);
-  };
-  const animate = (): void => {
-    render();
-    animationFrame = requestAnimationFrame(animate);
-  };
 
-  applyQuality(quality);
-  setTime(15.5);
-  installDevTools(renderer, scene, camera, controls, world, render, {
-    setTimeOfDay: (hours: number) => setTime(hours),
-    setQuality: (level: QualityLevel) => applyQuality(level),
+  function drawScene(dt = 0): void {
+    if (mode === 'free') {
+      controls.enabled = true;
+      controls.update();
+      lighting.update(camera, controls.target);
+      world.environment.update(camera, dt);
+    } else if (mode === 'title') {
+      controls.enabled = false;
+      const fov = titleCamera(titleClock, camera.position, tmpTarget);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(tmpTarget);
+      lighting.update(camera, tmpTarget);
+      world.environment.update(camera, dt);
+    } else {
+      controls.enabled = false;
+      tmpTarget.set(player.x, player.y, player.z);
+      lighting.update(camera, tmpTarget);
+      world.environment.update(camera, dt);
+    }
+    renderer.render(scene, camera);
+  }
+
+  function renderFrame(): void {
+    drawScene(0);
+  }
+
+  function tick(now: number): void {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    if (mode === 'title') {
+      titleClock += dt;
+      drawScene(dt);
+    } else if (mode === 'explore') {
+      player.update(dt, input);
+      placeAccum += dt;
+      if (placeAccum > 0.18) refreshPlace();
+      pushHud(dt);
+      drawScene(dt);
+    } else if (mode === 'paused') {
+      drawScene(dt);
+    } else {
+      drawScene(dt);
+    }
+    animationFrame = requestAnimationFrame(tick);
+  }
+
+  if (devMode) {
+    camera.position.set(700, 980, 960);
+    camera.fov = 42;
+    camera.updateProjectionMatrix();
+    controls.target.set(20, 0, -80);
+    controls.enabled = true;
+    controls.update();
+    ui.setMode('free');
+  } else {
+    ui.setMode('title');
+    player.teleport(findSpawn(spawnId).x, findSpawn(spawnId).z, findSpawn(spawnId).yaw);
+    character.root.visible = false;
+  }
+
+  installDevTools(renderer, scene, camera, controls, world, renderFrame, {
+    setTimeOfDay: (hours: number) => applyTime(hours, false),
+    setQuality: (level: QualityLevel) => applyQuality(level, false),
     getQuality: () => quality,
     getLightingState: () => lighting.getState(),
+    enterFreeCamera,
+    startExplore: (id?: string) => startExploreFromDev(id),
+    pause,
+    resume,
+    returnToTitle,
+    openMap,
+    closeMap,
+    openSheet: (name: SheetName) => ui.openSheet(name),
+    player,
+    collisionWorld: collision,
+    map,
+    ui,
+    spawns: SPAWN_POINTS,
   });
-  animate();
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
-  });
-  renderer.domElement.addEventListener('webglcontextlost', (event) => {
-    event.preventDefault();
-    cancelAnimationFrame(animationFrame);
-    fail(new Error('The graphics context was lost. Reload the page to restart in a fresh context.'));
+    ui.redrawOpenMap();
+    if (ui.isMapOpen()) requestAnimationFrame(() => ui.redrawOpenMap());
   });
 
-  render();
+  rendererCanvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    cancelAnimationFrame(animationFrame);
+    fail(new Error('The graphics context was lost. Select Reload to restart in a fresh context.'));
+  });
+
+  lastTime = performance.now();
+  drawScene(0);
+  animationFrame = requestAnimationFrame(tick);
   setProgress('Campus ready.', 1);
   requestAnimationFrame(() => loading.classList.add('hidden'));
 }

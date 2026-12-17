@@ -1,0 +1,919 @@
+import type { QualityLevel } from '../environment/quality';
+import type { InputManager } from '../player/input';
+import type { SpawnPoint } from '../player/spawns';
+import {
+  CHARACTER_OPTIONS,
+  type CharacterColorKey,
+  type CharacterColors,
+} from '../player/character';
+import type { CampusMap, MapPlace } from './campusMap';
+
+export type AppMode = 'loading' | 'title' | 'explore' | 'paused' | 'map' | 'free';
+export type SheetName = 'settings' | 'character' | 'controls';
+
+export interface UiHandlers {
+  onExplore(spawnId: string): void;
+  onResume(): void;
+  onPauseRequest(): void;
+  onReturnToTitle(): void;
+  onSpawnTeleport(spawnId: string): void;
+  onQualityChange(level: QualityLevel): void;
+  onTimeChange(hour: number): void;
+  onColorsChange(colors: CharacterColors): void;
+  onFullscreen(): void;
+  onBikeToggle(): void;
+  onViewToggle(): void;
+  onMapOpen(): void;
+  onMapClose(): void;
+}
+
+export interface GameUiOptions {
+  map: CampusMap;
+  spawns: SpawnPoint[];
+  input: InputManager;
+  initialQuality: QualityLevel;
+  initialHour: number;
+  initialSpawnId: string;
+  initialColors: CharacterColors;
+  handlers: UiHandlers;
+}
+
+export interface HudState {
+  x: number;
+  z: number;
+  facingX: number;
+  facingZ: number;
+  camX: number;
+  camZ: number;
+  destination: MapPlace | null;
+  destinationDistance: number | null;
+}
+
+const QUALITY_HINTS: Record<QualityLevel, string> = {
+  low: 'Fewer trees, no grass tufts and closer shadows. Best for slower phones.',
+  medium: 'Balanced tree detail, light grass and medium shadows.',
+  high: 'Full tree detail and density, grass tufts and the longest shadows.',
+};
+
+const TIME_PRESETS: { label: string; hour: number; name: string }[] = [
+  { label: 'Day', hour: 12.5, name: 'Midday' },
+  { label: 'Golden hour', hour: 16.75, name: 'Golden hour' },
+  { label: 'Night', hour: 21, name: 'Night' },
+];
+
+function formatHour(value: number): string {
+  const wrapped = ((value % 24) + 24) % 24;
+  const hours = Math.floor(wrapped);
+  const minutes = Math.round((wrapped - hours) * 60) % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+function timeOfDayName(hour: number): string {
+  if (hour < 5 || hour >= 20.5) return 'Night';
+  if (hour < 7) return 'Dawn';
+  if (hour < 11.5) return 'Morning';
+  if (hour < 14.5) return 'Midday';
+  if (hour < 16.2) return 'Afternoon';
+  if (hour < 18.2) return 'Golden hour';
+  return 'Dusk';
+}
+
+function hexCss(hex: number): string {
+  return `#${hex.toString(16).padStart(6, '0')}`;
+}
+
+function spawnOptions(spawns: SpawnPoint[]): string {
+  return spawns
+    .map((spawn) => `<option value="${spawn.id}">${spawn.name}</option>`)
+    .join('');
+}
+
+export class GameUi {
+  readonly coarsePointer: boolean;
+  private readonly options: GameUiOptions;
+  private readonly map: CampusMap;
+  private mode: AppMode = 'loading';
+  private sheet: SheetName | null = null;
+  private mapOpen = false;
+  private destination: MapPlace | null = null;
+  private selectedId: string | null = null;
+  private placeId: string | null = null;
+  private spawnId: string;
+  private quality: QualityLevel;
+  private hour: number;
+  private colors: CharacterColors;
+  private bannerTimer = 0;
+  private toastTimer = 0;
+  private hudTextAccum = 0;
+  private lastDestText = '';
+  private fullscreen = false;
+  private readonly minimap: HTMLCanvasElement;
+  private readonly fullmap: HTMLCanvasElement;
+  private readonly placeBanner: HTMLElement;
+  private readonly placeCategory: HTMLElement;
+  private readonly placeName: HTMLElement;
+  private readonly minimapDest: HTMLElement;
+  private readonly destClear: HTMLButtonElement;
+  private readonly titleScreen: HTMLElement;
+  private readonly pauseMenu: HTMLElement;
+  private readonly hud: HTMLElement;
+  private readonly mapOverlay: HTMLElement;
+  private readonly sheetLayer: HTMLElement;
+  private readonly sheetBackdrop: HTMLElement;
+  private readonly touchControls: HTMLElement;
+  private readonly mapSearch: HTMLInputElement;
+  private readonly mapResults: HTMLElement;
+  private readonly mapCount: HTMLElement;
+  private readonly toast: HTMLElement;
+  private readonly titleTimeLabel: HTMLElement;
+  private readonly pausePlace: HTMLElement;
+  private readonly sheetPanels: Record<SheetName, HTMLElement>;
+
+  constructor(options: GameUiOptions) {
+    this.options = options;
+    this.map = options.map;
+    this.spawnId = options.initialSpawnId;
+    this.quality = options.initialQuality;
+    this.hour = options.initialHour;
+    this.colors = { ...options.initialColors };
+    this.coarsePointer = typeof matchMedia === 'function' && (
+      matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints ?? 0) > 0
+    );
+
+    const root = document.createElement('div');
+    root.id = 'game-ui';
+    root.innerHTML = `
+      <section id="title-screen" class="overlay title-screen" aria-label="Title screen">
+        <div class="title-scrim"></div>
+        <div class="title-top">
+          <span class="brand-mark" aria-hidden="true">NT</span>
+          <span class="brand-note">Provisional title · playable preview</span>
+        </div>
+        <div class="title-content">
+          <p class="eyebrow">Shiv Nadar University · campus exploration</p>
+          <h1>Nadar Trails</h1>
+          <p class="tagline">Walk the lawns, courtyards and lakeside paths of a campus rebuilt from open map data.</p>
+          <div class="title-actions">
+            <label class="field">
+              <span>Start at</span>
+              <select id="title-spawn">${spawnOptions(options.spawns)}</select>
+            </label>
+            <button id="btn-explore" class="btn primary" type="button">Explore Campus <kbd>↵</kbd></button>
+          </div>
+          <div class="title-pills" role="group" aria-label="Time of day">
+            <span class="pill-label">Time</span>
+            ${TIME_PRESETS.map((p) => `<button type="button" class="pill" data-title-hour="${p.hour}">${p.label}</button>`).join('')}
+          </div>
+          <nav class="title-links" aria-label="Options">
+            <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
+            <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
+            <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
+            <button type="button" class="btn ghost" id="title-fullscreen">Fullscreen</button>
+          </nav>
+          <p class="title-meta" id="title-time-label"></p>
+        </div>
+        <p class="title-foot">Unofficial visualisation · Map data © OpenStreetMap contributors</p>
+      </section>
+
+      <section id="hud" class="hud hidden" aria-label="Exploration heads-up display">
+        <div class="hud-actions">
+          <button type="button" class="hud-btn" id="hud-pause" title="Pause (Esc)" aria-label="Pause">Pause <kbd>Esc</kbd></button>
+          <button type="button" class="hud-btn" id="hud-map" title="Open campus map (M)" aria-label="Open campus map">Map <kbd>M</kbd></button>
+        </div>
+        <div class="place-banner" id="place-banner" aria-live="polite">
+          <span class="eyebrow" id="place-category"></span>
+          <strong id="place-name"></strong>
+        </div>
+        <aside class="minimap-card" aria-label="Minimap">
+          <button type="button" class="minimap-canvas-btn" id="minimap-expand" title="Open full map (M)" aria-label="Open full campus map">
+            <canvas id="minimap"></canvas>
+          </button>
+          <div class="minimap-foot">
+            <span id="minimap-dest">Explore the campus</span>
+            <button type="button" id="dest-clear" class="dest-clear hidden" aria-label="Clear destination">×</button>
+          </div>
+        </aside>
+        <div class="hud-hint" id="hud-hint" aria-hidden="true">
+          <span><kbd>W A S D</kbd> move</span>
+          <span><kbd>Shift</kbd> sprint</span>
+          <span><kbd>Space</kbd> jump</span>
+          <span><kbd>B</kbd> bike</span>
+          <span><kbd>V</kbd> view</span>
+          <span><kbd>M</kbd> map</span>
+          <span><kbd>P</kbd> pause</span>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <p class="hud-credit">Map data © OpenStreetMap contributors</p>
+      </section>
+
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div id="joystick" class="joystick" aria-label="Movement stick">
+          <div class="joystick-ring"></div>
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+        <div class="touch-buttons">
+          <button type="button" id="touch-sprint" class="touch-btn small">Sprint</button>
+          <button type="button" id="touch-bike" class="touch-btn small">Bike</button>
+          <button type="button" id="touch-view" class="touch-btn small">View</button>
+          <button type="button" id="touch-jump" class="touch-btn jump">Jump</button>
+        </div>
+      </div>
+
+      <section id="pause-menu" class="overlay pause-overlay hidden" role="dialog" aria-modal="true" aria-label="Pause menu">
+        <div class="pause-card">
+          <p class="eyebrow">Paused</p>
+          <h2 id="pause-place">Campus</h2>
+          <div class="pause-actions">
+            <button type="button" id="btn-resume" class="btn primary">Resume <kbd>Esc</kbd></button>
+            <div class="pause-spawn">
+              <label class="field grow">
+                <span>Start location</span>
+                <select id="pause-spawn">${spawnOptions(options.spawns)}</select>
+              </label>
+              <button type="button" id="btn-pause-go" class="btn ghost">Move here</button>
+            </div>
+            <div class="grid-2">
+              <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
+              <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
+              <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
+              <button type="button" class="btn ghost" id="pause-fullscreen">Fullscreen</button>
+            </div>
+            <button type="button" id="btn-title" class="btn subtle">Return to title</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="map-overlay" class="overlay map-overlay hidden" role="dialog" aria-modal="true" aria-label="Campus map">
+        <div class="map-shell">
+          <header class="map-head">
+            <div>
+              <p class="eyebrow">Campus map</p>
+              <h2>Find your way</h2>
+            </div>
+            <button type="button" id="map-close" class="btn ghost">Close <kbd>Esc</kbd></button>
+          </header>
+          <div class="map-body">
+            <aside class="map-side">
+              <div class="search-box">
+                <input id="map-search" type="search" placeholder="Search destinations…" aria-label="Search destinations" autocomplete="off" spellcheck="false">
+                <span id="map-count"></span>
+              </div>
+              <div id="map-results" class="map-results" role="listbox" aria-label="Destinations and spawn points"></div>
+            </aside>
+            <div class="map-canvas-wrap">
+              <canvas id="fullmap" aria-label="Map of the campus"></canvas>
+              <p class="map-tip">Gold diamond: destination · White arrow: you. Click the map or list to set a destination.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+      <div id="sheet-layer" class="sheet-layer hidden" role="dialog" aria-modal="true" aria-label="Options">
+        <section class="sheet hidden" data-sheet="settings" aria-label="Graphics and time">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Graphics</p><h2>Graphics &amp; time</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body">
+            <section>
+              <h3>Quality</h3>
+              <div class="seg" id="set-quality" role="group" aria-label="Graphics quality">
+                <button type="button" data-q="low">Low</button>
+                <button type="button" data-q="medium">Medium</button>
+                <button type="button" data-q="high">High</button>
+              </div>
+              <p class="hint" id="quality-hint">${QUALITY_HINTS[this.quality]}</p>
+            </section>
+            <section>
+              <h3>Time of day</h3>
+              <div class="range-row">
+                <input id="set-time" type="range" min="0" max="24" step="0.25" aria-label="Time of day">
+                <output id="set-time-out" for="set-time"></output>
+              </div>
+              <div class="pill-row" role="group" aria-label="Time presets">
+                ${TIME_PRESETS.map((p) => `<button type="button" class="pill" data-set-hour="${p.hour}">${p.label}</button>`).join('')}
+              </div>
+            </section>
+            <section>
+              <h3>Display</h3>
+              <button type="button" class="btn ghost full" id="set-fullscreen">Enter fullscreen</button>
+            </section>
+          </div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="character" aria-label="Character customisation">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Appearance</p><h2>Make it yours</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body" id="character-body"></div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="controls" aria-label="Controls">
+          <div class="sheet-head">
+            <div><p class="eyebrow">How to play</p><h2>Controls</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body">
+            <section class="controls-grid">
+              <div>
+                <h3>Keyboard &amp; mouse</h3>
+                <dl>
+                  <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</dt><dd>Move</dd>
+                  <dt>Mouse</dt><dd>Look around (click the view to lock the pointer, or drag)</dd>
+                  <dt><kbd>Shift</kbd></dt><dd>Sprint (walk) or pedal faster (bike)</dd>
+                  <dt><kbd>Space</kbd></dt><dd>Jump</dd>
+                  <dt><kbd>B</kbd></dt><dd>Mount or leave the bicycle</dd>
+                  <dt><kbd>V</kbd></dt><dd>Switch first-person and third-person view</dd>
+                  <dt><kbd>M</kbd></dt><dd>Open the campus map and destination search</dd>
+                  <dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>Pause menu</dd>
+                  <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+                </dl>
+              </div>
+              <div>
+                <h3>Touch</h3>
+                <dl>
+                  <dt>Left stick</dt><dd>Move</dd>
+                  <dt>Drag the view</dt><dd>Look around</dd>
+                  <dt>Jump</dt><dd>Jump</dd>
+                  <dt>Sprint</dt><dd>Toggle sprint</dd>
+                  <dt>Bike</dt><dd>Mount or leave the bicycle</dd>
+                  <dt>View</dt><dd>Switch first-person and third-person view</dd>
+                  <dt>Map</dt><dd>Map, search and destination planning</dd>
+                </dl>
+                <p class="hint">You cannot walk through buildings, into the lake or through the campus boundary.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    `;
+    document.body.append(root);
+
+    this.titleScreen = root.querySelector('#title-screen')!;
+    this.hud = root.querySelector('#hud')!;
+    this.pauseMenu = root.querySelector('#pause-menu')!;
+    this.mapOverlay = root.querySelector('#map-overlay')!;
+    this.sheetLayer = root.querySelector('#sheet-layer')!;
+    this.sheetBackdrop = root.querySelector('#sheet-backdrop')!;
+    this.touchControls = root.querySelector('#touch-controls')!;
+    this.placeBanner = root.querySelector('#place-banner')!;
+    this.placeCategory = root.querySelector('#place-category')!;
+    this.placeName = root.querySelector('#place-name')!;
+    this.minimap = root.querySelector('#minimap')!;
+    this.fullmap = root.querySelector('#fullmap')!;
+    this.minimapDest = root.querySelector('#minimap-dest')!;
+    this.destClear = root.querySelector('#dest-clear')!;
+    this.mapSearch = root.querySelector('#map-search')!;
+    this.mapResults = root.querySelector('#map-results')!;
+    this.mapCount = root.querySelector('#map-count')!;
+    this.toast = root.querySelector('#toast')!;
+    this.titleTimeLabel = root.querySelector('#title-time-label')!;
+    this.pausePlace = root.querySelector('#pause-place')!;
+    this.sheetPanels = {
+      settings: root.querySelector('[data-sheet="settings"]')!,
+      character: root.querySelector('[data-sheet="character"]')!,
+      controls: root.querySelector('[data-sheet="controls"]')!,
+    };
+
+    this.buildCharacterSheet();
+    this.bindEvents();
+    this.setSettings(this.quality, this.hour);
+    this.setColors(this.colors);
+    this.setSpawn(this.spawnId);
+    this.setMode('loading');
+  }
+
+  // -------------------------------------------------------------------------
+  // Event wiring
+  // -------------------------------------------------------------------------
+
+  private bindEvents(): void {
+    const q = <T extends HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
+    const root = q('#game-ui');
+
+    q<HTMLSelectElement>('#title-spawn').addEventListener('change', (e) => {
+      this.setSpawn((e.target as HTMLSelectElement).value);
+    });
+    q<HTMLSelectElement>('#pause-spawn').addEventListener('change', (e) => {
+      this.setSpawn((e.target as HTMLSelectElement).value);
+    });
+    q<HTMLButtonElement>('#btn-explore').addEventListener('click', () => {
+      if (this.sheet) { this.closeSheet(); return; }
+      this.options.handlers.onExplore(this.spawnId);
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-title-hour]').forEach((button) => {
+      button.addEventListener('click', () => this.options.handlers.onTimeChange(Number(button.dataset.titleHour)));
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-open-sheet]').forEach((button) => {
+      button.addEventListener('click', () => this.openSheet(button.dataset.openSheet as SheetName));
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-close-sheet]').forEach((button) => {
+      button.addEventListener('click', () => this.closeSheet());
+    });
+    this.sheetBackdrop.addEventListener('click', () => this.closeSheet());
+
+    q<HTMLButtonElement>('#title-fullscreen').addEventListener('click', () => this.options.handlers.onFullscreen());
+    q<HTMLButtonElement>('#pause-fullscreen').addEventListener('click', () => this.options.handlers.onFullscreen());
+    q<HTMLButtonElement>('#set-fullscreen').addEventListener('click', () => this.options.handlers.onFullscreen());
+
+    // Graphics & time sheet.
+    root.querySelectorAll<HTMLButtonElement>('#set-quality button').forEach((button) => {
+      button.addEventListener('click', () => this.options.handlers.onQualityChange(button.dataset.q as QualityLevel));
+    });
+    const timeSlider = q<HTMLInputElement>('#set-time');
+    timeSlider.addEventListener('input', () => this.options.handlers.onTimeChange(Number(timeSlider.value)));
+    root.querySelectorAll<HTMLButtonElement>('[data-set-hour]').forEach((button) => {
+      button.addEventListener('click', () => this.options.handlers.onTimeChange(Number(button.dataset.setHour)));
+    });
+
+    // Pause menu.
+    q<HTMLButtonElement>('#btn-resume').addEventListener('click', () => this.options.handlers.onResume());
+    q<HTMLButtonElement>('#btn-pause-go').addEventListener('click', () => {
+      this.options.handlers.onSpawnTeleport(this.spawnId);
+    });
+    q<HTMLButtonElement>('#btn-title').addEventListener('click', () => this.options.handlers.onReturnToTitle());
+    q<HTMLButtonElement>('#hud-pause').addEventListener('click', () => this.options.handlers.onPauseRequest());
+    q<HTMLButtonElement>('#hud-map').addEventListener('click', () => this.options.handlers.onMapOpen());
+    q<HTMLButtonElement>('#minimap-expand').addEventListener('click', () => this.options.handlers.onMapOpen());
+
+    // Destination chip.
+    this.destClear.addEventListener('click', () => this.setDestination(null));
+
+    // Full map overlay.
+    q<HTMLButtonElement>('#map-close').addEventListener('click', () => this.options.handlers.onMapClose());
+    this.mapSearch.addEventListener('input', () => this.renderMapResults());
+    this.mapSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = this.mapResults.querySelector<HTMLButtonElement>('.result-row.destination');
+        first?.click();
+      }
+    });
+    this.fullmap.addEventListener('click', (event) => {
+      const local = this.map.unproject(event.clientX, event.clientY, this.fullmap);
+      const place = this.map.pickAt(local.x, local.z);
+      if (place) {
+        this.setDestination(place);
+        this.showToast(`Destination set: ${place.name}`);
+      }
+    });
+    this.mapOverlay.addEventListener('click', (event) => {
+      if (event.target === this.mapOverlay) this.options.handlers.onMapClose();
+    });
+
+    this.bindTouchControls();
+  }
+
+  private bindTouchControls(): void {
+    const joystick = document.querySelector<HTMLElement>('#joystick')!;
+    const knob = document.querySelector<HTMLElement>('#joystick-knob')!;
+    const input = this.options.input;
+    let activeId: number | null = null;
+    const update = (event: PointerEvent): void => {
+      const rect = joystick.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.34;
+      let dx = event.clientX - cx;
+      let dy = event.clientY - cy;
+      const len = Math.hypot(dx, dy);
+      if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      input.setJoystick(dx / maxR, -dy / maxR);
+    };
+    const reset = (): void => {
+      activeId = null;
+      knob.style.transform = 'translate(0px, 0px)';
+      input.setJoystick(0, 0);
+    };
+    joystick.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      activeId = event.pointerId;
+      try { joystick.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+      joystick.classList.add('active');
+      update(event);
+    });
+    joystick.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== activeId) return;
+      event.preventDefault();
+      update(event);
+    });
+    const end = (event: PointerEvent): void => {
+      if (event.pointerId !== activeId) return;
+      joystick.classList.remove('active');
+      reset();
+    };
+    joystick.addEventListener('pointerup', end);
+    joystick.addEventListener('pointercancel', end);
+
+    document.querySelector<HTMLButtonElement>('#touch-jump')!.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      input.queueJump();
+      document.querySelector('#touch-jump')!.classList.add('pressed');
+    });
+    const jumpBtn = document.querySelector<HTMLButtonElement>('#touch-jump')!;
+    const clearPress = (): void => jumpBtn.classList.remove('pressed');
+    jumpBtn.addEventListener('pointerup', clearPress);
+    jumpBtn.addEventListener('pointercancel', clearPress);
+    jumpBtn.addEventListener('pointerleave', clearPress);
+
+    const sprintBtn = document.querySelector<HTMLButtonElement>('#touch-sprint')!;
+    sprintBtn.addEventListener('click', () => {
+      const next = !sprintBtn.classList.contains('active');
+      sprintBtn.classList.toggle('active', next);
+      input.setTouchSprint(next);
+    });
+    document.querySelector<HTMLButtonElement>('#touch-bike')!.addEventListener('click', () => this.options.handlers.onBikeToggle());
+    document.querySelector<HTMLButtonElement>('#touch-view')!.addEventListener('click', () => this.options.handlers.onViewToggle());
+
+    // Deselect sprint when input is disabled by a menu.
+    this.touchControls.addEventListener('click', (event) => event.stopPropagation());
+  }
+
+  private buildCharacterSheet(): void {
+    const body = document.querySelector<HTMLElement>('#character-body')!;
+    const keys: CharacterColorKey[] = ['shirt', 'trousers', 'skin', 'hair', 'shoes', 'bike'];
+    body.innerHTML = '';
+    for (const key of keys) {
+      const group = CHARACTER_OPTIONS[key];
+      const row = document.createElement('div');
+      row.className = 'swatch-row';
+      const label = document.createElement('span');
+      label.className = 'swatch-label';
+      label.textContent = group.label;
+      const list = document.createElement('div');
+      list.className = 'swatches';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', group.label);
+      for (const option of group.options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'swatch';
+        button.dataset.key = key;
+        button.dataset.hex = String(option.hex);
+        button.style.setProperty('--c', hexCss(option.hex));
+        button.setAttribute('aria-label', `${option.name} ${group.label.toLowerCase()}`);
+        button.title = option.name;
+        button.addEventListener('click', () => {
+          const next: CharacterColors = { ...this.colors, [key]: option.hex };
+          this.options.handlers.onColorsChange(next);
+        });
+        list.append(button);
+      }
+      row.append(label, list);
+      body.append(row);
+    }
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = 'Your choices are saved in this browser. The character and bicycle are original procedural models.';
+    body.append(note);
+  }
+
+  // -------------------------------------------------------------------------
+  // State updates called by the app
+  // -------------------------------------------------------------------------
+
+  setMode(mode: AppMode): void {
+    this.mode = mode;
+    if (mode === 'free') {
+      this.titleScreen.classList.add('hidden');
+      this.hud.classList.add('hidden');
+      this.pauseMenu.classList.add('hidden');
+      this.mapOverlay.classList.add('hidden');
+      this.touchControls.classList.add('hidden');
+      this.sheetLayer.classList.add('hidden');
+      this.sheetBackdrop.classList.add('hidden');
+      return;
+    }
+    this.titleScreen.classList.toggle('hidden', mode !== 'title');
+    this.hud.classList.toggle('hidden', mode !== 'explore' && mode !== 'map' && mode !== 'paused');
+    this.pauseMenu.classList.toggle('hidden', mode !== 'paused');
+    this.mapOverlay.classList.toggle('hidden', mode !== 'map');
+    this.touchControls.classList.toggle('hidden', mode !== 'explore' || !this.coarsePointer);
+    this.touchControls.setAttribute('aria-hidden', String(mode !== 'explore' || !this.coarsePointer));
+    this.titleScreen.setAttribute('aria-hidden', String(mode !== 'title'));
+    if (mode !== 'explore') {
+      document.querySelector('#touch-sprint')?.classList.remove('active');
+      this.options.input.setTouchSprint(false);
+    }
+    if (mode === 'explore') {
+      this.options.input.resetTransient();
+    }
+  }
+
+  getMode(): AppMode {
+    return this.mode;
+  }
+
+  isMapOpen(): boolean {
+    return this.mapOpen;
+  }
+
+  isSheetOpen(): boolean {
+    return this.sheet !== null;
+  }
+
+  openSheet(name: SheetName): void {
+    this.sheet = name;
+    for (const key of Object.keys(this.sheetPanels) as SheetName[]) {
+      this.sheetPanels[key].classList.toggle('hidden', key !== name);
+    }
+    this.sheetLayer.classList.remove('hidden');
+    this.sheetBackdrop.classList.remove('hidden');
+    this.sheetLayer.setAttribute('aria-label', name === 'settings' ? 'Graphics and time' : name === 'character' ? 'Character customisation' : 'Controls');
+  }
+
+  closeSheet(): void {
+    this.sheet = null;
+    this.sheetLayer.classList.add('hidden');
+    this.sheetBackdrop.classList.add('hidden');
+  }
+
+  /** Returns true when an overlay consumed the Escape key. */
+  handleEscape(): boolean {
+    if (this.sheet) {
+      this.closeSheet();
+      return true;
+    }
+    if (this.mapOpen) {
+      this.options.handlers.onMapClose();
+      return true;
+    }
+    return false;
+  }
+
+  openMap(): void {
+    this.mapOpen = true;
+    this.mapSearch.value = '';
+    this.renderMapResults();
+    // Let the overlay lay out before drawing the canvas.
+    requestAnimationFrame(() => this.redrawFullMap());
+  }
+
+  closeMap(): void {
+    this.mapOpen = false;
+    this.mapSearch.value = '';
+    this.mapOverlay.classList.add('hidden');
+  }
+
+  redrawFullMap(): void {
+    if (!this.mapOpen) return;
+    const wrap = this.fullmap.parentElement!;
+    const availW = Math.max(200, wrap.clientWidth - 8);
+    const availH = Math.max(240, wrap.clientHeight - 34);
+    const aspect = this.map.base.width / this.map.base.height;
+    let w = availW;
+    let h = w / aspect;
+    if (h > availH) { h = availH; w = h * aspect; }
+    this.fullmap.style.width = `${Math.floor(w)}px`;
+    this.fullmap.style.height = `${Math.floor(h)}px`;
+    const state = this.lastHud;
+    this.map.drawFullMap(this.fullmap, {
+      x: state?.x ?? 0,
+      z: state?.z ?? -36,
+      facingX: state?.facingX ?? 0,
+      facingZ: state?.facingZ ?? -1,
+      destination: this.destination,
+      selectedId: this.destination?.id ?? this.selectedId,
+    });
+  }
+
+  private renderMapResults(): void {
+    const query = this.mapSearch.value.trim();
+    const lower = query.toLowerCase();
+    this.mapResults.innerHTML = '';
+    const spawns = this.options.spawns.filter((spawn) =>
+      !lower || `${spawn.name} ${spawn.description}`.toLowerCase().includes(lower));
+    const places = this.map.search(query);
+
+    const addSection = (title: string): void => {
+      const head = document.createElement('p');
+      head.className = 'result-heading';
+      head.textContent = title;
+      this.mapResults.append(head);
+    };
+
+    if (spawns.length > 0) {
+      addSection(query ? 'Spawn points' : 'Public spawn points · travel');
+      for (const spawn of spawns) {
+        const row = document.createElement('div');
+        row.className = 'result-row spawn';
+        row.setAttribute('role', 'option');
+        const icon = document.createElement('span');
+        icon.className = 'result-icon';
+        icon.textContent = '⌂';
+        const text = document.createElement('span');
+        text.className = 'result-text';
+        const strong = document.createElement('strong');
+        strong.textContent = spawn.name;
+        const small = document.createElement('small');
+        small.textContent = spawn.description;
+        text.append(strong, small);
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'result-go';
+        go.textContent = 'Go';
+        go.setAttribute('aria-label', `Travel to ${spawn.name}`);
+        go.addEventListener('click', (event) => {
+          event.stopPropagation();
+          this.options.handlers.onSpawnTeleport(spawn.id);
+        });
+        row.append(icon, text, go);
+        this.mapResults.append(row);
+      }
+    }
+
+    if (places.length > 0) {
+      addSection(query ? 'Destinations' : 'Destinations · set a waypoint');
+      for (const place of places.slice(0, 60)) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'result-row destination';
+        row.setAttribute('role', 'option');
+        row.dataset.placeId = place.id;
+        const active = this.destination?.id === place.id;
+        row.classList.toggle('active', active);
+        row.setAttribute('aria-selected', String(active));
+        const icon = document.createElement('span');
+        icon.className = `result-icon kind-${place.kind}`;
+        icon.textContent = kindGlyph(place.kind);
+        const text = document.createElement('span');
+        text.className = 'result-text';
+        const strong = document.createElement('strong');
+        strong.textContent = place.name;
+        const small = document.createElement('small');
+        small.textContent = active ? `${place.category} · destination` : place.category;
+        text.append(strong, small);
+        row.append(icon, text);
+        row.addEventListener('click', () => {
+          this.setDestination(place);
+          this.redrawFullMap();
+          this.renderMapResults();
+          this.showToast(`Destination set: ${place.name}`);
+        });
+        this.mapResults.append(row);
+      }
+    }
+
+    if (spawns.length === 0 && places.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'result-empty';
+      empty.textContent = `No places match “${query}”. Try “library”, “hostel”, “lake” or “courts”.`;
+      this.mapResults.append(empty);
+    }
+    this.mapCount.textContent = `${places.length} place${places.length === 1 ? '' : 's'}`;
+  }
+
+  setSpawn(id: string): void {
+    this.spawnId = id;
+    const titleSel = document.querySelector<HTMLSelectElement>('#title-spawn');
+    const pauseSel = document.querySelector<HTMLSelectElement>('#pause-spawn');
+    if (titleSel) titleSel.value = id;
+    if (pauseSel) pauseSel.value = id;
+  }
+
+  getSpawnId(): string {
+    return this.spawnId;
+  }
+
+  setSettings(quality: QualityLevel, hour: number): void {
+    this.quality = quality;
+    this.hour = hour;
+    document.querySelectorAll<HTMLButtonElement>('#set-quality button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.q === quality);
+      button.setAttribute('aria-pressed', String(button.dataset.q === quality));
+    });
+    const hint = document.querySelector<HTMLElement>('#quality-hint');
+    if (hint) hint.textContent = QUALITY_HINTS[quality];
+    const slider = document.querySelector<HTMLInputElement>('#set-time');
+    if (slider && document.activeElement !== slider) slider.value = String(hour);
+    const out = document.querySelector<HTMLOutputElement>('#set-time-out');
+    if (out) out.textContent = formatHour(hour);
+    document.querySelectorAll<HTMLButtonElement>('[data-set-hour]').forEach((button) => {
+      button.classList.toggle('active', Math.abs(Number(button.dataset.setHour) - hour) < 0.2);
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-title-hour]').forEach((button) => {
+      button.classList.toggle('active', Math.abs(Number(button.dataset.titleHour) - hour) < 0.2);
+    });
+    const label = `${timeOfDayName(hour)} · ${formatHour(hour)} · ${quality[0].toUpperCase()}${quality.slice(1)} graphics`;
+    this.titleTimeLabel.textContent = label;
+  }
+
+  setColors(colors: CharacterColors): void {
+    this.colors = { ...colors };
+    document.querySelectorAll<HTMLButtonElement>('.swatch').forEach((button) => {
+      const key = button.dataset.key as CharacterColorKey;
+      const active = colors[key] === Number(button.dataset.hex);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  setFullscreen(fullscreen: boolean): void {
+    this.fullscreen = fullscreen;
+    const title = document.querySelector<HTMLButtonElement>('#title-fullscreen');
+    if (title) title.textContent = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
+    const pause = document.querySelector<HTMLButtonElement>('#pause-fullscreen');
+    if (pause) pause.textContent = fullscreen ? 'Exit fullscreen' : 'Fullscreen';
+    const sheet = document.querySelector<HTMLButtonElement>('#set-fullscreen');
+    if (sheet) sheet.textContent = fullscreen ? 'Exit fullscreen' : 'Enter fullscreen';
+  }
+
+  isFullscreen(): boolean {
+    return this.fullscreen;
+  }
+
+  setPlace(place: MapPlace | null): void {
+    const id = place?.id ?? null;
+    if (id === this.placeId) return;
+    this.placeId = id;
+    if (!place) {
+      this.placeBanner.classList.remove('visible');
+      return;
+    }
+    this.placeCategory.textContent = place.category;
+    this.placeName.textContent = place.name;
+    this.pausePlace.textContent = place.name;
+    this.placeBanner.classList.remove('visible');
+    // Restart the entrance animation.
+    void this.placeBanner.offsetWidth;
+    this.placeBanner.classList.add('visible');
+    window.clearTimeout(this.bannerTimer);
+    this.bannerTimer = window.setTimeout(() => this.placeBanner.classList.remove('visible'), 4200);
+  }
+
+  setDestination(place: MapPlace | null): void {
+    this.destination = place;
+    this.destClear.classList.toggle('hidden', !place);
+    this.lastDestText = '';
+    if (place) {
+      this.minimapDest.textContent = `◎ ${place.name}`;
+    } else {
+      this.minimapDest.textContent = 'Explore the campus';
+    }
+    if (this.mapOpen) {
+      this.renderMapResults();
+      this.redrawFullMap();
+    }
+  }
+
+  getDestination(): MapPlace | null {
+    return this.destination;
+  }
+
+  private lastHud: HudState | null = null;
+
+  updateHud(state: HudState, dt: number): void {
+    this.lastHud = state;
+    const minimapMode = this.mode === 'explore' || this.mode === 'paused' || this.mode === 'map';
+    if (!minimapMode) return;
+    this.map.drawMinimap(this.minimap, {
+      x: state.x,
+      z: state.z,
+      facingX: state.facingX,
+      facingZ: state.facingZ,
+      camX: state.camX,
+      camZ: state.camZ,
+      destination: state.destination,
+    });
+    this.hudTextAccum += dt;
+    if (state.destination && state.destinationDistance !== null && this.hudTextAccum > 0.15) {
+      this.hudTextAccum = 0;
+      const dist = Math.round(state.destinationDistance);
+      const text = `◎ ${state.destination.name} · ${dist} m`;
+      if (text !== this.lastDestText) {
+        this.lastDestText = text;
+        this.minimapDest.textContent = text;
+      }
+    }
+  }
+
+  redrawOpenMap(): void {
+    if (this.mapOpen) this.redrawFullMap();
+  }
+
+  showToast(message: string): void {
+    this.toast.textContent = message;
+    this.toast.classList.add('visible');
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.toast.classList.remove('visible'), 2400);
+  }
+}
+
+function kindGlyph(kind: MapPlace['kind']): string {
+  switch (kind) {
+    case 'library': return '▤';
+    case 'hostel': return '⌂';
+    case 'academic': return '▦';
+    case 'dining': return '◉';
+    case 'sports': return '◎';
+    case 'park': return '♣';
+    case 'lake': return '≈';
+    case 'services': return '✚';
+    case 'parking': return 'P';
+    default: return '◆';
+  }
+}

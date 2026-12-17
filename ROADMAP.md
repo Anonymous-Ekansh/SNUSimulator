@@ -67,11 +67,24 @@ Still open:
 - Photo-matched Central Library, academic core, hostels, ISC, dining and recreation landmarks.
 - Each landmark stays below 20k triangles and three draw calls.
 
-## Phase 5 — Navigation and presentation
+## Phase 5 — Playable exploration (complete 2026-12-17)
 
-- Walking camera, collision, minimap and place-name resolution.
-- Touch controls and quality presets.
-- Original title/UI identity and any confirmed SNU-specific mechanic.
+Implemented (details and measurements in `research/gameplay-validation.md`):
+
+- Third-person controller with first-person toggle, WASD/arrows, mouse look (pointer lock or drag), walk, sprint, jump, acceleration and deceleration, rotation and step animation.
+- Bicycle mode with its own speed, camera distance and pedalling pose; original procedural character and bicycle models with colour customisation saved in the browser.
+- Collision with building footprints, water, campus boundary and circular prop obstacles; sliding, nearest-free recovery, ground clamp, camera obstruction pull-in.
+- Minimap and full-screen map rendered from the same dataset; player arrow and view cone, landmark labels, searchable destinations, map-click waypoints, live destination distance.
+- Eight estimated public spawn points; estimated navigation waypoints for Hostel 1 Courtyard, Sports Courts, Central Vista Walk and Academic Blocks.
+- Original provisional title screen "Nadar Trails" with cinematic campus camera, Explore Campus, graphics and time controls, character sheet, controls, pause menu, fullscreen button, loading progress and touch controls.
+- Graceful WebGL 2 fallback, dataset failure with Reload, and context-loss message with Reload.
+- Six automated gameplay tests plus the existing three suites passing; screenshots and overview sheets in `research/screenshots/game-*.png`.
+
+Still open / accepted limits:
+
+- Terrain is flat; vertical collision is ground-only. First person shows no hands; character is a simple procedural figure.
+- Pointer lock, real-device touch and real fullscreen need a manual check in a normal browser window; DPR 2 laptop and phone frame times are not measured yet.
+- Spawn and navigation waypoints are estimated; Dining Hall 3 stays out of map search until the name conflict is resolved.
 
 ## Phase 6 — Performance, accessibility and release
 

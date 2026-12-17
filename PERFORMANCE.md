@@ -88,3 +88,22 @@ Environment: same Playwright/Chrome headless setup, 1440×1000 viewport, DPR 1. 
 - Shadows: one directional shadow map; 2048 at Medium/High, 1024 at Low. Shadow camera covers 130/210/320 m around the view target.
 
 Not yet measured: DPR 2 on a real laptop, touch-first phones, continuous camera motion, and effect of the night-mode emissive and additive lamp glow on low-end GPUs.
+
+## Playable phase measurement — 2026-12-17
+
+Same Playwright/Chrome headless setup, High quality, DPR 1, explicit `dev.bench(40–60)` loop. Device and DPR caveats above still apply.
+
+| View | Draw calls | Triangles | Explicit render average |
+|---|---:|---:|---|
+| Free aerial spawn (dev validation camera) | 72 | 606,242 | 2.76–5.10 ms across runs |
+| Title screen (library shot) | 63 | 493,016 | 7.46 ms (one noisy sample) |
+| Explore · Central Library forecourt | 69 | 493,782 | 2.42–2.92 ms |
+| Explore · Hostel 1 Courtyard | 59 | 486,371 | 2.52–5.01 ms |
+| Explore · Lake SNU shore | 49 | 377,719 | 1.88–2.17 ms |
+
+- The procedural character adds 5 draw calls (body, two arms, two legs) and a few thousand triangles; the bicycle adds 3 draw calls when visible. Both share one vertex-coloured standard material.
+- Map drawing uses one pre-rendered 1400 px base canvas; the minimap each frame is one cropped `drawImage` plus a few vector markers and labels. Full map is redrawn only on open, resize, search selection or destination change.
+- The collision world stores 51 building footprints, 3 water polygons, the boundary ring and 2,380 circular obstacles (2,093 tree trunks, 230 lamps, 48 benches, 9 signs) in a 16 m grid; no collision cost was measured separately.
+- One set of samples taken while the machine was busy showed 7.5–9.6 ms in explore. In headless Chrome the requestAnimationFrame interval was capped near 33 ms (30 Hz), so rAF deltas were not used as a frame-cost measure.
+- Production bundle after the playable phase: JS 712.7 kB minified / 197.4 kB gzip (was 642.5 kB / 177.5 kB gzip in the environment phase), CSS 19.2 kB / 4.9 kB gzip, plus the GeoJSON dataset. The Vite chunk-size warning above 500 kB remains non-blocking.
+- Mobile performance: not measured. Only functional touch checks ran in 390 × 844 DPR 2 emulation.

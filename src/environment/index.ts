@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CampusDataset } from '../data/types';
 import type { MaterialLibrary } from './materials';
 import { buildGround, type GroundSystem } from './ground';
-import { buildProps, type CourtyardAnchor, type PropsSystem } from './props';
+import { buildProps, type CourtyardAnchor, type ObstacleCircle, type PropsSystem } from './props';
 import { QUALITY_PRESETS, type QualityLevel } from './quality';
 import type { LandscapeRequests } from './requests';
 import { LandscapeIndex, mulberry32 } from './spatial';
@@ -32,6 +32,8 @@ export interface EnvironmentHandle {
   trees: TreeSystem;
   props: PropsSystem;
   ground: GroundSystem;
+  /** Trunk, lamp, bench and sign obstacles for player collision. */
+  obstacles: ObstacleCircle[];
   setQuality(level: QualityLevel): void;
   getQuality(): QualityLevel;
   update(camera: THREE.PerspectiveCamera, dt: number): void;
@@ -108,6 +110,14 @@ export function buildEnvironment(
   const trees = createTreeSystem(treePlan, materials);
   const props = buildProps(index, materials, requests, options.courtyards);
 
+  const obstacles: ObstacleCircle[] = [...props.obstacles];
+  for (const tree of treePlan) {
+    const r = tree.species === 'broadleaf'
+      ? Math.max(0.3, Math.min(0.55, tree.crownScale * 0.06))
+      : tree.species === 'palm' ? 0.24 : 0.22;
+    obstacles.push({ x: tree.x, z: tree.z, r });
+  }
+
   group.add(ground.group, trees.group, props.group);
 
   let quality = options.quality;
@@ -150,6 +160,7 @@ export function buildEnvironment(
     trees,
     props,
     ground,
+    obstacles,
     setQuality,
     getQuality: () => quality,
     update,
