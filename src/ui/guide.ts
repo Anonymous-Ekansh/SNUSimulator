@@ -3,6 +3,9 @@ import type { MapPlace } from './campusMap';
 // Observations in research/visual-review.json and the landmark evidence notes.
 export function guideEntry(place: MapPlace): string {
   if (place.name === 'Gym') return 'The university lists the gym on the first floor. Travel takes you to the exterior.';
+  if (place.name === 'CnD') return 'Food outlets between C and D blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';
+  if (place.name === 'AnB') return 'Food outlets between A and B blocks, as listed in the student handbook. The mapped building sits between the two blocks; the exact counters are unconfirmed.';
+  if (place.name === 'Shopping Arcade') return 'Shops and cafés near the health centre and F Block, as listed in the university handbook. Travel goes to the mapped building beside the pharmacy; the shop units are unconfirmed.';
   if (place.host) return 'Travel takes you to the shared building. The exact unit and doorway are unconfirmed.';
   if (place.id === 'node/3729705215') return 'This convenience store shares a residential block with a bank and salon.';
   if (place.id === 'node/10801539736') return 'Main campus gate. Access is restricted. Travel stays inside the campus boundary.';

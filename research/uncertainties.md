@@ -2,15 +2,17 @@
 
 ## Placement blockers
 
-- **F, G and R academic blocks:** named in Snoopy, but no current OSM footprint is unambiguously tagged with those names. Do not infer them from proximity alone.
+- **F Block:** named in Snoopy, but no current OSM footprint is unambiguously tagged F Block. It remains unresolved. G Block (`way/1330195551`) and R Block (`way/369231611`) are estimated on unnamed footprints. The earlier caution against inferring academic blocks from proximity still applies to any new mapping.
 - **Central Vista:** the masterplan and footage verify the axial formal landscape, but OSM does not provide a single named polygon. Its exact modelling boundary must be surveyed from open geometry and reference views.
 - **Hostel naming:** OSM has generic Hostels 1A–3C; Snoopy uses Sunderbans, Chilika, Kaziranga, Hemis, Periyar, Gir, Dibang and Kanha. The mapping used for 1A/1B/2A/2B/2C/3A/3B/3C is name-number based and requires student/facilities confirmation. OSM Hostel 1C does not cleanly correspond to Snoopy's 2BX.
-- **Hostel clusters 4–6:** Snoopy names Manas, Marine, Mudumalai, Betla, Bandipur, Bandhavgarh, Sariksa/Sariska and Satpura, but OSM has only unnamed or construction-era shapes. Exact footprints remain null.
-- **Eagle Nest, Tower 6 and Tower 9:** present in Snoopy but not unambiguously named in OSM.
+- **Hostel clusters 4–6:** Snoopy names Manas, Marine, Mudumalai, Betla, Bandipur, Bandhavgarh, Sariksa/Sariska and Satpura. Each is now matched to a separate unnamed OSM dormitory footprint as an estimate; the name-to-footprint mapping is not verified.
+- **Eagle Nest, Tower 6 and Tower 9:** present in Snoopy but not unambiguously named in OSM. Eagle Nest is estimated on `way/369149874`; Tower 6 and Tower 9 remain unresolved because no footprint names them.
 - **SARC/UARC:** official handbook uses UARC while Snoopy lists SARC Food Court. It is unclear whether these are the same structure or adjacent functions.
-- **UAC/Management Block:** OSM's Management Block is a candidate but equivalence to UAC is not verified.
-- **Shopping Arcade and associated food outlets:** visually verified and named, but the footprint is not tagged in OSM.
-- **DH3 conflict:** OSM currently contains two Dining Hall 3 footprints at materially different positions. Coordinates are deliberately null until verified.
+- **UAC/Management Block:** UAC is estimated on `way/1283357960`, shared with SARC Food Court. The equivalence is not verified.
+- **Shopping Arcade and associated food outlets:** estimated on `way/1330195549` (the Pharmacy building beside the health centre), shared with Pharmacy and India Post. The handbook places the Arcade next to the F Block health centre and the Snoopy marker is about 18 m from this footprint; the name is not tagged in OSM. CnD (`way/393954586`) and AnB (`way/393954587`) are similarly estimated from unnamed buildings between the C/D and A/B blocks and the handbook's eatery note.
+- **DH3 conflict:** OSM contains two Dining Hall 3 footprints at materially different positions. `way/1473676593` is selected from tags and position but remains estimated; the other candidate is not rendered as DH 3.
+- **Fruits Shop conflict:** Snoopy's marker is about 600 m from the handbook's Chess Garden location, so the two sources disagree and the shop remains unresolved.
+- **Other unresolved names:** F Block, Tower 6, Tower 9, Fruits Shop, Box Cricket, Inner Gate and Parking 3 have no verified footprint. They stay searchable without a pin, travel target or model.
 
 ## Architectural blockers
 
@@ -79,8 +81,19 @@
 
 ## December visual revision
 
-The [current audit](campus-coverage.md) supersedes prior map and coverage notes. DH 3 is searchable with null geometry. Chess Garden has a named OSM outline, but the paving layout is estimated. The 24/7 shop cannot be inferred from the older Mini Mart point alone. Unnamed parking, gate, food and sports locations remain unassigned. See the audit for all null matches. The older partial Snoopy coordinate file is excluded from runtime. No new survey or DEM was obtained.
+The [current audit](campus-coverage.md) supersedes prior map and coverage notes. DH 3 (estimated, `way/1473676593`), CnD, AnB and Shopping Arcade are now searchable with estimated geometry. Gym and Gate 1 are verified; Shopping Arcade, Gym and several eateries share existing building footprints. Chess Garden has a named OSM outline, but the paving layout is estimated. The 24/7 shop cannot be inferred from the older Mini Mart point alone. Seven names remain unresolved: Tower 6, Tower 9, F Block, Fruits Shop, Box Cricket, Inner Gate and Parking 3. The older partial Snoopy coordinate file is excluded from runtime. No new survey or DEM was obtained.
 
 Roads and paths use the existing width estimates. Rounded joins use half the width. Pale edging is estimated by visual proportion from the contemporary road and hostel views at 00:12 and 04:27, 22 cm per side on roads and 12 cm on paths. The denser planting uses alternating sides of long mapped road segments at a nominal 9 m pitch with clearance rejection, estimated from 01:30–02:20. Gaps in OSM centrelines remain unresolved, including the approach near the library spawn. The visual layer does not infer missing links.
 
-Building observations and estimates are in [library](library.md), [academic](academic.md) and [hostels](hostels.md). Modelled walkable surfaces are limited to the library approach plus the flat campus datum. Flight, tether height, simulated walkers, character and time-of-day settings are game mechanics. The rope attaches using collision heights, which may differ from the visible parapet. The guided walk is a sequence of destinations without pathfinding.
+Building observations and estimates are in [library](library.md), [academic](academic.md) and [hostels](hostels.md). Modelled walkable surfaces are limited to the library approach, the Central Library ground-floor interior and the flat campus datum. Flight, tether height, simulated walkers, character and time-of-day settings are game mechanics. The rope attaches using collision heights, which may differ from the visible parapet. Guided walks and tours are sequences of destinations without pathfinding.
+
+## Feature assumptions recorded on 17 December 2026
+
+- **Central Library interior:** only the ground floor is modelled, at a separate offset (12,000 m) from the exterior. Reading hall, shelves, tables, service desk, café corner, stairs and washroom volumes are an estimated public design based on the student handbook's description of a library café and reading spaces. The layout and furniture are not surveyed and do not represent restricted areas. Interior collision uses the room walls and furniture AABBs; the exterior campus collision is restored on exit.
+- **Interior prompt and entrance:** the entrance point is an estimated free spot on the library's raised forecourt platform. The prompt appears within 6.5 m; leave is triggered near the interior door.
+- **Character customisation:** hairstyles (short, long, bun, cap), outfits (tee, hoodie, jacket) and the backpack toggle are original procedural options. They are saved with colours in browser storage under `snu-simulator-style-v1`; no real uniform is represented.
+- **Invite-only multiplayer:** peer-to-peer WebRTC with one remote peer and Google's public STUN server (`stun.l.google.com:19302`). Invite and reply codes are gzip+base64 SDP blobs shared by hand; nothing is stored on a server. No authentication, database or host server is involved. NAT restrictions that block direct peer-to-peer connections cannot relay through a server; failed or closed connections show a disconnected state. Only position, facing, camera yaw, bike flag, speed, colours and style are synchronised, at roughly 10 Hz; avatars interpolate on the receiver and are hidden while the local player is inside the library.
+- **Guided tours and share links:** the four tours (Highlights, Academics, Residential, Sports) are curated sequences of existing directory destinations. `?place=<id or exact name>` opens a shared place on load; it does not encode a live position and unresolved names stay unlinked.
+- **Discovery, sounds and clock:** discovery state, last spawn, quality, time of day and style are saved locally in browser storage. Ambient wind and bird sounds are opt-in and procedural. The clock toggle uses Asia/Kolkata (UTC+5:30).
+- **Map category overrides:** CnD and AnB display as Food court and Shopping Arcade as a shared Campus shop; Gym shows as a shared sports facility at ISC. These labels are presentation choices, not new survey data.
+- **Credits:** the in-app Credits & sources sheet lists OpenStreetMap/ODbL, Snoopy as a reference, and the supplied SNU videos/photos as reference-only material not redistributed in the build.

@@ -1,19 +1,35 @@
 # SNU Simulator · 17 December 2026
 
-Local development build. Existing work checkpointed at 391f650. No deployment.
+Local development build. Latest committed checkpoint before this pass: `3166110`. This feature pass is committed on `main`. Nothing published or deployed.
 
 ## Run and verify
 
-- Run `npm run dev` for interactive development, `npm run build` for the static dist directory, and `node tools/check_pages.mjs` to smoke-test dist below /SNUSimulator/.
-- Run `npm test -- --workers=1` with local Chrome. All 11 tests passed in the final run. The research pack validator also passed. See [spawn](research/screenshots/spawn-high.jpg), [library](research/screenshots/library-photo-match.png), [D Block](research/screenshots/academic-d-front.png), [hostels](research/screenshots/hostel-courtyard-a.png) and [mobile](research/screenshots/game-mobile-map.png).
-- Use M for the guide, search, waypoint walk and travel. B toggles cycling, V changes view, G toggles flight, Space and Q change altitude, R attaches or releases a rope toward a nearby building. Wind and birds are opt-in. The clock uses India’s UTC+5:30 offset.
-- The fixed library spawn at 1280 × 720 CSS pixels, High, DPR 2, measured 67 draws, 603,508 triangles, WebGL error 0 and 4.12 ms per frame in a 60-frame render batch with readback at the ends. Browser cadence over 90 intervals was 29.35 FPS, median 33.3 ms and p95 33.4 ms. JS heap estimate 58.2 MB. Batch time is not GPU timer data or a sustained FPS guarantee. Earlier batch estimates varied. No physical mobile measurements.
-- Production subpath smoke test loaded four files, 300,620 bytes by local gzip estimate. One local run reached the ready state in 6.50 s with other tests active. Vite warns about a JS chunk over 500 kB uncompressed. No video, photos, map tiles or reference models in dist.
+- Local dev server: `http://127.0.0.1:5173` (`npm run dev -- --host 127.0.0.1 --port 5173`). The server was started and returned HTTP 200.
+- Production build: `npm run build` passed (TypeScript check + Vite build). `dist/assets/index-DzjnZj9X.js` is 788.03 kB minified (224.79 kB gzip); CSS 22.27 kB (5.56 kB gzip); HTML 4.45 kB (1.90 kB gzip). `node tools/check_pages.mjs` smoke-tests `dist` below `/SNUSimulator/`.
+- Automated browser tests: `npm test -- --workers=1` passed **15/15 in 2.4 min** (base world, environment views, gameplay, landmark views, revision, and the new feature spec). The research validator passed (411 features, 43 inventory records). Do not run the broad suite again for small edits; use focused tests.
+- Controls: WASD/arrows move, Shift sprints, Space jumps, B bicycle, V first/third-person view, E enters or leaves the Central Library ground floor, M opens the map/guide/search/tours, Esc pauses, F fullscreen, P pause, G flight, R rope, B bicycle. Guided tours and destination travel live in the map panel. Copy link in the map guide shares `?place=<id or exact name>`.
+- Performance at the fixed library spawn, 1280 × 720 CSS pixels, High, DPR 2 (latest run, 60-frame render batch with readback): **12.69 ms/frame, 66 draw calls, 693,964 triangles, WebGL error 0**, browser cadence p50 33.3 ms / p95 33.4 ms (about 27.3 FPS), JS heap about 70.4 MB. An earlier run of the same test measured 4.12 ms, 67 draw calls and 603,508 triangles; batch time varies with machine load and is not GPU timer data or a sustained FPS guarantee. No measurements on a physical phone or DPR 2 laptop screen.
 
-## Evidence and limitations
+## Implemented in this pass
 
-The 409-feature extract includes 51 building footprints, 86 road features and 183 paths. The library, academic blocks A–D and hostel family have revised builders. Corrected downward road normals and added continuous joins. [Directory reconciliation](research/campus-coverage.md) covers 64 Snoopy entries, with 24 verified name matches, 9 estimates and 31 unlocated. Name matches do not verify architectural details. The [visual index](research/visual-review.json) and [uncertainties](research/uncertainties.md) supersede earlier phase notes. Run `python3 tools/contact_sheets.py` with the local source videos, FFmpeg and Pillow to regenerate review sheets.
+- **Directory resolutions:** CnD → `way/393954586` (Food court, estimated), AnB → `way/393954587` (Food court, estimated), Shopping Arcade → `way/1330195549` shared with Pharmacy (Campus shop, estimated). Gym is a shared sports point at ISC; Gate 1 uses its OSM node. 7 names remain unresolved: Tower 6, Tower 9, F Block, Fruits Shop, Box Cricket, Inner Gate, Parking 3. All 64 names stay searchable; unresolved names have no pin or travel target.
+- **Architecture refinement:** hostels use warmer cream plaster, stronger string courses, narrower upper windows and richer red brick; Central Library uses lighter beige cladding and narrower teal glass bays; academic flanking panels use maroon/brown to match the supplied photo. These remain photo-estimated details.
+- **Central Library ground-floor interior:** lazy-loaded separate interior at a 12 km offset, with reading hall, shelves, tables, service desk, café corner, stairs, signs, warm lighting and its own collision. E enters on the forecourt and exits near the interior door. Layout is an estimated public design, not a survey.
+- **Invite-only multiplayer:** peer-to-peer WebRTC with manual invite and reply codes (gzip+base64 SDP, public STUN only, no server/account/database). One remote peer; position, facing, camera yaw, bike flag, speed, colours and style sync; avatar interpolation; disconnect and leave states. Fixed a status race where the connecting label could overwrite the connected state. Not tested across restrictive NATs or real remote networks.
+- **Guided tours and sharing:** four themed tours (Highlights, Academics, Residential, Sports) in the map panel; `?place=` deep links; Copy link button; guide notes for CnD, AnB and Shopping Arcade.
+- **Character customisation:** hairstyles (short, long, bun, cap), outfits (tee, hoodie, jacket), backpack toggle, saved with colour choices under `snu-simulator-style-v1`.
+- **Credits & sources sheet:** lists OpenStreetMap/ODbL, Snoopy as a reference, and supplied SNU videos/photos as reference-only.
 
-The architecture is still stylised. Library frontage, repeated hostel bays and the academic courts differ from the photos. Planting is sparser, the ground is flat and paths still end abruptly at some mapped endpoints. Buildings remain solid. The route is a waypoint sequence. Pedestrians follow short screened path segments. Flight and rope are keyboard-only. Simulated walkers, clock and sound have not had dedicated user testing.
+## Earlier work retained
 
-Next priority is licensed, contemporary mapping of the unresolved hostel, academic, retail and gate locations and entrances, then connected approach geometry, terrain, close-range detail and physical-device profiling. Public interiors and invite-only multiplayer are deferred. Full benchmark parity, continuous routes, complete campus coverage and 60 FPS remain unverified.
+- Rebuilt Central Library, academic blocks A–D and 20 residential buildings; repaired road/path triangle winding; improved trees, clouds, glazing, lighting and the student avatar; added flight, rope traversal, pedestrians, ambient sounds, discovery saving, minimap/full map, search, teleportation, spawn selection, quality presets and time-of-day/Asia/Kolkata clock.
+- Evidence: 411-feature OSM extract (51 building footprints, 86 roads, 183 paths, 2,720 trees as rule-based estimates). Directory reconciliation is in [campus-coverage](research/campus-coverage.md); assumptions and conflicts are in [uncertainties](research/uncertainties.md). Visual index in `research/visual-review.json`; screenshots in `research/screenshots/` (including `features-library-entrance.png`, `features-library-interior.png`, `features-multiplayer.png`).
+
+## Remaining limitations
+
+- Seven Snoopy names lack a verified physical placement. Building name matches do not verify architectural detail.
+- Architecture is still stylised. Library frontage, repeated hostel bays and academic courts differ from the photos. Planting is sparser than the real campus; terrain is flat; some OSM paths end abruptly.
+- Buildings are solid extruded footprints for collision; only the library ground floor is walkable inside. Interiors, furniture and the library café corner are estimated.
+- Guided walks and tours are waypoint sequences without pathfinding. Pedestrians follow short screened path segments.
+- Multiplayer is single-peer and needs manual code exchange; restrictive NATs may block direct connections. No relay server exists. Not verified on real remote networks or mobile devices.
+- Pointer lock, real mobile performance, physical-device touch and real fullscreen remain unverified in a normal browser window.

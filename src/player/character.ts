@@ -83,6 +83,26 @@ export const DEFAULT_CHARACTER_COLORS: CharacterColors = {
   bike: 0xb5533c,
 };
 
+export type HairStyle = 'short' | 'long' | 'bun' | 'cap';
+export type OutfitStyle = 'tee' | 'hoodie' | 'jacket';
+export interface CharacterStyle {
+  hairStyle: HairStyle;
+  outfit: OutfitStyle;
+  backpack: boolean;
+}
+export const HAIR_STYLES: { id: HairStyle; name: string }[] = [
+  { id: 'short', name: 'Short' },
+  { id: 'long', name: 'Long' },
+  { id: 'bun', name: 'Bun' },
+  { id: 'cap', name: 'Cap' },
+];
+export const OUTFIT_STYLES: { id: OutfitStyle; name: string }[] = [
+  { id: 'tee', name: 'T-shirt' },
+  { id: 'hoodie', name: 'Hoodie' },
+  { id: 'jacket', name: 'Jacket' },
+];
+export const DEFAULT_CHARACTER_STYLE: CharacterStyle = { hairStyle: 'short', outfit: 'tee', backpack: true };
+
 // ---------------------------------------------------------------------------
 // Geometry helpers (all vertex-coloured; one shared material per character).
 // ---------------------------------------------------------------------------
@@ -121,40 +141,91 @@ function tube(
 }
 
 /** Torso, head, hair and face, in coordinates local to the hip pivot (y = 0). */
-export function buildBodyGeometry(c: CharacterColors): THREE.BufferGeometry {
+export function buildBodyGeometry(
+  c: CharacterColors,
+  style: CharacterStyle = DEFAULT_CHARACTER_STYLE,
+): THREE.BufferGeometry {
   const torso = new THREE.CylinderGeometry(0.185, 0.16, 0.54, 12, 1);
   torso.scale(1.24, 1, 0.72);
   torso.translate(0, 0.34, 0);
   paintGeometry(torso, c.shirt);
-  const hair = new THREE.SphereGeometry(0.147, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.56);
-  hair.scale(0.99, 1.0, 1.04);
-  hair.translate(0, 0.785, -0.008);
-  paintGeometry(hair, c.hair);
-  return mergeColored([
+  const parts: THREE.BufferGeometry[] = [
     capsule(0.17, 0.14, 0, 0.1, 0, c.trousers),
     torso,
     sphere(.214,0,.50,0,c.shirt,1.11,.56,.65),
-    // Soft backpack, zipped pouch and shoulder straps.
-    sphere(.17,0,.325,-.151,0x273a49,1,1.35,.59),
-    sphere(.13,0,.243,-.218,0x42576a,1,.74,.34),
-    box(.056,.033,.012,0,.272,-.261,0xdaab66),
-    ...[-1,1].flatMap(s => [
-      tube(.13*s,.56,-.14,.13*s,.58,.10,.024,0x273a49),
-      tube(.13*s,.58,.10,.15*s,.24,.09,.023,0x273a49),
-    ]),
+  ];
+  // Outfit layers: a plain tee, a hoodie with hood and pocket, or a zipped jacket.
+  if (style.outfit === 'hoodie') {
+    const dark = new THREE.Color(c.shirt).multiplyScalar(0.84).getHex();
+    parts.push(
+      sphere(.145, 0, .585, -.105, c.shirt, 1.45, .78, .9),
+      sphere(.118, 0, .225, .152, dark, 1.2, .62, .22),
+      capsule(.011, .09, -.05, .45, .152, 0xe8e2d4),
+      capsule(.011, .09, .05, .45, .152, 0xe8e2d4),
+    );
+  } else if (style.outfit === 'jacket') {
+    const dark = new THREE.Color(c.shirt).multiplyScalar(0.72).getHex();
+    parts.push(
+      box(.03, .5, .02, 0, .35, .146, dark),
+      box(.17, .07, .06, 0, .59, .105, dark),
+      box(.095, .05, .05, -.085, .575, .12, dark),
+      box(.095, .05, .05, .085, .575, .12, dark),
+      capsule(.172, .03, 0, .095, 0, dark),
+    );
+  }
+  if (style.backpack) {
+    parts.push(
+      // Soft backpack, zipped pouch and shoulder straps.
+      sphere(.17,0,.325,-.151,0x273a49,1,1.35,.59),
+      sphere(.13,0,.243,-.218,0x42576a,1,.74,.34),
+      box(.056,.033,.012,0,.272,-.261,0xdaab66),
+      ...[-1,1].flatMap(s => [
+        tube(.13*s,.56,-.14,.13*s,.58,.10,.024,0x273a49),
+        tube(.13*s,.58,.10,.15*s,.24,.09,.023,0x273a49),
+      ]),
+    );
+  }
+  parts.push(
     capsule(0.055, 0.05, 0, 0.63, 0, c.skin),
     sphere(0.135, 0, 0.78, 0.005, c.skin, 0.95, 1.07, 0.98),
     // Ears
     sphere(0.028, -0.128, 0.78, 0.0, c.skin),
     sphere(0.028, 0.128, 0.78, 0.0, c.skin),
-    hair,
-    ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
-      .841+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
-    sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
     // Minimal face: two eyes.
     box(0.026, 0.03, 0.02, -0.048, 0.8, 0.128, 0x1d1a18),
     box(0.026, 0.03, 0.02, 0.048, 0.8, 0.128, 0x1d1a18),
-  ]);
+  );
+  // Hair styles. Each keeps the same head silhouette from every side.
+  if (style.hairStyle === 'long') {
+    parts.push(
+      sphere(0.147, 0, 0.785, -0.008, c.hair, 1.02, 1.0, 1.06),
+      sphere(.15, 0, .70, -.065, c.hair, 1.0, 1.15, .72),
+      sphere(.062, 0, .48, -.1, c.hair, 1.05, 2.15, .7),
+      sphere(.052, -.134, .70, -.01, c.hair, .62, 1.9, .95),
+      sphere(.052, .134, .70, -.01, c.hair, .62, 1.9, .95),
+    );
+  } else if (style.hairStyle === 'bun') {
+    parts.push(
+      sphere(0.147, 0, 0.785, -0.008, c.hair, .99, 1.0, 1.04),
+      sphere(.075, 0, .945, -.035, c.hair),
+      box(.05, .02, .03, 0, .895, -.08, new THREE.Color(c.hair).multiplyScalar(1.3).getHex()),
+    );
+  } else if (style.hairStyle === 'cap') {
+    parts.push(
+      sphere(.148, 0, .845, 0, c.shirt, 1.02, .74, 1.06),
+      box(.22, .022, .14, 0, .822, .15, c.shirt),
+      box(.04, .026, .04, 0, .895, -.1, new THREE.Color(c.shirt).multiplyScalar(.8).getHex()),
+      sphere(.13, 0, .74, -.03, c.hair, 1.0, .75, .85),
+    );
+  } else {
+    parts.push(
+      sphere(0.147, 0, 0.785, -0.008, c.hair, .99, 1.0, 1.04),
+      ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
+        .841+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
+      sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
+    );
+  }
+  return mergeColored(parts);
 }
 
 /** One arm, local to the shoulder pivot at the top. */
@@ -238,6 +309,8 @@ export interface CharacterHandle {
   bike: THREE.Group;
   setColors(colors: CharacterColors): void;
   getColors(): CharacterColors;
+  setStyle(style: CharacterStyle): void;
+  getStyle(): CharacterStyle;
   setBike(riding: boolean): void;
   setHidden(hidden: boolean): void;
   update(dt: number, pose: CharacterPose): void;
@@ -245,7 +318,10 @@ export interface CharacterHandle {
 
 const CHAR_SCALE = 0.96;
 
-export function createCharacter(initial: CharacterColors): CharacterHandle {
+export function createCharacter(
+  initial: CharacterColors,
+  initialStyle: CharacterStyle = DEFAULT_CHARACTER_STYLE,
+): CharacterHandle {
   const root = new THREE.Group();
   root.name = 'player-character';
   const human = new THREE.Group();
@@ -303,6 +379,7 @@ export function createCharacter(initial: CharacterColors): CharacterHandle {
   bike.add(frameMesh, wheelRear, wheelFront);
 
   let colors: CharacterColors = { ...initial };
+  let style: CharacterStyle = { ...initialStyle };
   let elapsed = 0;
 
   function applyColors(): void {
@@ -310,7 +387,7 @@ export function createCharacter(initial: CharacterColors): CharacterHandle {
       mesh.geometry.dispose();
       mesh.geometry = geometry;
     };
-    swap(bodyMesh, buildBodyGeometry(colors));
+    swap(bodyMesh, buildBodyGeometry(colors, style));
     swap(armLMesh, buildArmGeometry(colors));
     swap(armRMesh, buildArmGeometry(colors));
     swap(legLMesh, buildLegGeometry(colors));
@@ -400,6 +477,11 @@ export function createCharacter(initial: CharacterColors): CharacterHandle {
       applyColors();
     },
     getColors: () => ({ ...colors }),
+    setStyle(next) {
+      style = { ...next };
+      applyColors();
+    },
+    getStyle: () => ({ ...style }),
     setBike(riding) {
       bike.visible = riding;
     },

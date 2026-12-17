@@ -68,7 +68,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   // separate so its night emission follows the campus lighting model.
   const parts: THREE.BufferGeometry[] = [];
   const glass: THREE.BufferGeometry[] = [];
-  const stone = materials.libraryWall.color.clone().lerp(new THREE.Color(0xeecab0), 0.48);
+  const stone = materials.libraryWall.color.clone().lerp(new THREE.Color(0xedcdb0), 0.66);
   const white = materials.concrete.color;
   const steel = 0x3c4a4a;
   const add = (geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation, shade?: (y: number, i: number) => number) => {
@@ -186,7 +186,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
     const bays = Math.max(1, Math.round(wall.length / 5.1));
     for (let i = 0; i < bays; i++) {
       const along = wall.length * (i + 0.5) / bays;
-      const width = Math.min(2.05, wall.length / bays * 0.43);
+      const width = Math.min(1.72, wall.length / bays * 0.32);
       glass.push(wallBox(wall, along, 5.68, 0.09, width, 8.48, 0.02));
       for (const side of [-1, 1]) {
         add(wallBox(wall, along + side * (width / 2 + 0.05), 5.68, 0.23, 0.1, 8.48), white);
@@ -321,5 +321,11 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   panes.name = 'library-teal-glazing';
   structure.castShadow = structure.receiveShadow = panes.receiveShadow = true;
   group.add(structure, panes);
-  return { group, replacedIds: [] as string[] };
+  // Interaction point just outside the main entrance, on the forecourt apron.
+  const entrancePoint = {
+    x: entrance.midpoint[0] + Math.sin(entrance.yaw) * 5.0,
+    z: entrance.midpoint[1] + Math.cos(entrance.yaw) * 5.0,
+    yaw: entrance.yaw,
+  };
+  return { group, replacedIds: [] as string[], entrance: entrancePoint };
 }

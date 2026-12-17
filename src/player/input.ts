@@ -1,4 +1,4 @@
-export type InputAction = 'pause' | 'map' | 'view' | 'bike' | 'fly' | 'rope' | 'fullscreen';
+export type InputAction = 'pause' | 'map' | 'view' | 'bike' | 'fly' | 'rope' | 'fullscreen' | 'interact';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -67,7 +67,7 @@ export class InputManager {
     if (isTypingTarget(event.target)) return;
     const code = event.code;
     const isAction =
-      code === 'KeyP' || code === 'KeyM' || code === 'KeyV' || code === 'KeyB' || code === 'KeyF' || code === 'KeyG' || code === 'KeyR';
+      code === 'KeyP' || code === 'KeyM' || code === 'KeyV' || code === 'KeyB' || code === 'KeyF' || code === 'KeyG' || code === 'KeyR' || code === 'KeyE';
     // Pause key also works while paused so the player can resume with the keyboard.
     if (this.enabled || code === 'KeyP') {
       if (isAction && !event.repeat) {
@@ -78,6 +78,7 @@ export class InputManager {
           else if (code === 'KeyB') this.onAction('bike');
           else if (code === 'KeyG') this.onAction('fly');
           else if (code === 'KeyR') this.onAction('rope');
+          else if (code === 'KeyE') this.onAction('interact');
           else if (code === 'KeyF') this.onAction('fullscreen');
         }
       }

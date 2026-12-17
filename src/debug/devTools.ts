@@ -25,6 +25,18 @@ export interface DevEnvironmentControls {
   openMap?(): void;
   closeMap?(): void;
   openSheet?(name: SheetName): void;
+  onInteract?(): void;
+  libraryEntrance?: { x: number; z: number; yaw: number };
+  interior?: { enter(): void; exit(): void; readonly inside: boolean };
+  multiplayer?: {
+    host(name: string): Promise<string>;
+    join(code: string, name: string): Promise<string>;
+    accept(code: string, name: string): Promise<void>;
+    leave(): void;
+    readonly connected: boolean;
+    readonly status: string;
+    remote(): { x: number; z: number; name: string; targetX: number; targetZ: number } | null;
+  };
   player?: PlayerController;
   collisionWorld?: CollisionWorld;
   map?: CampusMap;
@@ -72,6 +84,12 @@ export function installDevTools(
     openMap() { env?.openMap?.(); renderFrame(); },
     closeMap() { env?.closeMap?.(); renderFrame(); },
     openSheet(name: SheetName) { env?.openSheet?.(name); renderFrame(); },
+    interact() { env?.onInteract?.(); renderFrame(); },
+    libraryEntrance: env?.libraryEntrance ?? null,
+    interiorState() { return env?.interior ? { inside: env.interior.inside } : null; },
+    enterInterior() { env?.interior?.enter(); renderFrame(); return env?.interior?.inside ?? false; },
+    exitInterior() { env?.interior?.exit(); renderFrame(); return env?.interior?.inside ?? false; },
+    multiplayer: env?.multiplayer ?? null,
     enterFreeCamera() {
       env?.enterFreeCamera?.();
       renderFrame();

@@ -96,6 +96,30 @@ function widthFromFeature(feature: CampusFeature): number {
   return 6.5;
 }
 
+function entryKind(category: string): PlaceKind | null {
+  switch (category) {
+    case 'food': case 'dining': return 'dining';
+    case 'essential': return 'services';
+    case 'healthcare': return 'services';
+    case 'landmark': return 'landmark';
+    case 'green-space': return 'park';
+    case 'sports': return 'sports';
+    case 'academic': return 'academic';
+    case 'hostel': return 'hostel';
+    default: return null;
+  }
+}
+
+function entryCategory(category: string): string {
+  switch (category) {
+    case 'food': return 'Food court';
+    case 'essential': return 'Campus shop';
+    case 'green-space': return 'Green space';
+    case 'healthcare': return 'Healthcare';
+    default: return category.charAt(0).toUpperCase() + category.slice(1);
+  }
+}
+
 function classify(feature: CampusFeature): { kind: PlaceKind; category: string } {
   const p = feature.properties;
   const tags = p.tags;
@@ -189,8 +213,14 @@ export class CampusMap {
       const key = `${displayName}|${classify(feature).kind}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      // Keep the tag-derived kind for most buildings. Only named food venues on
+      // unnamed footprints and the UAC override change the display category.
+      const base = classify(feature);
       const { kind, category } = entry?.id === 'uac'
-        ? {kind: 'landmark' as const, category:'Student activities'} : classify(feature);
+        ? { kind: 'landmark' as const, category: 'Student activities' }
+        : entry && entry.category === 'food'
+          ? { kind: 'dining' as const, category: 'Food court' }
+          : base;
       const [x, z] = centroidOf(feature, poly);
       const trigger = kind === 'library' ? 42 : kind === 'lake' ? 10 : kind === 'sports' ? 8 : kind === 'park' ? 8 : 13;
       const shortName = SHORT_NAMES[displayName] ?? displayName;
@@ -204,7 +234,8 @@ export class CampusMap {
     for (const row of this.directory.filter(r => r.shared)) {
       const host = this.places.find(p => p.id === row.geometry_ref);
       if (host) this.places.push({...host, id: 'poi/' + row.id, host: host.id,
-        name: row.name, shortName: row.name, category: row.category, primary: false});
+        name: row.name, shortName: row.name, category: entryCategory(row.category),
+        kind: entryKind(row.category) ?? host.kind, primary: false});
     }
     // Navigation waypoints that are not OSM features (for example a courtyard
     // gathering spot). They are estimated UI labels, never geometry.

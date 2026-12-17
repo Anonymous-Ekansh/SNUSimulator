@@ -4,6 +4,8 @@ Date: 2026-12-17
 
 This phase turns the reconstructed campus into a playable browser exploration simulator. The application title is **SNU Simulator**. No interface element, branding or asset is copied from Stanford Simulator.
 
+> **Later update (17 December 2026):** this document is the phase-5 record. Multiplayer, the Central Library ground-floor interior, guided tours, share links, extended character styles, campus audio/pedestrians/clock and later directory resolutions are covered in [PROJECT_STATUS](../PROJECT_STATUS.md) and [uncertainties](uncertainties.md). Statements below such as "no multiplayer" or "no audio or NPCs" describe phase 5 only and are superseded.
+
 ## Scope delivered
 
 - Third-person controller with optional first-person mode; WASD/arrow movement, mouse look, walking, sprinting, jumping, smooth acceleration and deceleration, character rotation, camera collision handling.

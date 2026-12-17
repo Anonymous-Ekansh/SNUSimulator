@@ -204,8 +204,9 @@
       "id": "shopping-arcade",
       "name": "Shopping Arcade",
       "category": "essential",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/1330195549",
+      "status": "estimated",
+      "shared": true
     },
     {
       "id": "minimart",
@@ -225,15 +226,15 @@
       "id": "cnd",
       "name": "CnD",
       "category": "food",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/393954586",
+      "status": "estimated"
     },
     {
       "id": "anb",
       "name": "AnB",
       "category": "food",
-      "geometry_ref": null,
-      "status": "unresolved"
+      "geometry_ref": "way/393954587",
+      "status": "estimated"
     },
     {
       "id": "sarc-food-court",

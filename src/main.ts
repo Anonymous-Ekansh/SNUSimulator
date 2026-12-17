@@ -12,11 +12,17 @@ import { CollisionWorld } from './player/collisionWorld';
 import {
   CHARACTER_OPTIONS,
   DEFAULT_CHARACTER_COLORS,
+  DEFAULT_CHARACTER_STYLE,
+  HAIR_STYLES,
+  OUTFIT_STYLES,
   createCharacter,
   type CharacterColorKey,
   type CharacterColors,
+  type CharacterStyle,
 } from './player/character';
 import { PlayerController } from './player/controller';
+import { buildLibraryInterior } from './interiors/libraryInterior';
+import { MultiplayerSession, type NetPlayerState } from './multiplayer/multiplayer';
 import { InputManager } from './player/input';
 import { SPAWN_POINTS, findSpawn } from './player/spawns';
 import { CampusMap, type MapPlace } from './ui/campusMap';
@@ -32,6 +38,7 @@ const retryButton = document.querySelector<HTMLButtonElement>('#retry-button')!;
 
 const SETTINGS_KEY = 'snu-simulator-settings-v1';
 const COLORS_KEY = 'snu-simulator-character-v1';
+const STYLE_KEY = 'snu-simulator-style-v1';
 const LEGACY_SETTINGS_KEY = 'nadar-trails-settings-v1';
 const LEGACY_COLORS_KEY = 'nadar-trails-character-v1';
 const DEFAULT_SPAWN = 'library-forecourt';
@@ -103,6 +110,29 @@ function loadSavedColors(): CharacterColors {
 function saveColors(colors: CharacterColors): void {
   try {
     localStorage.setItem(COLORS_KEY, JSON.stringify(colors));
+  } catch {
+    // ignore
+  }
+}
+
+function loadSavedStyle(): CharacterStyle {
+  const out: CharacterStyle = { ...DEFAULT_CHARACTER_STYLE };
+  try {
+    const raw = localStorage.getItem(STYLE_KEY);
+    if (!raw) return out;
+    const parsed = JSON.parse(raw) as Partial<CharacterStyle>;
+    if (HAIR_STYLES.some((option) => option.id === parsed.hairStyle)) out.hairStyle = parsed.hairStyle!;
+    if (OUTFIT_STYLES.some((option) => option.id === parsed.outfit)) out.outfit = parsed.outfit!;
+    if (typeof parsed.backpack === 'boolean') out.backpack = parsed.backpack;
+  } catch {
+    // Use the defaults when storage is blocked.
+  }
+  return out;
+}
+
+function saveStyle(style: CharacterStyle): void {
+  try {
+    localStorage.setItem(STYLE_KEY, JSON.stringify(style));
   } catch {
     // ignore
   }
@@ -190,16 +220,110 @@ async function start(): Promise<void> {
   const shared = new URLSearchParams(location.search).get('start');
   let spawnId = SPAWN_POINTS.find(s => s.id === shared)?.id ?? saved.spawnId ?? DEFAULT_SPAWN;
   let colors = loadSavedColors();
+  let style = loadSavedStyle();
 
   // ---------------- Player systems ----------------
   const collision = new CollisionWorld(world.environment.index, world.environment.obstacles);
   const people = walkers(scene,world.environment.index,collision);
-  const character = createCharacter(colors);
+  const character = createCharacter(colors, style);
   character.root.visible = false;
   scene.add(character.root);
   const player = new PlayerController(camera, collision, character);
   scene.add(player.rope);
   const input = new InputManager(renderer.domElement);
+
+  // ---------------- Lazy public interior (Central Library ground floor) ----------------
+  let libraryInterior: ReturnType<typeof buildLibraryInterior> | null = null;
+  let insideLibrary = false;
+  let savedOutside = { x: 0, z: 0, yaw: 0 };
+  let interactionMode: 'library-enter' | 'library-exit' | null = null;
+  function ensureInterior(): ReturnType<typeof buildLibraryInterior> {
+    if (!libraryInterior) {
+      libraryInterior = buildLibraryInterior();
+      scene.add(libraryInterior.group);
+    }
+    return libraryInterior;
+  }
+
+  // ---------------- Invite-only multiplayer ----------------
+  let localName = 'Student';
+  const remoteState: {
+    character: ReturnType<typeof createCharacter> | null;
+    target: NetPlayerState | null;
+    x: number; z: number; phase: number;
+  } = { character: null, target: null, x: 0, z: 0, phase: 0 };
+  function clearRemote(): void {
+    if (remoteState.character) {
+      scene.remove(remoteState.character.root);
+      remoteState.character = null;
+    }
+    remoteState.target = null;
+  }
+  function applyRemoteState(state: NetPlayerState): void {
+    let ch = remoteState.character;
+    if (!ch) {
+      ch = createCharacter(state.colors, state.style);
+      ch.root.name = 'remote-player';
+      scene.add(ch.root);
+      remoteState.character = ch;
+      remoteState.x = state.x;
+      remoteState.z = state.z;
+    } else {
+      if (JSON.stringify(ch.getColors()) !== JSON.stringify(state.colors)) ch.setColors(state.colors);
+      if (JSON.stringify(ch.getStyle()) !== JSON.stringify(state.style)) ch.setStyle(state.style);
+    }
+    ch.root.visible = true;
+    ch.setBike(state.bike);
+    remoteState.target = state;
+  }
+  function updateRemote(dt: number): void {
+    const ch = remoteState.character;
+    const target = remoteState.target;
+    if (!ch || !target) return;
+    const k = 1 - Math.exp(-10 * Math.max(0.001, dt));
+    const prevX = remoteState.x;
+    const prevZ = remoteState.z;
+    remoteState.x += (target.x - remoteState.x) * k;
+    remoteState.z += (target.z - remoteState.z) * k;
+    const moved = dt > 0 ? Math.hypot(remoteState.x - prevX, remoteState.z - prevZ) / dt : target.speed;
+    const speed = Math.max(moved, target.speed * 0.25);
+    remoteState.phase += speed * dt * ((Math.PI * 2) / 3.4);
+    ch.root.position.set(remoteState.x, target.y, remoteState.z);
+    let diff = (target.facing - ch.root.rotation.y) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    ch.root.rotation.y += diff * k;
+    ch.update(dt, {
+      speed,
+      phase: remoteState.phase,
+      grounded: true,
+      bike: target.bike,
+    });
+  }
+  const multiplayer = new MultiplayerSession({
+    onStatus: (status, detail) => {
+      const labels: Record<string, string> = {
+        idle: 'Not connected.',
+        hosting: detail ?? 'Waiting for a reply code.',
+        joining: detail ?? 'Preparing reply code…',
+        connecting: detail ?? 'Connecting…',
+        connected: 'Connected to ' + multiplayer.peerName + '.',
+        disconnected: detail ?? 'Disconnected.',
+        error: detail ?? 'Connection error.',
+      };
+      ui?.setMultiplayerStatus(labels[status] ?? status, status === 'connected');
+      if (status === 'disconnected' || status === 'idle') clearRemote();
+    },
+    onConnected: (name) => {
+      ui?.showToast('Connected with ' + name);
+      ui?.setMultiplayerStatus('Connected to ' + name + '.', true);
+    },
+    onRemoteState: (state) => applyRemoteState(state),
+    onDisconnected: (detail) => {
+      clearRemote();
+      ui?.showToast(detail || 'Multiplayer ended');
+    },
+  });
 
   // Estimated navigation waypoints that have no OSM polygon (UI labels only, not geometry).
   const navPlaces: MapPlace[] = [
@@ -209,6 +333,13 @@ async function start(): Promise<void> {
     { id: 'nav-academic-blocks', name: 'Academic Blocks', shortName: 'Academic Blocks', category: 'Academic area', kind: 'academic', x: 96, z: -140, poly: null, trigger: 18, primary: false, area: 0 },
   ];
   const map = new CampusMap(dataset, world.environment.index, navPlaces);
+  // Shareable location link: ?place=<place id or exact name> starts there.
+  const sharedPlaceParam = new URLSearchParams(location.search).get('place');
+  let pendingPlace: MapPlace | null = sharedPlaceParam
+    ? map.places.find((p) => p.id === sharedPlaceParam)
+      ?? map.places.find((p) => p.name.toLowerCase() === sharedPlaceParam.toLowerCase())
+      ?? null
+    : null;
   setProgress('Preparing map, interface and controls…', 0.9);
 
   // ---------------- Environment panel (dev validation mode only) ----------------
@@ -291,6 +422,13 @@ async function start(): Promise<void> {
     if (persist) saveColors(colors);
   }
 
+  function applyStyle(next: CharacterStyle, persist = true): void {
+    style = { ...next };
+    character.setStyle(style);
+    ui?.setStyle(style);
+    if (persist) saveStyle(style);
+  }
+
   function formatHour(value: number): string {
     const wrapped = ((value % 24) + 24) % 24;
     const h = Math.floor(wrapped);
@@ -361,8 +499,16 @@ async function start(): Promise<void> {
       saveSettings({ spawnId });
     }
     if (!resume) {
-      const point = findSpawn(spawnId);
-      player.teleport(point.x, point.z, point.yaw);
+      if (pendingPlace) {
+        const target = pendingPlace;
+        const spot = collision.nearestFree(target.x, target.z, 0.55);
+        player.teleport(spot.x, spot.z, Math.atan2(spot.x - target.x, spot.z - target.z));
+        ui.setDestination(target);
+        pendingPlace = null;
+      } else {
+        const point = findSpawn(spawnId);
+        player.teleport(point.x, point.z, point.yaw);
+      }
       currentPlace = null;
     }
     mode = 'explore';
@@ -396,7 +542,84 @@ async function start(): Promise<void> {
     input.requestPointerLock();
   }
 
+  function resetInterior(): void {
+    if (!insideLibrary) return;
+    insideLibrary = false;
+    if (libraryInterior) libraryInterior.group.visible = false;
+    world.root.visible = true;
+    lighting.setInterior(false);
+    player.setCollision(collision);
+    interactionMode = null;
+    ui?.setInteraction(null);
+  }
+
+  function updateInteraction(): void {
+    if (mode !== 'explore') {
+      if (interactionMode) {
+        interactionMode = null;
+        ui.setInteraction(null);
+      }
+      return;
+    }
+    if (insideLibrary && libraryInterior) {
+      const near = Math.hypot(player.x - libraryInterior.exit.x, player.z - libraryInterior.exit.z) < 1.8;
+      const next = near ? 'library-exit' : null;
+      if (next !== interactionMode) {
+        interactionMode = next;
+        ui.setInteraction(near ? 'Exit Central Library' : null);
+      }
+      return;
+    }
+    const entrance = world.libraryEntrance;
+    const near = entrance ? Math.hypot(player.x - entrance.x, player.z - entrance.z) < 6.5 : false;
+    const next = near ? 'library-enter' : null;
+    if (next !== interactionMode) {
+      interactionMode = next;
+      ui.setInteraction(near ? 'Enter Central Library' : null);
+    }
+  }
+
+  function enterInterior(): void {
+    if (insideLibrary || mode !== 'explore') return;
+    const interior = ensureInterior();
+    if (player.bike) player.setBike(false);
+    savedOutside = { x: player.x, z: player.z, yaw: player.camYaw };
+    insideLibrary = true;
+    world.root.visible = false;
+    interior.group.visible = true;
+    lighting.setInterior(true);
+    player.setCollision(interior.collision);
+    player.teleport(interior.entry.x, interior.entry.z, interior.entry.yaw);
+    interactionMode = null;
+    ui.setInteraction(null);
+    ui.showToast('Central Library · ground floor');
+    input.resetTransient();
+    input.requestPointerLock();
+  }
+
+  function leaveInterior(): void {
+    if (!insideLibrary) return;
+    insideLibrary = false;
+    if (libraryInterior) libraryInterior.group.visible = false;
+    world.root.visible = true;
+    lighting.setInterior(false);
+    player.setCollision(collision);
+    player.teleport(savedOutside.x, savedOutside.z, savedOutside.yaw);
+    interactionMode = null;
+    ui.setInteraction(null);
+    ui.showToast('Back on the library forecourt');
+    input.resetTransient();
+    input.requestPointerLock();
+  }
+
+  function doInteract(): void {
+    if (mode !== 'explore') return;
+    if (interactionMode === 'library-enter') enterInterior();
+    else if (interactionMode === 'library-exit') leaveInterior();
+  }
+
   function returnToTitle(): void {
+    resetInterior();
     ui.closeSheet();
     input.setEnabled(false);
     input.releasePointerLock();
@@ -459,6 +682,7 @@ async function start(): Promise<void> {
     initialHour: hour,
     initialSpawnId: spawnId,
     initialColors: colors,
+    initialStyle: style,
     handlers: {
       onExplore: (id) => enterExplore(id, false),
       onResume: () => resume(),
@@ -511,6 +735,26 @@ async function start(): Promise<void> {
       },
       onMapOpen: () => openMap(),
       onMapClose: () => closeMap(),
+      onStyleChange: (next) => applyStyle(next),
+      onInteract: () => doInteract(),
+      onCreateInvite: async (name) => {
+        localName = name.trim() || 'Student';
+        clearRemote();
+        return multiplayer.host(localName);
+      },
+      onJoinInvite: async (name, code) => {
+        localName = name.trim() || 'Student';
+        clearRemote();
+        return multiplayer.join(code, localName);
+      },
+      onAcceptAnswer: async (code, name) => {
+        if (name.trim()) localName = name.trim();
+        await multiplayer.acceptAnswer(code, localName);
+      },
+      onLeaveMultiplayer: () => {
+        multiplayer.leave();
+        clearRemote();
+      },
     },
   });
 
@@ -524,6 +768,7 @@ async function start(): Promise<void> {
     if (action === 'map') openMap();
     else if (action === 'fly') ui.showToast(player.toggleFlight());
     else if (action === 'rope') ui.showToast(player.toggleRope());
+    else if (action === 'interact') doInteract();
     else if (action === 'fullscreen') toggleFullscreen();
     else if (action === 'bike') {
       const riding = player.toggleBike();
@@ -621,8 +866,10 @@ async function start(): Promise<void> {
     if (mode === 'free') {
       controls.enabled = true;
       controls.update();
-      lighting.update(camera, controls.target);
-      world.environment.update(camera, dt);
+      if (!insideLibrary) {
+        lighting.update(camera, controls.target);
+        world.environment.update(camera, dt);
+      }
     } else if (mode === 'title') {
       controls.enabled = false;
       const fov = titleCamera(titleClock, camera.position, tmpTarget);
@@ -631,15 +878,21 @@ async function start(): Promise<void> {
         camera.updateProjectionMatrix();
       }
       camera.lookAt(tmpTarget);
-      lighting.update(camera, tmpTarget);
-      world.environment.update(camera, dt);
+      if (!insideLibrary) {
+        lighting.update(camera, tmpTarget);
+        world.environment.update(camera, dt);
+      }
     } else {
       controls.enabled = false;
       tmpTarget.set(player.x, player.y, player.z);
-      lighting.update(camera, tmpTarget);
-      world.environment.update(camera, dt);
+      if (!insideLibrary) {
+        lighting.update(camera, tmpTarget);
+        world.environment.update(camera, dt);
+      }
     }
-    people(mode === 'title' || mode === 'explore' ? dt : 0,camera,density.valueAsNumber/100);
+    const peopleDt = (mode === 'title' || mode === 'explore') && !insideLibrary ? dt : 0;
+    people(peopleDt, camera, insideLibrary ? 0 : density.valueAsNumber / 100);
+    updateRemote(dt);
     renderer.render(scene, camera);
   }
 
@@ -671,13 +924,19 @@ async function start(): Promise<void> {
       drawScene(dt);
     } else if (mode === 'explore') {
       player.update(dt, input);
-      if (player.grounded && player.y === 0) {
+      if (!insideLibrary && player.grounded && player.y === 0) {
         const index = world.environment.index;
         character.root.position.y = index.pathClearance(player.x,player.z,false) <= 0 ? .215
           : index.pathClearance(player.x,player.z,true) <= 0 ? .17 : .04;
       }
+      updateInteraction();
+      if (!insideLibrary && multiplayer.connected) {
+        multiplayer.sendState({ name: localName, x: player.x, y: player.y, z: player.z,
+          facing: player.facing, camYaw: player.camYaw, bike: player.bike, speed: player.speed,
+          colors, style });
+      }
       placeAccum += dt;
-      if (placeAccum > 0.18) refreshPlace();
+      if (placeAccum > 0.18 && !insideLibrary) refreshPlace();
       pushHud(dt);
       drawScene(dt);
     } else if (mode === 'paused') {
@@ -716,6 +975,24 @@ async function start(): Promise<void> {
     openMap,
     closeMap,
     openSheet: (name: SheetName) => ui.openSheet(name),
+    onInteract: () => doInteract(),
+    libraryEntrance: world.libraryEntrance,
+    interior: {
+      get inside() { return insideLibrary; },
+      enter: () => enterInterior(),
+      exit: () => leaveInterior(),
+    },
+    multiplayer: {
+      host: (name: string) => { localName = name.trim() || 'Student'; return multiplayer.host(localName); },
+      join: (code: string, name: string) => { localName = name.trim() || 'Student'; return multiplayer.join(code, localName); },
+      accept: (code: string, name: string) => multiplayer.acceptAnswer(code, name),
+      leave: () => { multiplayer.leave(); clearRemote(); },
+      get connected() { return Boolean(multiplayer.connected); },
+      get status() { return multiplayer.status; },
+      remote: () => remoteState.character && remoteState.target
+        ? { x: remoteState.x, z: remoteState.z, name: remoteState.target.name, targetX: remoteState.target.x, targetZ: remoteState.target.z }
+        : null,
+    },
     player,
     collisionWorld: collision,
     map,

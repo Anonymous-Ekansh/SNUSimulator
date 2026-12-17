@@ -17,6 +17,9 @@ export interface LightingHandle {
   sun: THREE.DirectionalLight;
   setTimeOfDay(hours: number): void;
   setQuality(quality: QualityLevel): void;
+  /** Switches between outdoor daylight and a warm indoor lighting model. */
+  setInterior(active: boolean): void;
+  isInterior(): boolean;
   update(camera: THREE.PerspectiveCamera, target: THREE.Vector3): void;
   getTimeOfDay(): number;
   getState(): LightingState;
@@ -300,6 +303,7 @@ export function createLightingRig(
   let night = 0;
   let exposure = 0.98;
   let shadowRadius = QUALITY_PRESETS.high.shadowRadius;
+  let interior = false;
 
   const uniform = (name: string) => skyMaterial.uniforms[name] as { value: number | THREE.Color | THREE.Vector3 };
 
@@ -363,6 +367,16 @@ export function createLightingRig(
     materials.tealGlass.emissiveIntensity = 0.4 * emissive;
     materials.lampGlass.emissiveIntensity = 2.6 * emissive;
     materials.lampGlow.opacity = 0.5 * emissive;
+    sky.visible = !interior;
+    if (interior) {
+      // Warm, dim ambient so the interior point lights and fixtures read clearly.
+      hemisphere.intensity = 0.34;
+      hemisphere.color.setHex(0xffe8cf);
+      hemisphere.groundColor.setHex(0x5b4c40);
+      sun.intensity *= 0.05;
+      renderer.toneMappingExposure = 1.05;
+      (scene.fog as THREE.FogExp2).density = 0.00001;
+    }
   }
 
   function setQuality(quality: QualityLevel): void {
@@ -386,6 +400,7 @@ export function createLightingRig(
   const focus = new THREE.Vector3();
   function update(camera: THREE.PerspectiveCamera, target: THREE.Vector3): void {
     sky.position.copy(camera.position);
+    if (interior) return;
     const texel = 2 * shadowRadius / sun.shadow.mapSize.x;
     focus.copy(target).divideScalar(texel).round().multiplyScalar(texel);
     sun.position.copy(focus).addScaledVector(activeDir, 520);
@@ -400,6 +415,12 @@ export function createLightingRig(
     sun,
     setTimeOfDay: applyHour,
     setQuality,
+    setInterior(active: boolean) {
+      if (interior === active) return;
+      interior = active;
+      applyHour(hour);
+    },
+    isInterior: () => interior,
     update,
     getTimeOfDay: () => hour,
     getState: () => ({

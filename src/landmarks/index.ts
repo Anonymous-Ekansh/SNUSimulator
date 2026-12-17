@@ -24,6 +24,7 @@ export interface LandmarkResult {
   calls: number;
   materials: LandmarkMaterials;
   courtyards: CourtyardAnchor[];
+  libraryEntrance?: { x: number; z: number; yaw: number };
 }
 
 function asPolygons(feature: CampusFeature): PolygonRings[] {
@@ -95,12 +96,14 @@ export function buildLandmarks(
   );
 
   // --- Central Library ---
+ let libraryEntrance: { x: number; z: number; yaw: number } | undefined;
   const libraryFeature = buildings.find((f) => f.properties.name === 'Central Library');
   if (libraryFeature) {
     const ring = asPolygons(libraryFeature)[0][0];
     const library = buildCentralLibrary(ring, materials, requests);
     group.add(library.group);
     replacedIds.add(libraryFeature.id);
+    libraryEntrance = library.entrance;
   }
 
   // --- Hostel clusters: named OSM hostels plus unnamed dormitory footprints ---
@@ -230,5 +233,6 @@ export function buildLandmarks(
     calls: counts.calls,
     materials,
     courtyards: courtyardAnchors,
+    libraryEntrance,
   };
 }

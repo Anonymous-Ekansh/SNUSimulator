@@ -44,6 +44,7 @@ export interface WorldResult {
   uncertainLayer: THREE.Group;
   materials: MaterialLibrary;
   environment: EnvironmentHandle;
+  libraryEntrance?: { x: number; z: number; yaw: number };
 }
 
 interface HeightResult { height: number; confidence: HeightConfidence }
@@ -270,6 +271,7 @@ export function buildWorld(dataset: CampusDataset): WorldResult {
     uncertainLayer: buildingResult.uncertainLayer,
     materials,
     environment,
+    libraryEntrance: landmarks.libraryEntrance,
     stats: {
       features: dataset.features.length,
       buildings: buildingResult.buildings,

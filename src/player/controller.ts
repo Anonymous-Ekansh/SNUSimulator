@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BlockReason, CollisionWorld } from './collisionWorld';
+import type { InteriorCollision } from './interiorCollision';
 import type { CharacterHandle } from './character';
 import { terrainHeight } from './terrain';
 
@@ -139,7 +140,7 @@ export class PlayerController {
   blocked: BlockReason = null;
 
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly collision: CollisionWorld;
+  private collision: CollisionWorld | InteriorCollision;
   private stepPhase = 0;
   sensitivity = 1;
   pace = 1;
@@ -147,7 +148,7 @@ export class PlayerController {
   private fov = THIRD_PERSON_FOV;
   private readonly lookTarget = new THREE.Vector3();
 
-  constructor(camera: THREE.PerspectiveCamera, collision: CollisionWorld, character: CharacterHandle) {
+  constructor(camera: THREE.PerspectiveCamera, collision: CollisionWorld | InteriorCollision, character: CharacterHandle) {
     this.rope.visible = false;
     this.rope.frustumCulled = false;
     this.camera = camera;
@@ -155,6 +156,11 @@ export class PlayerController {
     this.character = character;
     this.camera.fov = THIRD_PERSON_FOV;
     this.camera.updateProjectionMatrix();
+  }
+
+  /** Swap the active collision model, for example when entering an interior. */
+  setCollision(next: CollisionWorld | InteriorCollision): void {
+    this.collision = next;
   }
 
   teleport(x: number, z: number, camYaw?: number): { x: number; z: number; moved: boolean } {

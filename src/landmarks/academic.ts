@@ -188,9 +188,9 @@ function portal(s: Skin, w: WallSegment, top: number, letter: string) {
     s.stone.push(wallBox(w, pier, (top + 1) / 2, 2.2, w.length * .145, top + 1, -1.45));
     s.stone.push(wallBox(w, pier, top + 1, 2.4, w.length * .156, .17, -1.55));
     for (let i = 0; i < 4; i++) {
-      s.frame.push(face(w, pier, (i + .52) * top / 4.25, 1.23, top * .13, .78));
+      s.frame.push(paintGeometry(face(w, pier, (i + .52) * top / 4.25, 1.23, top * .13, .78), 0x7a3f35));
     }
-    for (let i = -1; i <= 1; i++) s.frame.push(face(w, pier + i * .79, top, .22, 1.26, .78));
+    for (let i = -1; i <= 1; i++) s.frame.push(paintGeometry(face(w, pier + i * .79, top, .22, 1.26, .78), 0x5f342d));
     for (const shift of [1.6, 3.3]) {
       s.stone.push(wallBox(w, x + shift * side, 1.49, .2, .14, 2.78, -.09));
     }

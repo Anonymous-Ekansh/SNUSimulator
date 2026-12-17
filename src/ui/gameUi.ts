@@ -5,13 +5,16 @@ import type { InputManager } from '../player/input';
 import type { SpawnPoint } from '../player/spawns';
 import {
   CHARACTER_OPTIONS,
+  HAIR_STYLES,
+  OUTFIT_STYLES,
   type CharacterColorKey,
   type CharacterColors,
+  type CharacterStyle,
 } from '../player/character';
 import type { CampusMap, MapPlace } from './campusMap';
 
 export type AppMode = 'loading' | 'title' | 'explore' | 'paused' | 'map' | 'free';
-export type SheetName = 'settings' | 'character' | 'controls';
+export type SheetName = 'settings' | 'character' | 'controls' | 'multiplayer' | 'credits';
 
 export interface UiHandlers {
   onExplore(spawnId: string): void;
@@ -28,6 +31,12 @@ export interface UiHandlers {
   onViewToggle(): void;
   onMapOpen(): void;
   onMapClose(): void;
+  onStyleChange(style: CharacterStyle): void;
+  onInteract(): void;
+  onCreateInvite(name: string): Promise<string>;
+  onJoinInvite(name: string, code: string): Promise<string>;
+  onAcceptAnswer(code: string, name: string): Promise<void>;
+  onLeaveMultiplayer(): void;
 }
 
 export interface GameUiOptions {
@@ -38,6 +47,7 @@ export interface GameUiOptions {
   initialHour: number;
   initialSpawnId: string;
   initialColors: CharacterColors;
+  initialStyle: CharacterStyle;
   handlers: UiHandlers;
 }
 
@@ -63,6 +73,22 @@ const TIME_PRESETS: { label: string; hour: number; name: string }[] = [
   { label: 'Golden hour', hour: 16.75, name: 'Golden hour' },
   { label: 'Night', hour: 21, name: 'Night' },
 ];
+
+interface GuiTour { id: string; name: string; stops: string[]; }
+const TOURS: GuiTour[] = [
+  { id: 'highlights', name: 'Campus highlights', stops: ['Central Vista Walk', 'Central Library', 'Academic Blocks', 'Lake SNU'] },
+  { id: 'academics', name: 'Academic core', stops: ['Academic Blocks', 'Block A', 'CnD', 'Management Block', 'Central Library'] },
+  { id: 'residential', name: 'Residential quarter', stops: ['Hostel 1 Courtyard', 'Shopping Arcade', 'Dining Hall 1', 'Dining Hall 2'] },
+  { id: 'sports', name: 'Sports and outdoors', stops: ['Sports Courts', 'Cricket Ground', 'Indoor Sports Complex', 'Chess Garden', 'Lake SNU'] },
+];
+
+const SHEET_TITLES: Record<SheetName, string> = {
+  settings: 'Graphics and time',
+  character: 'Character customisation',
+  controls: 'Controls',
+  multiplayer: 'Invite-only multiplayer',
+  credits: 'Credits and sources',
+};
 
 function formatHour(value: number): string {
   const wrapped = ((value % 24) + 24) % 24;
@@ -106,6 +132,9 @@ export class GameUi {
   private quality: QualityLevel;
   private hour: number;
   private colors: CharacterColors;
+  private style: CharacterStyle;
+  private interaction: string | null = null;
+  private walkTotal = 0;
   private bannerTimer = 0;
   private toastTimer = 0;
   private hudTextAccum = 0;
@@ -145,6 +174,7 @@ export class GameUi {
     this.quality = options.initialQuality;
     this.hour = options.initialHour;
     this.colors = { ...options.initialColors };
+    this.style = { ...options.initialStyle };
     this.coarsePointer = typeof matchMedia === 'function' && (
       matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints ?? 0) > 0
     );
@@ -177,6 +207,8 @@ export class GameUi {
             <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
             <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
             <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
+            <button type="button" class="btn ghost" data-open-sheet="multiplayer">Multiplayer</button>
+            <button type="button" class="btn ghost" data-open-sheet="credits">Credits</button>
             <button type="button" class="btn ghost" id="share">Copy start link</button>
             <button type="button" class="btn ghost" id="title-fullscreen" >Fullscreen</button>
           </nav>
@@ -194,6 +226,9 @@ export class GameUi {
           <span class="eyebrow" id="place-category"></span>
           <strong id="place-name"></strong>
         </div>
+        <button type="button" id="interact-prompt" class="interact-prompt hidden" aria-live="polite">
+          <kbd>E</kbd> <span id="interact-label"></span>
+        </button>
         <aside class="minimap-card" aria-label="Minimap">
           <button type="button" class="minimap-canvas-btn" id="minimap-expand" title="Open full map (M)" aria-label="Open full campus map">
             <canvas id="minimap"></canvas>
@@ -209,6 +244,7 @@ export class GameUi {
           <span><kbd>Space</kbd> jump</span>
           <span><kbd>B</kbd> bike</span>
           <span><kbd>V</kbd> view</span>
+          <span><kbd>E</kbd> use</span>
           <span><kbd>M</kbd> map</span>
           <span><kbd>P</kbd> pause</span>
         </div>
@@ -246,6 +282,8 @@ export class GameUi {
               <button type="button" class="btn ghost" data-open-sheet="settings">Graphics &amp; Time</button>
               <button type="button" class="btn ghost" data-open-sheet="character">Character</button>
               <button type="button" class="btn ghost" data-open-sheet="controls">Controls</button>
+              <button type="button" class="btn ghost" data-open-sheet="multiplayer">Multiplayer</button>
+              <button type="button" class="btn ghost" data-open-sheet="credits">Credits</button>
               <button type="button" class="btn ghost" id="pause-fullscreen">Fullscreen</button>
             </div>
             <button type="button" id="btn-title" class="btn subtle">Return to title</button>
@@ -260,7 +298,12 @@ export class GameUi {
               <p class="eyebrow">Campus map</p>
               <h2>Find your way</h2>
             </div>
-            <button type="button" id="tour" class="btn ghost">Guided walk</button>
+            <div class="map-tour">
+              <select id="tour-select" aria-label="Guided tour">
+                ${TOURS.map((t) => `<option value="${t.id}">${t.name}</option>`).join('')}
+              </select>
+              <button type="button" id="tour" class="btn ghost">Start tour</button>
+            </div>
             <button type="button" id="map-close"  class="btn ghost">Close <kbd>Esc</kbd></button>
           </header>
           <div class="map-body">
@@ -272,7 +315,10 @@ export class GameUi {
               <div id="guide" class="hidden">
                 <strong id="guide-name"></strong>
                 <p id="guide-info"></p>
-                <button class="result-go" id="visit">Travel nearby</button>
+                <div class="guide-actions">
+                  <button class="result-go" id="visit">Travel nearby</button>
+                  <button class="result-go" id="share-place">Copy link</button>
+                </div>
               </div>
               <div id="map-results"  class="map-results" role="listbox" aria-label="Destinations and spawn points"></div>
             </aside>
@@ -362,6 +408,7 @@ export class GameUi {
                   <dt><kbd>Space</kbd></dt><dd>Jump</dd>
                   <dt><kbd>B</kbd></dt><dd>Mount or leave the bicycle</dd>
                   <dt><kbd>V</kbd></dt><dd>Switch first-person and third-person view</dd>
+                  <dt><kbd>E</kbd></dt><dd>Use: enter or leave the Central Library ground floor</dd>
                   <dt><kbd>M</kbd></dt><dd>Open the campus map and destination search</dd>
                   <dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>Pause menu</dd>
                   <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
@@ -381,6 +428,71 @@ export class GameUi {
                 <p class="hint">You cannot walk through buildings, into the lake or through the campus boundary.</p>
               </div>
             </section>
+          </div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="multiplayer" aria-label="Invite-only multiplayer">
+          <div class="sheet-head">
+            <div><p class="eyebrow">Play together</p><h2>Invite-only multiplayer</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body">
+            <section>
+              <h3>Your name</h3>
+              <input id="mp-name" class="text-input" maxlength="20" placeholder="Student" autocomplete="off">
+            </section>
+            <section>
+              <h3>Host an invite</h3>
+              <p class="hint">Create a single-use invite code and send it to one friend. No account or server is used.</p>
+              <button type="button" class="btn ghost" id="mp-host">Create invite code</button>
+              <textarea id="mp-offer" class="code-box" readonly rows="3" placeholder="Your invite code appears here"></textarea>
+              <button type="button" class="btn ghost" id="mp-copy-offer">Copy invite code</button>
+              <textarea id="mp-answer" class="code-box" rows="3" placeholder="Paste your friend's reply code here"></textarea>
+              <button type="button" class="btn primary" id="mp-accept">Connect</button>
+            </section>
+            <section>
+              <h3>Join an invite</h3>
+              <p class="hint">Paste the invite code your friend sent you, then send back the reply code.</p>
+              <textarea id="mp-join" class="code-box" rows="3" placeholder="Paste the invite code here"></textarea>
+              <button type="button" class="btn ghost" id="mp-reply">Create reply code</button>
+              <textarea id="mp-reply-out" class="code-box" readonly rows="3" placeholder="Your reply code appears here"></textarea>
+              <button type="button" class="btn ghost" id="mp-copy-reply">Copy reply code</button>
+            </section>
+            <section>
+              <h3>Session</h3>
+              <p id="mp-status" class="hint" aria-live="polite">Not connected.</p>
+              <button type="button" class="btn subtle" id="mp-leave">Leave session</button>
+            </section>
+          </div>
+        </section>
+
+        <section class="sheet hidden" data-sheet="credits" aria-label="Credits and sources">
+          <div class="sheet-head">
+            <div><p class="eyebrow">About</p><h2>Credits &amp; sources</h2></div>
+            <button type="button" class="icon-close" data-close-sheet aria-label="Close">×</button>
+          </div>
+          <div class="sheet-body credits-body">
+            <section>
+              <h3>Campus geography</h3>
+              <p>Building footprints, roads, paths, water and sports grounds come from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> under the Open Database Licence (ODbL).</p>
+            </section>
+            <section>
+              <h3>Campus directory</h3>
+              <p>Place names follow <a href="https://snoopy.rohitjg.com/" target="_blank" rel="noopener">Snoopy</a> by Rohit J G. Snoopy was used as an organisation reference only; its coordinates are not copied into this project.</p>
+            </section>
+            <section>
+              <h3>Visual references</h3>
+              <p>The official SNU 3D walkthrough, the contemporary campus walkthrough and the supplied campus photographs were used as visual references. No video frames, photos, map tiles or third-party meshes ship with the simulator.</p>
+            </section>
+            <section>
+              <h3>Design and technical benchmark</h3>
+              <p>Harvard Simulator by dev1niscool guided the feature set and performance approach. No Harvard assets, artwork, branding or code were copied.</p>
+            </section>
+            <section>
+              <h3>Software</h3>
+              <p>Built with <a href="https://threejs.org/" target="_blank" rel="noopener">Three.js</a> (MIT). The character, bicycle, landmark models, textures and sound are original procedural work made for this project.</p>
+            </section>
+            <p class="hint">SNU Simulator is an unofficial student project and is not affiliated with Shiv Nadar University.</p>
           </div>
         </section>
       </div>
@@ -411,6 +523,8 @@ export class GameUi {
       settings: root.querySelector('[data-sheet="settings"]')!,
       character: root.querySelector('[data-sheet="character"]')!,
       controls: root.querySelector('[data-sheet="controls"]')!,
+      multiplayer: root.querySelector('[data-sheet="multiplayer"]')!,
+      credits: root.querySelector('[data-sheet="credits"]')!,
     };
 
     this.buildCharacterSheet();
@@ -418,6 +532,7 @@ export class GameUi {
     this.bindEvents();
     this.setSettings(this.quality, this.hour);
     this.setColors(this.colors);
+    this.setStyle(this.style);
     this.setSpawn(this.spawnId);
     this.setMode('loading');
   }
@@ -503,6 +618,17 @@ export class GameUi {
     q('#visit').onclick = () => {
       if (this.destination) this.options.handlers.onVisit(this.destination);
     };
+    q('#share-place').onclick = async () => {
+      if (!this.destination) return;
+      const url = new URL(location.href);
+      url.search = '';
+      url.searchParams.set('start', this.spawnId);
+      url.searchParams.set('place', this.destination.id);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        this.showToast('Location link copied');
+      } catch { window.prompt('Copy location link', url.href); }
+    };
     q('#share').onclick = async () => {
       const url = new URL(location.href);
       url.search = '?start=' + this.spawnId;
@@ -511,16 +637,71 @@ export class GameUi {
         this.showToast('Start link copied');
       } catch { window.prompt('Copy start link', url.href); }
     };
+    const tourSelect = q<HTMLSelectElement>('#tour-select');
     q('#tour').onclick = () => {
       if (this.walk.length) {
+        this.walk = [];
+        this.walkTotal = 0;
         this.setDestination(null);
+        this.showToast('Tour ended');
         return;
       }
-      this.walk = ['Central Vista Walk', 'Academic Blocks', 'Central Library', 'Lake SNU']
-        .flatMap(name => this.map.places.filter(p => p.name === name));
+      const tour = TOURS.find((item) => item.id === tourSelect.value) ?? TOURS[0];
+      this.walk = tour.stops.flatMap(name => this.map.places.filter(p => p.name === name));
+      this.walkTotal = this.walk.length;
       this.advanceWalk();
       this.options.handlers.onMapClose();
     };
+
+    // Interaction prompt (public interior doors).
+    q<HTMLButtonElement>('#interact-prompt').addEventListener('click', () => {
+      this.options.handlers.onInteract();
+    });
+
+    // Invite-only multiplayer controls.
+    const mpName = q<HTMLInputElement>('#mp-name');
+    try {
+      const savedName = localStorage.getItem('snu.mp-name');
+      if (savedName) mpName.value = savedName;
+    } catch { /* storage is optional */ }
+    mpName.addEventListener('change', () => {
+      try { localStorage.setItem('snu.mp-name', mpName.value); } catch { /* session only */ }
+    });
+    const mpStatus = q('#mp-status');
+    q('#mp-host').addEventListener('click', async () => {
+      try {
+        mpStatus.textContent = 'Creating invite code…';
+        const code = await this.options.handlers.onCreateInvite(mpName.value);
+        q<HTMLTextAreaElement>('#mp-offer').value = code;
+        mpStatus.textContent = 'Invite code ready. Send it to one friend, then paste the reply code below.';
+      } catch (error) {
+        mpStatus.textContent = error instanceof Error ? error.message : String(error);
+      }
+    });
+    q('#mp-copy-offer').addEventListener('click', () => this.copyText(q<HTMLTextAreaElement>('#mp-offer').value, 'Invite code copied'));
+    q('#mp-accept').addEventListener('click', async () => {
+      try {
+        mpStatus.textContent = 'Connecting…';
+        await this.options.handlers.onAcceptAnswer(q<HTMLTextAreaElement>('#mp-answer').value, mpName.value);
+      } catch (error) {
+        mpStatus.textContent = error instanceof Error ? error.message : String(error);
+      }
+    });
+    q('#mp-reply').addEventListener('click', async () => {
+      try {
+        mpStatus.textContent = 'Creating reply code…';
+        const code = await this.options.handlers.onJoinInvite(mpName.value, q<HTMLTextAreaElement>('#mp-join').value);
+        q<HTMLTextAreaElement>('#mp-reply-out').value = code;
+        mpStatus.textContent = 'Reply code ready. Send it back to the host.';
+      } catch (error) {
+        mpStatus.textContent = error instanceof Error ? error.message : String(error);
+      }
+    });
+    q('#mp-copy-reply').addEventListener('click', () => this.copyText(q<HTMLTextAreaElement>('#mp-reply-out').value, 'Reply code copied'));
+    q('#mp-leave').addEventListener('click', () => {
+      this.options.handlers.onLeaveMultiplayer();
+      mpStatus.textContent = 'Not connected.';
+    });
     this.bindTouchControls();
   }
 
@@ -624,6 +805,51 @@ export class GameUi {
       row.append(label, list);
       body.append(row);
     }
+    const styleRow = (labelText: string, options: { id: string; name: string }[], key: 'hairStyle' | 'outfit') => {
+      const row = document.createElement('div');
+      row.className = 'swatch-row';
+      const label = document.createElement('span');
+      label.className = 'swatch-label';
+      label.textContent = labelText;
+      const list = document.createElement('div');
+      list.className = 'swatches';
+      list.setAttribute('role', 'group');
+      list.setAttribute('aria-label', labelText);
+      for (const option of options) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'style-option';
+        button.dataset.styleKey = key;
+        button.dataset.styleValue = option.id;
+        button.textContent = option.name;
+        button.addEventListener('click', () => {
+          this.options.handlers.onStyleChange({ ...this.style, [key]: option.id } as CharacterStyle);
+        });
+        list.append(button);
+      }
+      row.append(label, list);
+      body.append(row);
+    };
+    styleRow('Hair style', HAIR_STYLES, 'hairStyle');
+    styleRow('Outfit', OUTFIT_STYLES, 'outfit');
+    const packRow = document.createElement('div');
+    packRow.className = 'swatch-row';
+    const packLabel = document.createElement('span');
+    packLabel.className = 'swatch-label';
+    packLabel.textContent = 'Backpack';
+    const packList = document.createElement('div');
+    packList.className = 'swatches';
+    const packButton = document.createElement('button');
+    packButton.type = 'button';
+    packButton.className = 'style-option';
+    packButton.dataset.styleKey = 'backpack';
+    packButton.textContent = 'Backpack';
+    packButton.addEventListener('click', () => {
+      this.options.handlers.onStyleChange({ ...this.style, backpack: !this.style.backpack });
+    });
+    packList.append(packButton);
+    packRow.append(packLabel, packList);
+    body.append(packRow);
     const note = document.createElement('p');
     note.className = 'hint';
     note.textContent = 'Your choices are saved in this browser. The character and bicycle are original procedural models.';
@@ -656,6 +882,7 @@ export class GameUi {
     if (mode !== 'explore') {
       document.querySelector('#touch-sprint')?.classList.remove('active');
       this.options.input.setTouchSprint(false);
+      this.setInteraction(null);
     }
     if (mode === 'explore') {
       this.options.input.resetTransient();
@@ -681,7 +908,7 @@ export class GameUi {
     }
     this.sheetLayer.classList.remove('hidden');
     this.sheetBackdrop.classList.remove('hidden');
-    this.sheetLayer.setAttribute('aria-label', name === 'settings' ? 'Graphics and time' : name === 'character' ? 'Character customisation' : 'Controls');
+    this.sheetLayer.setAttribute('aria-label', SHEET_TITLES[name]);
   }
 
   closeSheet(): void {
@@ -881,6 +1108,52 @@ export class GameUi {
     });
   }
 
+  setStyle(style: CharacterStyle): void {
+    this.style = { ...style };
+    document.querySelectorAll<HTMLButtonElement>('.style-option').forEach((button) => {
+      const key = button.dataset.styleKey;
+      const active = key === 'backpack'
+        ? this.style.backpack
+        : key === 'hairStyle'
+          ? button.dataset.styleValue === this.style.hairStyle
+          : button.dataset.styleValue === this.style.outfit;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      if (key === 'backpack') button.textContent = this.style.backpack ? 'Wearing' : 'None';
+    });
+  }
+
+  /** Shows or hides the contextual E-key prompt (for example library doors). */
+  setInteraction(label: string | null): void {
+    if (label === this.interaction) return;
+    this.interaction = label;
+    const prompt = document.querySelector<HTMLButtonElement>('#interact-prompt');
+    const text = document.querySelector<HTMLElement>('#interact-label');
+    if (!prompt || !text) return;
+    prompt.classList.toggle('hidden', !label);
+    text.textContent = label ?? '';
+  }
+
+  setMultiplayerStatus(text: string, connected = false): void {
+    const status = document.querySelector<HTMLElement>('#mp-status');
+    if (status) status.textContent = text;
+    const leave = document.querySelector<HTMLButtonElement>('#mp-leave');
+    if (leave) leave.classList.toggle('active', connected);
+  }
+
+  private async copyText(text: string, toast: string): Promise<void> {
+    if (!text.trim()) {
+      this.showToast('Generate a code first');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this.showToast(toast);
+    } catch {
+      window.prompt('Copy this code', text);
+    }
+  }
+
   setFullscreen(fullscreen: boolean): void {
     this.fullscreen = fullscreen;
     const title = document.querySelector<HTMLButtonElement>('#title-fullscreen');
@@ -924,12 +1197,21 @@ export class GameUi {
   private advanceWalk(): void {
     const stop = this.walk[0];
     this.setDestination(stop ?? null, true);
-    this.showToast(stop ? 'Stop ' + (5 - this.walk.length) + '/4 · ' + stop.name : 'Walk complete');
+    if (!stop) {
+      this.walkTotal = 0;
+      this.showToast('Tour complete');
+      return;
+    }
+    const step = this.walkTotal - this.walk.length + 1;
+    this.showToast((this.walkTotal > 1 ? 'Stop ' + step + '/' + this.walkTotal + ' · ' : '') + stop.name);
   }
 
   setDestination(place: MapPlace | null, touring = false): void {
-    if (!touring) this.walk = [];
-    document.querySelector('#tour')!.textContent = this.walk.length ? 'End walk' : 'Guided walk';
+    if (!touring) {
+      this.walk = [];
+      this.walkTotal = 0;
+    }
+    document.querySelector('#tour')!.textContent = this.walk.length ? 'End tour' : 'Start tour';
     document.querySelector('#guide')!.classList.toggle('hidden', !place);
     document.querySelector('#guide-name')!.textContent = place?.name ?? '';
     document.querySelector('#guide-info')!.textContent = place ? [

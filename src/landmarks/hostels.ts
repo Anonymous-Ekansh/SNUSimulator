@@ -29,9 +29,9 @@ export interface HostelSpec {
 const FLOOR = 3.35;
 const BASE = FLOOR * 2;
 const PITCH = 3.4;
-const PLASTER = 0xf2e9d8;
-const TRIM = 0xfff6e2;
-const BRICK = 0xd06a53;
+const PLASTER = 0xf1e4cb;
+const TRIM = 0xfff8ea;
+const BRICK = 0xc85f47;
 const REVEAL = 0xb5a58d;
 const FRAME = 0x433436;
 const GLASS = 0x53616a;
@@ -162,9 +162,12 @@ function roomBay(levels: number) {
     const sill = y + (low ? 0.83 : 0.95);
     const head = y + (low ? 2.73 : 2.58);
     const arch = i === levels - 1 || low ? 0 : 0.105;
-    const half = low ? 0.71 : 0.79;
+    const half = low ? 0.71 : 0.6;
     if (!low) {
-      for (const side of [-1, 1]) panel(PLASTER, side * 1.245, 0.91, y, y + FLOOR, 0.24);
+      // Horizontal string course at every upper floor line, as in hostel1.jpeg.
+      panel(0xe3d2b4, 0, 3.4, y - 0.075, y + 0.065, 0.262);
+      panel(0xfdf6e8, 0, 3.4, y - 0.115, y - 0.075, 0.256);
+      for (const side of [-1, 1]) panel(PLASTER, side * 1.35, 0.7, y, y + FLOOR, 0.24);
       panel(PLASTER, 0, half * 2, y, sill, 0.24);
       opening(half, sill, head, 0.035, 0.24, arch);
       panel(PLASTER, 0, half * 2, head + (arch ? arch + 0.05 : 0), y + FLOOR, 0.24);
