@@ -16,7 +16,7 @@
 - Each hand-built landmark: at most 20,000 triangles and three draw calls.
 - A feature should cost no more than about 0.5 ms without an explicit budget decision.
 - First load should remain a few compressed megabytes. Cap rendered pixels and texture memory on phones.
-- Merge ordinary buildings in approximately 250 m chunks; instance repeated props and vegetation; share materials and lighting uniforms.
+- Merge ordinary buildings in 225 m chunks for the current dataset; change this only after a recorded benchmark. Instance repeated props and vegetation; share materials and lighting uniforms.
 - No per-building PBR stacks or photo textures. Use massing, depth, colour, procedural detail, and one coherent light/fog model.
 
 ## Phase gates
@@ -24,4 +24,3 @@
 - End each implementation phase with a reproducible screenshot, console/WebGL check, fixed-view frame-time measurement, discrepancy notes, and a Git checkpoint.
 - Do not begin large-scale landmark modelling until the research uncertainties that affect placement and massing have been resolved or explicitly accepted as placeholders.
 - Agents working on landmarks must use separate builder files and must not commit independently.
-

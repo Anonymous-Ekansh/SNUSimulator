@@ -1,0 +1,66 @@
+import * as THREE from 'three';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { WorldResult } from '../world/buildWorld';
+import { localToMinimap, localToWgs84, minimapToLocal, wgs84ToLocal } from '../geo/coordinates';
+
+export interface BenchResult { ms: number; calls: number; triangles: number; glError: number }
+
+declare global {
+  interface Window {
+    __SNU_DEV__?: ReturnType<typeof installDevTools>;
+  }
+}
+
+export function installDevTools(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls,
+  world: WorldResult,
+  renderFrame: () => void,
+) {
+  const gl = renderer.getContext();
+  const tools = {
+    stats: world.stats,
+    scene,
+    camera,
+    controls,
+    collision: world.collision,
+    geo: {
+      wgs84ToLocal,
+      localToWgs84,
+      localToMinimap: (x: number, z: number) => localToMinimap(x, z, world.bounds),
+      minimapToLocal: (u: number, v: number) => minimapToLocal(u, v, world.bounds),
+    },
+    showUncertain(show = true) {
+      world.uncertainLayer.visible = show;
+      renderFrame();
+    },
+    frame(count = 1) {
+      for (let index = 0; index < count; index += 1) renderFrame();
+      return renderer.info.render;
+    },
+    setAerial() {
+      camera.position.set(700, 980, 960);
+      controls.target.set(20, 0, -80);
+      controls.update();
+      renderFrame();
+    },
+    async bench(frameCount = 120): Promise<BenchResult> {
+      const pixel = new Uint8Array(4);
+      renderFrame();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      const start = performance.now();
+      for (let index = 0; index < frameCount; index += 1) renderFrame();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+      return {
+        ms: Number(((performance.now() - start) / frameCount).toFixed(2)),
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        glError: gl.getError(),
+      };
+    },
+  };
+  window.__SNU_DEV__ = tools;
+  return tools;
+}

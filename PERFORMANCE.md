@@ -29,3 +29,18 @@
 - Validate console errors, `gl.getError()`, context loss and background-tab throttling.
 - Test in motion and at several sun angles; a still image does not expose shimmer, popping or hitches.
 
+## Base-world measurement — 2026-12-17
+
+Environment: installed Chrome driven by Playwright, headless, 1440×1000 viewport. This is a repeatable regression number, not a substitute for a physical-phone test.
+
+| Metric | Result |
+|---|---:|
+| Explicit render average | 2.54 ms/frame |
+| Draw calls | 95 |
+| Triangles | 6,935 |
+| WebGL error | 0 |
+| Console/page errors | 0 |
+| Chunk size | 225 m |
+| Building batches | 26 |
+
+This is the final acceptance run including all five road and five path area surfaces. The base geometry remains well inside the phase budget; later façade, vegetation, shadow and landmark work must preserve that headroom.

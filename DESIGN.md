@@ -29,5 +29,4 @@ Central Library, Central Vista, A/B/C/D/F/G/R academic blocks, all named hostel 
 
 ## Current phase gate
 
-No large-scale modelling. Research geometry may be used for diagnostic 2D/neutral-clay views only after the unresolved placement list in `research/uncertainties.md` is reviewed.
-
+The diagnostic scaffold and geographic base are implemented. The current 3D masses use only distributable OSM footprints; uncertain heights are visibly marked and unresolved buildings remain absent. Do not start detailed landmark modelling until the placement/elevation gaps in `research/base-world-accuracy.md` are reviewed or explicitly accepted.
