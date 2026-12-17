@@ -36,6 +36,8 @@ test('captures landmark reference views and metrics', async ({ page }) => {
   console.log(`LANDMARK_METRICS ${JSON.stringify(metrics)}`);
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('.dev-panel')?.style.setProperty('display', 'none');
+    document.querySelector<HTMLElement>('.env-panel')?.style.setProperty('display', 'none');
+    window.__SNU_DEV__!.setTimeOfDay(15.5);
   });
   for (const view of VIEWS) {
     await page.evaluate((v) => {

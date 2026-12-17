@@ -1,9 +1,18 @@
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { WorldResult } from '../world/buildWorld';
+import type { QualityLevel } from '../environment/quality';
+import type { LightingState } from '../environment/lighting';
 import { localToMinimap, localToWgs84, minimapToLocal, wgs84ToLocal } from '../geo/coordinates';
 
 export interface BenchResult { ms: number; calls: number; triangles: number; glError: number }
+
+export interface DevEnvironmentControls {
+  setTimeOfDay(hours: number): void;
+  setQuality(quality: QualityLevel): void;
+  getQuality(): QualityLevel;
+  getLightingState(): LightingState;
+}
 
 declare global {
   interface Window {
@@ -18,6 +27,7 @@ export function installDevTools(
   controls: OrbitControls,
   world: WorldResult,
   renderFrame: () => void,
+  env?: DevEnvironmentControls,
 ) {
   const gl = renderer.getContext();
   const tools = {
@@ -26,6 +36,7 @@ export function installDevTools(
     camera,
     controls,
     collision: world.collision,
+    environment: world.environment,
     geo: {
       wgs84ToLocal,
       localToWgs84,
@@ -54,6 +65,20 @@ export function installDevTools(
       controls.target.set(20, 0, -80);
       controls.update();
       renderFrame();
+    },
+    setTimeOfDay(hours: number) {
+      env?.setTimeOfDay(hours);
+      renderFrame();
+    },
+    setQuality(quality: QualityLevel) {
+      env?.setQuality(quality);
+      renderFrame();
+    },
+    getQuality(): QualityLevel {
+      return env?.getQuality() ?? 'high';
+    },
+    lightingState(): LightingState | null {
+      return env?.getLightingState() ?? null;
     },
     async bench(frameCount = 120): Promise<BenchResult> {
       const pixel = new Uint8Array(4);

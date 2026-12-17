@@ -46,3 +46,18 @@
 - **Dining Hall 3 conflict:** both OSM "Dining Hall 3" footprints receive the dining-pavilion archetype as placeholders; the duplicate naming conflict is still unresolved.
 - **Large unnamed service/dining footprints:** classified as estimated dining-pavilion or academic archetypes (no verified names). No verified landmark (SARC/UARC, F/G/R, Shopping Arcade, Eagle Nest, Towers 6/9) has been invented or placed.
 - **Courtyard lawns, hedges, walkways and library forecourt planting:** estimated landscape design matching the supplied photos; not surveyed assets.
+
+## Environment assumptions recorded in the 2026-12-17 phase
+
+- **Tree inventory and species:** OSM has no individual tree points. All 2,093 trees are rule-based estimates inside verified OSM vegetation polygons, along OSM roads and boundary, around water, and at OSM lawn edges. Broadleaf, tall and palm are proxy types, not a botanical survey; flowering tint is decorative.
+- **Tree heights, crown sizes and spacing:** estimated from the supplied photos and typical campus planting; no LiDAR or survey data.
+- **Courtyard and library forecourt trees, hedges, benches, lamps and signs:** photo-estimated positions around verified buildings and paths (`central-library.jpeg`, `hostel1.jpeg`, `hostel2.jpeg`). Library tree, lamp, bench and sign requests are approximate.
+- **Central Vista planting:** the Vista boundary remains unresolved. Hedges, benches and lamp posts are placed only along verified OSM footways north of the library (outside 72 m from the library centre); no new path, lawn or boundary polygon is claimed.
+- **Lawn interiors:** generic trees are placed only at lawn edges (3.5–8 m inward); the open interiors stay clear by rule. This is a design rule, not a surveyed landscape plan.
+- **Sports markings:** court and pitch lines, goal frames, cricket pitch strip, golf greens/bunkers and Chess Garden tiles are standard-proportion estimates fitted inside verified OSM footprints; none are surveyed.
+- **Lake wetland fringe and reeds:** drawn inside and just outside the verified OSM water polygons. The actual shoreline and wetland extent may differ, especially if the lake is seasonal; OSM water mapping is already known to be incomplete.
+- **Farmland:** 798 fields are a deterministic schematic patchwork outside the campus boundary, not cadastral parcels. Field-edge tree lines are schematic.
+- **Surrounding land cover:** only OSM features inside the boundary are rendered as verified layers; areas outside remain schematic soil/farmland.
+- **Materials:** hex values are estimated from the supplied photos under a single lighting model; they are not colorimetric samples.
+- **Lighting keyframes and solar date:** art-directed. The solar-position formula uses latitude 28.525 N and day 280 (early October) so sunrise is about 06:15 and sunset about 17:45; it is not tied to any photo capture time. Night window glow is uniform because landmark windows share instanced materials.
+- **Performance:** headless Chrome 1440×1000 DPR 1 only; DPR 2 laptop and phone performance remain unmeasured.

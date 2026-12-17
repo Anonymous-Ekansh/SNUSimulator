@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
+import type { LandscapeRequests } from '../environment/requests';
 import {
   DetailInstancer,
   centroidOf,
@@ -38,7 +39,7 @@ function signTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-export function buildCentralLibrary(ring: Position2[], materials: LandmarkMaterials) {
+export function buildCentralLibrary(ring: Position2[], materials: LandmarkMaterials, requests: LandscapeRequests) {
   const group = new THREE.Group();
   group.name = 'landmark-central-library';
   const centre = centroidOf(ring);
@@ -333,22 +334,34 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   const hedgeMesh = hedges.build('library-hedges');
   if (hedgeMesh) surroundings.add(hedgeMesh);
 
-  // Ornamental trees in the forecourt lawns (positions estimated from the reference photograph).
-  const trunks = new DetailInstancer(new THREE.CylinderGeometry(0.16, 0.2, 1, 6), materials.roofDark);
-  const foliage = new DetailInstancer(new THREE.IcosahedronGeometry(1, 1), materials.treeFoliage);
+  // Ornamental trees in the forecourt lawns: positions estimated from the reference photograph.
+  // They are passed to the shared tree system so every tree on campus shares geometry and LOD.
   const treeSpots: [number, number, number][] = [
     [-6, 30, 3.1], [11, 29, 2.8], [-7, 43, 3.4], [12, 42, 3.0],
     [-17, 33, 2.6], [21, 34, 2.9], [-19, 20, 2.7], [24, 20, 3.0],
   ];
   for (const [lx, lz, h] of treeSpots) {
     const base = new THREE.Vector3(lx, 0, lz).applyMatrix4(portalTransform);
-    trunks.add(new THREE.Matrix4().compose(new THREE.Vector3(base.x, h * 0.38, base.z), new THREE.Quaternion(), new THREE.Vector3(0.8, h * 0.76, 0.8)));
-    foliage.add(new THREE.Matrix4().compose(new THREE.Vector3(base.x, h * 0.88, base.z), new THREE.Quaternion(), new THREE.Vector3(h * 0.52, h * 0.48, h * 0.52)));
+    requests.trees.push({
+      x: base.x, z: base.z, height: h * 1.36, crownScale: h * 0.96,
+      species: 'broadleaf', importance: 10,
+    });
   }
-  const trunkMesh = trunks.build('library-tree-trunks');
-  const foliageMesh = foliage.build('library-tree-foliage');
-  if (trunkMesh) surroundings.add(trunkMesh);
-  if (foliageMesh) surroundings.add(foliageMesh);
+  // Tall lantern lamp posts flanking the forecourt walkway (seen in the reference photograph).
+  for (const [lx, lz] of [[-2.4, 28.5], [7.4, 28.5], [-2.4, 45.5], [7.4, 45.5]] as [number, number][]) {
+    const p = new THREE.Vector3(lx, 0, lz).applyMatrix4(portalTransform);
+    requests.lamps.push({ x: p.x, z: p.z });
+  }
+  // Two benches on the plaza edge facing the forecourt.
+  for (const [lx, lz, side] of [[-12.6, 14.5, 1], [17.6, 14.5, -1]] as [number, number, number][]) {
+    const p = new THREE.Vector3(lx, 0, lz).applyMatrix4(portalTransform);
+    requests.benches.push({ x: p.x, z: p.z, yaw: eYaw + side * Math.PI / 2 });
+  }
+  // Information board beside the main steps and a direction sign at the walkway edge.
+  for (const [lx, lz, yawOffset] of [[-9.6, 9.2, 0], [8.9, 29.5, 0.4]] as [number, number, number][]) {
+    const p = new THREE.Vector3(lx, 0, lz).applyMatrix4(portalTransform);
+    requests.signs.push({ x: p.x, z: p.z, yaw: eYaw + yawOffset });
+  }
 
   group.add(surroundings);
   return { group, replacedIds: [] as string[] };

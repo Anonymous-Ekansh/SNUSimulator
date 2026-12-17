@@ -1,9 +1,12 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CampusDataset, CampusFeature, Position2, WorldBounds } from '../data/types';
 import { CampusCollisionIndex } from './collision';
-import { CHUNK_SIZE_METRES, PALETTE } from './constants';
+import { CHUNK_SIZE_METRES } from './constants';
 import { buildLandmarks } from '../landmarks';
+import { createLandscapeRequests } from '../environment/requests';
+import { buildEnvironment, type EnvironmentHandle } from '../environment';
+import { createMaterialLibrary, mergeWithUv, type MaterialLibrary } from '../environment/materials';
+import { defaultQuality } from '../environment/quality';
 import {
   extrudedPolygonGeometry,
   flatPolygonGeometry,
@@ -25,6 +28,9 @@ export interface WorldStats {
   landmarkTriangles: number;
   landmarkCalls: number;
   replacedBuildings: number;
+  trees: number;
+  landscapeTriangles: number;
+  landscapeCalls: number;
   terrain: 'flat-placeholder';
   chunkSizeMetres: number;
   bounds: WorldBounds;
@@ -36,6 +42,8 @@ export interface WorldResult {
   stats: WorldStats;
   bounds: WorldBounds;
   uncertainLayer: THREE.Group;
+  materials: MaterialLibrary;
+  environment: EnvironmentHandle;
 }
 
 interface HeightResult { height: number; confidence: HeightConfidence }
@@ -74,22 +82,6 @@ function chunkKey(point: Position2): string {
   return `${Math.floor(point[0] / CHUNK_SIZE_METRES)},${Math.floor(point[1] / CHUNK_SIZE_METRES)}`;
 }
 
-function mergeOrSingle(geometries: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
-  if (geometries.length === 0) return null;
-  // Base-world materials are untextured. Removing optional UV channels keeps
-  // line ribbons and polygon surfaces attribute-compatible for chunk merging.
-  geometries.forEach((geometry) => {
-    geometry.deleteAttribute('uv');
-    geometry.deleteAttribute('uv1');
-  });
-  if (geometries.length === 1) return geometries[0];
-  return mergeGeometries(geometries, false);
-}
-
-function material(color: number, roughness = 1): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, side: THREE.DoubleSide });
-}
-
 function featureWidth(feature: CampusFeature): number {
   const explicit = numberFromTag(feature.properties.tags.width);
   if (explicit) return Math.min(20, explicit);
@@ -116,87 +108,20 @@ function computeBounds(dataset: CampusDataset): WorldBounds {
   );
 }
 
-function addFarmland(root: THREE.Group): void {
-  const layer = new THREE.Group();
-  layer.name = 'surrounding-farmland-schematic';
-  const colours = [0xb4a978, 0x9fa66f, 0xc0b589, 0x8f9b67];
-  const buckets: THREE.BufferGeometry[][] = colours.map(() => []);
-  const span = 3_200;
-  const cell = 240;
-  const soilGeometry = new THREE.PlaneGeometry(span, span);
-  soilGeometry.rotateX(-Math.PI / 2);
-  soilGeometry.translate(0, -2, 0);
-  layer.add(new THREE.Mesh(soilGeometry, material(0x9f9b72)));
-  for (let z = -span / 2; z < span / 2; z += cell) {
-    for (let x = -span / 2; x < span / 2; x += cell) {
-      const width = cell - 7;
-      const depth = cell - 7;
-      const geometry = new THREE.PlaneGeometry(width, depth);
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate(x + cell / 2, -1, z + cell / 2);
-      const colourIndex = Math.abs(Math.floor(x / cell) + Math.floor(z / cell) * 3) % colours.length;
-      buckets[colourIndex].push(geometry);
-    }
-  }
-  buckets.forEach((geometries, index) => {
-    const geometry = mergeOrSingle(geometries);
-    if (geometry) layer.add(new THREE.Mesh(geometry, material(colours[index])));
-  });
-  root.add(layer);
-}
-
-function addLandCover(root: THREE.Group, dataset: CampusDataset): void {
-  const layer = new THREE.Group();
-  layer.name = 'land-cover';
-  const buckets = new Map<string, { color: number; geometries: THREE.BufferGeometry[] }>();
-  const push = (key: string, color: number, geometry: THREE.BufferGeometry) => {
-    const bucket = buckets.get(key) ?? { color, geometries: [] };
-    bucket.geometries.push(geometry);
-    buckets.set(key, bucket);
-  };
-  let vegetationIndex = 0;
-  for (const feature of dataset.features) {
-    const polygons = asPolygons(feature);
-    if (feature.properties.class === 'campus_boundary') {
-      polygons.forEach((rings) => push('campus', PALETTE.campus, flatPolygonGeometry(rings, 0)));
-    } else if (feature.properties.class === 'vegetation') {
-      const dense = ['wood', 'forest', 'scrub'].includes(feature.properties.tags.natural ?? feature.properties.tags.landuse);
-      const elevation = 0.1 + vegetationIndex * 0.001;
-      vegetationIndex += 1;
-      polygons.forEach((rings) => push(dense ? 'dense' : 'lawn', dense ? PALETTE.denseGreen : PALETTE.lawn, flatPolygonGeometry(rings, elevation)));
-    } else if (feature.properties.class === 'sports') {
-      const isTrack = feature.properties.tags.leisure === 'track' || feature.properties.tags.sport === 'athletics';
-      polygons.forEach((rings) => push(isTrack ? 'track' : 'pitch', isTrack ? PALETTE.track : PALETTE.pitch, flatPolygonGeometry(rings, 0.13)));
-    } else if (feature.properties.class === 'water') {
-      polygons.forEach((rings) => push('water', PALETTE.water, flatPolygonGeometry(rings, 0.16)));
-    } else if (feature.properties.class === 'amenity' && polygons.length > 0) {
-      const isParking = feature.properties.tags.amenity === 'parking';
-      polygons.forEach((rings) => push(
-        isParking ? 'parking' : 'amphitheatre',
-        isParking ? 0x777b76 : 0xb18a70,
-        flatPolygonGeometry(rings, 0.15),
-      ));
-    }
-  }
-  for (const [name, bucket] of buckets) {
-    const geometry = mergeOrSingle(bucket.geometries);
-    if (!geometry) continue;
-    const meshMaterial = material(bucket.color, name === 'water' ? 0.55 : 1);
-    if (name === 'water') meshMaterial.metalness = 0.05;
-    const mesh = new THREE.Mesh(geometry, meshMaterial);
-    mesh.name = name;
-    mesh.renderOrder = name === 'campus' ? 0 : 1;
-    if (name !== 'campus') meshMaterial.depthWrite = false;
-    mesh.receiveShadow = name !== 'water';
-    layer.add(mesh);
-  }
-  root.add(layer);
-}
-
-function addTransport(root: THREE.Group, dataset: CampusDataset): { roads: number; paths: number } {
+/**
+ * Roads and footways are merged globally into two textured meshes (asphalt and
+ * brick paving). This keeps the transport layer to two draw calls instead of
+ * one per 225 m chunk and preserves continuous world-space paving UVs.
+ */
+function addTransport(
+  root: THREE.Group,
+  dataset: CampusDataset,
+  materials: MaterialLibrary,
+): { roads: number; paths: number } {
   const layer = new THREE.Group();
   layer.name = 'transport';
-  const roadBuckets = new Map<string, THREE.BufferGeometry[]>();
+  const roadParts: THREE.BufferGeometry[] = [];
+  const pathParts: THREE.BufferGeometry[] = [];
   let roads = 0;
   let paths = 0;
   for (const feature of dataset.features) {
@@ -204,34 +129,36 @@ function addTransport(root: THREE.Group, dataset: CampusDataset): { roads: numbe
     const points = asLine(feature);
     const polygons = asPolygons(feature);
     if (points.length < 2 && polygons.length === 0) continue;
-    feature.properties.class === 'road' ? roads++ : paths++;
-    const elevation = feature.properties.class === 'road' ? 0.2 : 0.22;
+    const isRoad = feature.properties.class === 'road';
+    if (isRoad) roads += 1; else paths += 1;
+    const elevation = isRoad ? 0.17 : 0.215;
     const geometries = points.length >= 2 ? lineRibbonGeometries(points, featureWidth(feature), elevation) : [];
     polygons.forEach((rings) => geometries.push(flatPolygonGeometry(rings, elevation)));
-    for (const geometry of geometries) {
-      geometry.computeBoundingBox();
-      const box = geometry.boundingBox!;
-      const key = `${feature.properties.class}:${chunkKey([(box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2])}`;
-      const bucket = roadBuckets.get(key) ?? [];
-      bucket.push(geometry);
-      roadBuckets.set(key, bucket);
-    }
+    (isRoad ? roadParts : pathParts).push(...geometries);
   }
-  for (const [key, geometries] of roadBuckets) {
-    const geometry = mergeOrSingle(geometries);
-    if (!geometry) continue;
-    const isRoad = key.startsWith('road:');
-    const mesh = new THREE.Mesh(geometry, material(isRoad ? PALETTE.road : PALETTE.path));
-    mesh.name = key;
-    mesh.renderOrder = 2;
-    mesh.receiveShadow = true;
-    layer.add(mesh);
+  if (roadParts.length > 0) {
+    const roadMesh = new THREE.Mesh(mergeWithUv(roadParts), materials.asphalt);
+    roadMesh.name = 'roads-asphalt';
+    roadMesh.receiveShadow = true;
+    layer.add(roadMesh);
+  }
+  if (pathParts.length > 0) {
+    const pathMesh = new THREE.Mesh(mergeWithUv(pathParts), materials.brickPaving);
+    pathMesh.name = 'paths-brick-paving';
+    pathMesh.receiveShadow = true;
+    layer.add(pathMesh);
   }
   root.add(layer);
   return { roads, paths };
 }
 
-function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: CampusCollisionIndex, replacedIds: Set<string>): { chunks: number; buildings: number; uncertain: number; uncertainLayer: THREE.Group; replaced: number } {
+function addBuildings(
+  root: THREE.Group,
+  dataset: CampusDataset,
+  collision: CampusCollisionIndex,
+  replacedIds: Set<string>,
+  materials: MaterialLibrary,
+): { chunks: number; buildings: number; uncertain: number; uncertainLayer: THREE.Group; replaced: number } {
   const layer = new THREE.Group();
   layer.name = 'buildings-chunked-225m';
   const uncertainLayer = new THREE.Group();
@@ -266,44 +193,75 @@ function addBuildings(root: THREE.Group, dataset: CampusDataset, collision: Camp
     }
   }
   for (const [key, geometries] of buckets) {
-    const geometry = mergeOrSingle(geometries);
-    if (!geometry) continue;
+    const geometry = mergeWithUv(geometries);
     const confidence = key.split(':')[0] as HeightConfidence;
-    const mesh = new THREE.Mesh(
-      geometry,
-      material(confidence === 'measured' ? PALETTE.wallMeasured : confidence === 'levels' ? PALETTE.wall : PALETTE.uncertain, 0.92),
-    );
+    // Realistic cream render for every ordinary mass; estimated heights keep a
+    // slightly warmer tone and remain flagged by the (hidden by default) overlay.
+    const wallMaterial = confidence === 'estimated' ? materials.buildingWallWarm : materials.buildingWall;
+    const mesh = new THREE.Mesh(geometry, wallMaterial);
     mesh.name = `building-${key}`;
-    mesh.renderOrder = 3;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     layer.add(mesh);
   }
-  const outlineGeometry = mergeOrSingle(uncertainOutlines);
+  const outlineGeometry = mergeWithUv(uncertainOutlines);
   if (outlineGeometry) {
     const outline = new THREE.Mesh(outlineGeometry, new THREE.MeshBasicMaterial({ color: 0xffd37c, side: THREE.DoubleSide }));
+    outline.name = 'uncertain-height-outlines';
     uncertainLayer.add(outline);
   }
+  uncertainLayer.visible = false;
   root.add(layer, uncertainLayer);
   return { chunks: buckets.size, buildings, uncertain, uncertainLayer, replaced };
 }
 
+/** Triangles and draw calls that the environment will draw, respecting live instance counts. */
+function countVisible(group: THREE.Group): { triangles: number; calls: number } {
+  let triangles = 0;
+  let calls = 0;
+  group.traverseVisible((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const instanced = mesh as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh && instanced.count === 0) return;
+    calls += 1;
+    const geometry = mesh.geometry;
+    const perInstance = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+    triangles += perInstance * (instanced.isInstancedMesh ? instanced.count : 1);
+  });
+  return { triangles: Math.round(triangles), calls };
+}
+
 export function buildWorld(dataset: CampusDataset): WorldResult {
   const root = new THREE.Group();
-  root.name = 'snu-base-world';
+  root.name = 'snu-campus';
   const bounds = computeBounds(dataset);
   const collision = new CampusCollisionIndex();
-  addFarmland(root);
-  addLandCover(root, dataset);
-  const transport = addTransport(root, dataset);
-  const landmarks = buildLandmarks(dataset);
+  const materials = createMaterialLibrary();
+  const requests = createLandscapeRequests();
+
+  // Landmarks register photo-based tree, lamp, bench and sign positions first.
+  const landmarks = buildLandmarks(dataset, materials, requests);
+  // Environment builds the ground, water, sports surfaces, vegetation and props.
+  const environment = buildEnvironment(dataset, materials, {
+    playgroundRequests: requests,
+    courtyards: landmarks.courtyards,
+    quality: defaultQuality(),
+  });
+  root.add(environment.group);
   root.add(landmarks.group);
-  const buildingResult = addBuildings(root, dataset, collision, landmarks.replacedIds);
+
+  const transport = addTransport(root, dataset, materials);
+  const buildingResult = addBuildings(root, dataset, collision, landmarks.replacedIds, materials);
+  const landscapeCounts = countVisible(environment.group);
+
   return {
     root,
     collision,
     bounds,
     uncertainLayer: buildingResult.uncertainLayer,
+    materials,
+    environment,
     stats: {
       features: dataset.features.length,
       buildings: buildingResult.buildings,
@@ -314,6 +272,9 @@ export function buildWorld(dataset: CampusDataset): WorldResult {
       landmarkTriangles: landmarks.triangles,
       landmarkCalls: landmarks.calls,
       replacedBuildings: buildingResult.replaced,
+      trees: environment.stats.plantedTrees,
+      landscapeTriangles: landscapeCounts.triangles,
+      landscapeCalls: landscapeCounts.calls,
       terrain: 'flat-placeholder',
       chunkSizeMetres: CHUNK_SIZE_METRES,
       bounds,

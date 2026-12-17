@@ -29,4 +29,28 @@ Central Library, Central Vista, A/B/C/D/F/G/R academic blocks, all named hostel 
 
 ## Current phase gate
 
-The diagnostic scaffold and geographic base are implemented. The current 3D masses use only distributable OSM footprints; uncertain heights are visibly marked and unresolved buildings remain absent. Do not start detailed landmark modelling until the placement/elevation gaps in `research/base-world-accuracy.md` are reviewed or explicitly accepted.
+The scaffold, geographic base, landmark models and environment layer are implemented. Unresolved buildings remain absent and the known placement/elevation gaps in `research/base-world-accuracy.md` and `research/uncertainties.md` are still recorded. Gameplay (walking camera, UI, minimap) is the next phase.
+
+## Environment art direction (implemented 2026-12-17)
+
+- **Style:** optimised architectural realism: flat albedo, light procedural tiles, one sun, soft sky fill, distance fog to the horizon colour. No cartoon outlines, no photo textures, no bloom or reflections.
+- **Sky and fog:** blue daytime sky from a painted dome shader; fog colour follows the horizon colour. Night is deep blue with warm windows and lamp pools.
+- **Time of day:** smooth slider 0–24 h driving a keyframe table (night, dawn, morning, noon, afternoon, golden hour, sunset, dusk). Default view is 15:30. Sun position uses a solar formula for latitude 28.525 N and day 280; timings are art-directed.
+- **Quality:** Low, Medium and High presets change tree detail/density, billboard impostors, grass-tuft radius, shadow distance and resolution, and pixel-ratio caps. Palette, lighting model and landmarks do not change with quality.
+
+### Palette record
+
+| Element | Hex |
+|---|---|
+| Cream plaster / trim | `#f0e5d0` / `#faf4e8` |
+| Red brick | `#b2513a` |
+| Sandstone / red base | `#dcba9c` / `#b2533c` |
+| Concrete | `#efebe2` |
+| Teal / dark glass | `#2f6570` / `#242b29` |
+| Brick paving / stone paving | `#cfbca7` / `#d6cfc2` |
+| Asphalt | `#686c69` |
+| Lawn / campus grass / woodland | `#88a86a` / `#a0ad8a` / `#6a8760` |
+| Water | `#3f727b` |
+| Hedge / shrub | `#456f41` / `#557f48` |
+
+Landscape placement rules, evidence classes and measurements are in `research/environment-validation.md`.

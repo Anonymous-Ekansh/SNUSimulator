@@ -55,6 +55,14 @@ export function lineRibbonGeometries(points: Position2[], width: number, y: numb
         3,
       ),
     );
+    // World-metre UVs so textured ground materials tile continuously across merged ribbons.
+    geometry.setAttribute(
+      'uv',
+      new THREE.Float32BufferAttribute(
+        [ax + px, az + pz, ax - px, az - pz, bx - px, bz - pz, bx + px, bz + pz],
+        2,
+      ),
+    );
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
     geometry.computeVertexNormals();
     geometries.push(geometry);

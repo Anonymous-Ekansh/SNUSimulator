@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Position2 } from '../data/types';
 import type { PolygonRings } from '../world/geometry';
+import type { MaterialLibrary } from '../environment/materials';
 
-/** Shared flat-colour materials for landmark geometry. No textures, no PBR stacks. */
+/** Landmark materials are aliases of the shared scene material library. */
 export interface LandmarkMaterials {
   libraryWall: THREE.MeshStandardMaterial;
   libraryBase: THREE.MeshStandardMaterial;
@@ -19,28 +20,24 @@ export interface LandmarkMaterials {
   lawn: THREE.MeshStandardMaterial;
   hedge: THREE.MeshStandardMaterial;
   sign: THREE.MeshBasicMaterial;
-  treeFoliage: THREE.MeshStandardMaterial;
 }
 
-export function createLandmarkMaterials(): LandmarkMaterials {
-  const flat = (color: number, roughness = 0.95, metalness = 0) =>
-    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+export function createLandmarkMaterials(library: MaterialLibrary): LandmarkMaterials {
   return {
-    libraryWall: flat(0xe0bea2),
-    libraryBase: flat(0xb4503a),
-    concrete: flat(0xf1ede4),
-    glassTeal: flat(0x2f6b73, 0.3, 0.15),
-    glassDark: flat(0x262b29, 0.35, 0.1),
-    cream: flat(0xf3e9d4),
-    creamTrim: flat(0xfbf6ea),
-    brick: flat(0xb04f38),
-    roofDark: flat(0x6f706a),
-    metalShell: flat(0xdfe2df, 0.82, 0.06),
-    paving: flat(0xc4bca9),
-    lawn: flat(0x6f9160),
-    hedge: flat(0x3f6a3c),
+    libraryWall: library.sandstone,
+    libraryBase: library.sandstoneBase,
+    concrete: library.concrete,
+    glassTeal: library.tealGlass,
+    glassDark: library.darkGlass,
+    cream: library.creamPlaster,
+    creamTrim: library.creamTrim,
+    brick: library.redBrick,
+    roofDark: library.roofDark,
+    metalShell: library.metalShell,
+    paving: library.paving,
+    lawn: library.lawn,
+    hedge: library.hedge,
     sign: new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }),
-    treeFoliage: flat(0x4f7a45),
   };
 }
 

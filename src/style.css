@@ -7,5 +7,14 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .legend { display: flex; gap: 12px; margin-top: 8px; }
 .legend span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; background: #d7c6a5; }
 .legend span:last-child::before { background: #d28a43; }
+.env-panel { position: fixed; z-index: 10; bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px)); left: max(16px, env(safe-area-inset-left)); width: min(332px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: var(--panel); color: var(--ink); box-shadow: 0 8px 28px rgba(0,0,0,.2); backdrop-filter: blur(8px); font-size: 12px; display: grid; gap: 8px; }
+.env-row { display: flex; align-items: center; gap: 8px; }
+.env-row label, .env-label { min-width: 48px; opacity: .8; }
+.env-row input[type="range"] { flex: 1; accent-color: #e6b56a; }
+.env-row output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; opacity: .9; }
+.env-buttons { flex-wrap: wrap; gap: 6px; }
+.env-buttons button { flex: 1; min-width: 56px; padding: 5px 8px; border: 1px solid rgba(255,255,255,.22); border-radius: 6px; background: rgba(255,255,255,.06); color: var(--ink); font-size: 11px; cursor: pointer; }
+.env-buttons button:hover { background: rgba(255,255,255,.14); }
+.env-buttons button.active { background: #e6b56a; border-color: #e6b56a; color: #1d2b24; font-weight: 650; }
 .credit { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 9; padding: 5px 8px; border-radius: 5px; background: rgba(24,42,35,.68); color: rgba(255,255,255,.78); font-size: 10px; }
-@media (max-width: 620px) { .dev-panel { top: 8px; left: 8px; width: calc(100vw - 16px); } }
+@media (max-width: 620px) { .dev-panel { top: 8px; left: 8px; width: calc(100vw - 16px); } .env-panel { left: 8px; width: calc(100vw - 16px); } }

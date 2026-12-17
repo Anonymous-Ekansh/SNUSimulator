@@ -58,4 +58,33 @@ Environment: same Playwright/Chrome headless setup at 1440×1000.
 | Replaced procedural extrusions | — | 37 |
 | Console / WebGL errors | 0 / 0 | 0 / 0 |
 
-Shared flat materials, merged geometry per material system and global instancing (windows, columns, plinths, hedges, trees) keep the full reconstruction inside the 150 draw-call budget. The triangle total is well inside the 1–2 million scene budget. Spawn-view frame time remains within noise of the 10 ms target.
+Shared flat materials, merged geometry per material system and global instancing (windows, columns, plinths, hedges, trees) keep the full reconstruction inside the 150 draw-call budget. The triangle total is well inside the 1–2 million scene budget. Spawn-view frame time remains within noise of the 10 ms target. The numbers above describe the landmark phase only and are superseded by the environment measurement below.
+
+## Environment measurement — 2026-12-17
+
+Environment: same Playwright/Chrome headless setup, 1440×1000 viewport, DPR 1. High preset unless noted. Headless numbers are a regression baseline, not a physical device test.
+
+| Metric | Result |
+|---|---:|
+| Draw calls, spawn aerial, High | 72 |
+| Triangles, spawn aerial, High | 606,242 |
+| Explicit render average, spawn aerial (High runs) | 3.4–4.0 ms/frame |
+| Draw calls, library view: Low / Medium / High | 62 / 63 / 64 |
+| Triangles, library view: Low / Medium / High | 525,588 / 456,306 / 487,246 |
+| Explicit render average, library view | Low ~2.4 ms, Medium ~3.5 ms, High ~5.7 ms (single noisy runs) |
+| Trees visible, spawn: Low / Medium / High | 1,153 / 1,676 / 2,093 |
+| Landmark geometry | 346,696 triangles, 32 draw calls |
+| Environment static geometry at build (no trees/grass) | 59,160 triangles, 21 draw calls |
+| WebGL error / console errors | 0 / 0 |
+| Production bundle (JS) | 642.50 kB minified / 177.47 kB gzip (CSS 2.15 kB / 0.84 kB gzip) |
+
+### How the budget is held
+
+- Roads and footways merged globally into 2 meshes (asphalt, brick paving) instead of per-chunk meshes. Ordinary building chunks remain at 225 m.
+- Trees: 3 species × (near detail + far simple) instanced meshes plus 1 billboard impostor mesh = 7 draw calls total. Instance buckets rebuild only after camera movement (12 m horizontal, 6 m vertical). Trees are importance-sorted so density presets keep a prefix.
+- Grass: 1 instanced mesh (capacity 2,800 tufts, 5 crossed blades each), rebuilt only after 5 m camera movement and only on grass/park polygons inside the grass radius. 0 at Low, 20 m radius at Medium, 30 m at High.
+- Props: 1 draw call each for hedges, shrubs, reeds, benches, lamp poles, lamp lanterns, lamp glow and signs (2 for sign text). Shared materials across landmarks, buildings, ground and props.
+- Textures: small procedural canvas tiles (128 px ground/brick/slab/asphalt/water, 128 px impostor, 64 px lamp glow, canvas sign faces). No photo textures, env maps or normal maps.
+- Shadows: one directional shadow map; 2048 at Medium/High, 1024 at Low. Shadow camera covers 130/210/320 m around the view target.
+
+Not yet measured: DPR 2 on a real laptop, touch-first phones, continuous camera motion, and effect of the night-mode emissive and additive lamp glow on low-end GPUs.

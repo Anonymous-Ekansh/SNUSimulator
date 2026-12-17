@@ -1,0 +1,157 @@
+import * as THREE from 'three';
+import type { CampusDataset } from '../data/types';
+import type { MaterialLibrary } from './materials';
+import { buildGround, type GroundSystem } from './ground';
+import { buildProps, type CourtyardAnchor, type PropsSystem } from './props';
+import { QUALITY_PRESETS, type QualityLevel } from './quality';
+import type { LandscapeRequests } from './requests';
+import { LandscapeIndex, mulberry32 } from './spatial';
+import { createTreeSystem, planTrees, type ExclusionZone, type TreeSystem } from './trees';
+
+export interface EnvironmentStats {
+  plantedTrees: number;
+  treeCounts: Record<string, number>;
+  hedges: number;
+  shrubs: number;
+  reeds: number;
+  benches: number;
+  lamps: number;
+  signs: number;
+  grassTufts: number;
+  grassCapacity: number;
+  farmlandFields: number;
+  sportFeatures: number;
+  waterBodies: number;
+  quality: QualityLevel;
+}
+
+export interface EnvironmentHandle {
+  group: THREE.Group;
+  stats: EnvironmentStats;
+  index: LandscapeIndex;
+  trees: TreeSystem;
+  props: PropsSystem;
+  ground: GroundSystem;
+  setQuality(level: QualityLevel): void;
+  getQuality(): QualityLevel;
+  update(camera: THREE.PerspectiveCamera, dt: number): void;
+}
+
+export interface EnvironmentBuildOptions {
+  playgroundRequests: LandscapeRequests;
+  courtyards: CourtyardAnchor[];
+  quality: QualityLevel;
+}
+
+const LIBRARY_EXCLUSION_RADIUS = 62;
+
+export function buildEnvironment(
+  dataset: CampusDataset,
+  materials: MaterialLibrary,
+  options: EnvironmentBuildOptions,
+): EnvironmentHandle {
+  const group = new THREE.Group();
+  group.name = 'environment';
+  const index = new LandscapeIndex(dataset);
+  const requests = options.playgroundRequests;
+  const rand = mulberry32(48151623);
+
+  // Ground first: it adds schematic farmland tree lines to the request list.
+  const ground = buildGround(dataset, index, materials, requests);
+
+  // Courtyard shade trees, set just outside each paved courtyard walkway.
+  for (const courtyard of options.courtyards) {
+    const { centre, radius } = courtyard;
+    let placed = 0;
+    for (let k = 0; k < 8; k += 1) {
+      const angle = (k + 0.5) * (Math.PI / 4);
+      let x = 0; let z = 0; let ok = false;
+      // Try a slightly wider ring when a building wing crowds the walkway edge.
+      for (const r of [radius + 5.2, radius + 6.2, radius + 7.2]) {
+        const px = centre[0] + Math.cos(angle) * r;
+        const pz = centre[1] + Math.sin(angle) * r;
+        if (index.pathClearance(px, pz, false) < 0.4) continue;
+        if (index.pathClearance(px, pz, true) < 1.2) continue;
+        if (index.nearestPolyDistance(index.buildings, px, pz, 1.2) <= 1.2) continue;
+        if (index.nearestPolyDistance(index.water, px, pz, 1.2) <= 1.2) continue;
+        x = px; z = pz; ok = true;
+        break;
+      }
+      if (!ok) continue;
+      if (placed < 6) {
+        const height = 6.0 + rand() * 1.6;
+        requests.trees.push({
+          x, z, height, species: 'broadleaf', crownScale: height * 0.68, importance: 10,
+        });
+        placed += 1;
+      }
+    }
+    // A few smaller trees on the lawn edge, leaving the lawn centre open.
+    if (placed < 5) {
+      for (const angle of [Math.PI * 0.7, Math.PI * 1.3, Math.PI * 0.24]) {
+        const r = radius * 0.82;
+        const x = centre[0] + Math.cos(angle) * r;
+        const z = centre[1] + Math.sin(angle) * r;
+        const height = 5.2 + rand() * 1.2;
+        requests.trees.push({
+          x, z, height, species: 'broadleaf', crownScale: height * 0.68, importance: 10,
+        });
+      }
+    }
+  }
+
+  const exclusions: ExclusionZone[] = [
+    { x: 0, z: 0, r: LIBRARY_EXCLUSION_RADIUS },
+    ...options.courtyards.map((c) => ({ x: c.centre[0], z: c.centre[1], r: c.radius + 7.5 })),
+  ];
+  const treePlan = planTrees(index, requests.trees, exclusions);
+  const trees = createTreeSystem(treePlan, materials);
+  const props = buildProps(index, materials, requests, options.courtyards);
+
+  group.add(ground.group, trees.group, props.group);
+
+  let quality = options.quality;
+  const stats: EnvironmentStats = {
+    plantedTrees: treePlan.length,
+    treeCounts: { ...trees.counts },
+    get hedges() { return props.stats.hedges; },
+    get shrubs() { return props.stats.shrubs; },
+    get reeds() { return props.stats.reeds; },
+    get benches() { return props.stats.benches; },
+    get lamps() { return props.stats.lamps; },
+    get signs() { return props.stats.signs; },
+    get grassTufts() { return props.stats.grassTufts; },
+    get grassCapacity() { return props.stats.grassCapacity; },
+    farmlandFields: ground.stats.farmlandFields,
+    sportFeatures: ground.stats.sportFeatures,
+    waterBodies: ground.stats.waterBodies,
+    get quality() { return quality; },
+  };
+
+  function setQuality(level: QualityLevel): void {
+    quality = level;
+    const preset = QUALITY_PRESETS[level];
+    trees.setQuality(preset);
+    props.setQuality(preset);
+  }
+
+  function update(camera: THREE.PerspectiveCamera, dt: number): void {
+    ground.update(dt);
+    trees.update(camera);
+    props.update(camera);
+  }
+
+  setQuality(options.quality);
+
+  return {
+    group,
+    stats,
+    index,
+    trees,
+    props,
+    ground,
+    setQuality,
+    getQuality: () => quality,
+    update,
+  };
+}

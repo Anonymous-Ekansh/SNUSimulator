@@ -1,0 +1,387 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * Shared, lightweight material library for the whole campus scene.
+ * No photo textures and no PBR stacks: flat albedo plus a handful of small
+ * procedural canvas tiles (brick paving, slabs, asphalt, water ripple, foliage).
+ * All materials share one light/fog model, so the palette stays coherent.
+ */
+export interface MaterialLibrary {
+  // Architecture
+  creamPlaster: THREE.MeshStandardMaterial;
+  creamTrim: THREE.MeshStandardMaterial;
+  redBrick: THREE.MeshStandardMaterial;
+  sandstone: THREE.MeshStandardMaterial;
+  sandstoneBase: THREE.MeshStandardMaterial;
+  concrete: THREE.MeshStandardMaterial;
+  roofDark: THREE.MeshStandardMaterial;
+  metalShell: THREE.MeshStandardMaterial;
+  tealGlass: THREE.MeshStandardMaterial;
+  darkGlass: THREE.MeshStandardMaterial;
+  buildingWall: THREE.MeshStandardMaterial;
+  buildingWallWarm: THREE.MeshStandardMaterial;
+  // Ground
+  brickPaving: THREE.MeshStandardMaterial;
+  paving: THREE.MeshStandardMaterial;
+  asphalt: THREE.MeshStandardMaterial;
+  parking: THREE.MeshStandardMaterial;
+  groundGrass: THREE.MeshStandardMaterial;
+  lawn: THREE.MeshStandardMaterial;
+  denseGreen: THREE.MeshStandardMaterial;
+  wetland: THREE.MeshStandardMaterial;
+  water: THREE.MeshStandardMaterial;
+  // Vegetation and props
+  hedge: THREE.MeshStandardMaterial;
+  shrub: THREE.MeshStandardMaterial;
+  vertexVegetation: THREE.MeshStandardMaterial;
+  vertexProps: THREE.MeshStandardMaterial;
+  grassBlades: THREE.MeshStandardMaterial;
+  impostor: THREE.MeshStandardMaterial;
+  lampGlass: THREE.MeshStandardMaterial;
+  lampGlow: THREE.MeshBasicMaterial;
+  // Small procedural textures (exposed so tests can inspect texture memory)
+  waterTexture: THREE.CanvasTexture;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function tileNoise(size: number, cells: number, seed: number): Float32Array {
+  const rng = mulberry32(seed);
+  const grid = new Float32Array(cells * cells);
+  for (let i = 0; i < grid.length; i += 1) grid[i] = rng();
+  const out = new Float32Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    const fy = (y / size) * cells;
+    const y0 = Math.floor(fy);
+    const sy = (fy - y0) ** 2 * (3 - 2 * (fy - y0));
+    for (let x = 0; x < size; x += 1) {
+      const fx = (x / size) * cells;
+      const x0 = Math.floor(fx);
+      const sx = (fx - x0) ** 2 * (3 - 2 * (fx - x0));
+      const a = grid[(y0 % cells) * cells + (x0 % cells)];
+      const b = grid[(y0 % cells) * cells + ((x0 + 1) % cells)];
+      const c = grid[((y0 + 1) % cells) * cells + (x0 % cells)];
+      const d = grid[((y0 + 1) % cells) * cells + ((x0 + 1) % cells)];
+      const top = a + (b - a) * sx;
+      const bottom = c + (d - c) * sx;
+      out[y * size + x] = top + (bottom - top) * sy;
+    }
+  }
+  return out;
+}
+
+function canvasTexture(canvas: HTMLCanvasElement, repeatMetres: number): THREE.CanvasTexture {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.repeat.set(1 / repeatMetres, 1 / repeatMetres);
+  return texture;
+}
+
+function makeCanvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  return [canvas, canvas.getContext('2d')!];
+}
+
+/** Neutral, near-white tileable ground detail. Material colour supplies the hue. */
+function groundDetailTexture(seed: number, repeatMetres: number, lumaSpread = 0.26): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  const coarse = tileNoise(size, 4, seed);
+  const mid = tileNoise(size, 12, seed + 1);
+  const fine = tileNoise(size, 48, seed + 2);
+  const image = ctx.createImageData(size, size);
+  for (let i = 0; i < size * size; i += 1) {
+    const v = 0.70 + lumaSpread * (0.5 * coarse[i] + 0.3 * mid[i] + 0.2 * fine[i]);
+    const r = Math.min(255, 255 * v * (0.96 + 0.07 * mid[i]));
+    const g = Math.min(255, 255 * v);
+    const b = Math.min(255, 255 * v * (0.90 + 0.07 * coarse[i]));
+    image.data[i * 4] = r;
+    image.data[i * 4 + 1] = g;
+    image.data[i * 4 + 2] = b;
+    image.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvasTexture(canvas, repeatMetres);
+}
+
+/** Running-bond brick paving tile (2.4 m square, 0.30 x 0.15 m bricks). */
+function brickPavingTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  const image = ctx.createImageData(size, size);
+  const rng = mulberry32(771);
+  const brickTone = new Float32Array(256);
+  for (let i = 0; i < brickTone.length; i += 1) brickTone[i] = 0.9 + rng() * 0.13;
+  const cols = 8;
+  const rows = 16;
+  const bw = size / cols;
+  const bh = size / rows;
+  for (let y = 0; y < size; y += 1) {
+    const row = Math.floor(y / bh);
+    const ly = y - row * bh;
+    for (let x = 0; x < size; x += 1) {
+      const shifted = x + (row % 2) * (bw / 2);
+      const col = Math.floor(shifted / bw) % cols;
+      const lx = shifted - Math.floor(shifted / bw) * bw;
+      const joint = ly < 1.2 || lx < 1.1;
+      const tone = joint ? 0.62 : brickTone[(row * 13 + col * 7) % 256];
+      const grain = 0.96 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) * 0.02;
+      const i = (y * size + x) * 4;
+      const v = Math.min(255, 236 * tone * grain);
+      image.data[i] = v;
+      image.data[i + 1] = v * 0.97;
+      image.data[i + 2] = v * 0.93;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvasTexture(canvas, 2.4);
+}
+
+/** Large pale stone slab paving (4 m tile, 1 m slabs with thin joints). */
+function slabPavingTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  const image = ctx.createImageData(size, size);
+  const rng = mulberry32(4421);
+  const slabTone: number[] = [];
+  for (let i = 0; i < 16; i += 1) slabTone.push(0.93 + rng() * 0.07);
+  const slab = size / 4;
+  for (let y = 0; y < size; y += 1) {
+    const sy = Math.floor(y / slab);
+    const ly = y - sy * slab;
+    for (let x = 0; x < size; x += 1) {
+      const sx = Math.floor(x / slab);
+      const lx = x - sx * slab;
+      const joint = ly < 1.1 || lx < 1.1;
+      const tone = joint ? 0.74 : slabTone[(sy * 4 + sx) % 16];
+      const grain = 0.97 + 0.03 * Math.sin(x * 0.61 + y * 0.43) ** 2;
+      const v = Math.min(255, 244 * tone * grain);
+      const i = (y * size + x) * 4;
+      image.data[i] = v;
+      image.data[i + 1] = v * 0.99;
+      image.data[i + 2] = v * 0.96;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvasTexture(canvas, 4.0);
+}
+
+function asphaltTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  const coarse = tileNoise(size, 6, 91);
+  const fine = tileNoise(size, 48, 92);
+  const image = ctx.createImageData(size, size);
+  for (let i = 0; i < size * size; i += 1) {
+    const v = 0.76 + 0.14 * coarse[i] + 0.14 * fine[i];
+    const i4 = i * 4;
+    image.data[i4] = Math.min(255, 236 * v);
+    image.data[i4 + 1] = Math.min(255, 238 * v);
+    image.data[i4 + 2] = Math.min(255, 240 * v);
+    image.data[i4 + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvasTexture(canvas, 4.5);
+}
+
+function waterTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  const a = tileNoise(size, 4, 311);
+  const b = tileNoise(size, 10, 312);
+  const c = tileNoise(size, 26, 313);
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      const wave = Math.sin((x / size) * Math.PI * 2 * 3 + a[i] * 5) * 0.5 + 0.5;
+      const v = 0.72 + 0.14 * wave + 0.12 * b[i] + 0.06 * c[i];
+      const i4 = i * 4;
+      image.data[i4] = Math.min(255, 244 * v);
+      image.data[i4 + 1] = Math.min(255, 248 * v);
+      image.data[i4 + 2] = Math.min(255, 252 * v);
+      image.data[i4 + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvasTexture(canvas, 34);
+}
+
+/** Painted canopy silhouette used as the far-billboard impostor for broadleaf trees. */
+/** Soft radial pool drawn under each lantern at night (additive, opacity keyed by time of day). */
+function lampGlowTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const [canvas, ctx] = makeCanvas(size);
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(255, 214, 150, 0.95)');
+  gradient.addColorStop(0.35, 'rgba(255, 196, 120, 0.5)');
+  gradient.addColorStop(1, 'rgba(255, 180, 100, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function treeImpostorTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const [canvas, ctx] = makeCanvas(size);
+  ctx.clearRect(0, 0, size, size);
+  const rng = mulberry32(5581);
+  // Trunk.
+  ctx.fillStyle = '#6a5642';
+  ctx.beginPath();
+  ctx.moveTo(59, 126);
+  ctx.lineTo(69, 126);
+  ctx.lineTo(66, 68);
+  ctx.lineTo(61, 68);
+  ctx.closePath();
+  ctx.fill();
+  // Crown: layered leaf dabs, darker at the base and inside, lighter on top.
+  const tones = ['#3c5f33', '#486d3b', '#557d44', '#628c4d', '#70995a'];
+  for (let i = 0; i < 150; i += 1) {
+    const angle = rng() * Math.PI * 2;
+    const radius = Math.sqrt(rng());
+    const cx = 64 + Math.cos(angle) * radius * 49;
+    const cy = 48 + Math.sin(angle) * radius * 42;
+    if (cy > 92) continue;
+    const hFactor = 1 - (cy - 6) / 92;
+    const toneIndex = Math.min(tones.length - 1, Math.floor((0.45 - hFactor * 0.35 + rng() * 0.55) * tones.length));
+    ctx.fillStyle = tones[Math.max(0, toneIndex)];
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 5 + rng() * 7, 4 + rng() * 6, rng() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 2;
+  return texture;
+}
+
+export function createMaterialLibrary(): MaterialLibrary {
+  const std = (color: number, roughness = 0.95, metalness = 0) =>
+    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+
+  const grassTile = groundDetailTexture(11, 11, 0.24);
+  const lawnTile = groundDetailTexture(23, 6.5, 0.2);
+  const denseTile = groundDetailTexture(37, 14, 0.24);
+  const brickTile = brickPavingTexture();
+  const slabTile = slabPavingTexture();
+  const roadTile = asphaltTexture();
+  const waterTile = waterTexture();
+  const impostorTile = treeImpostorTexture();
+
+  const tealGlass = new THREE.MeshStandardMaterial({
+    color: 0x2f6570, roughness: 0.26, metalness: 0.1, emissive: 0xffb668, emissiveIntensity: 0,
+  });
+  const darkGlass = new THREE.MeshStandardMaterial({
+    color: 0x242b29, roughness: 0.3, metalness: 0.08, emissive: 0xffc27a, emissiveIntensity: 0,
+  });
+  const lampGlass = new THREE.MeshStandardMaterial({
+    color: 0xfff1d6, roughness: 0.4, metalness: 0, emissive: 0xffbd6a, emissiveIntensity: 0,
+  });
+  const lampGlow = new THREE.MeshBasicMaterial({
+    map: lampGlowTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+
+  return {
+    creamPlaster: std(0xf0e5d0, 0.95),
+    creamTrim: std(0xfaf4e8, 0.92),
+    redBrick: std(0xb2513a, 0.93),
+    sandstone: std(0xdcba9c, 0.9),
+    sandstoneBase: std(0xb2533c, 0.9),
+    concrete: std(0xefebe2, 0.88),
+    roofDark: std(0x70706a, 0.92),
+    metalShell: std(0xdcdfdc, 0.72, 0.12),
+    tealGlass,
+    darkGlass,
+    buildingWall: std(0xe8dec8, 0.95),
+    buildingWallWarm: std(0xe2d5bd, 0.95),
+
+    brickPaving: new THREE.MeshStandardMaterial({ color: 0xcfbca7, map: brickTile, roughness: 0.95 }),
+    paving: new THREE.MeshStandardMaterial({ color: 0xd6cfc2, map: slabTile, roughness: 0.94 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x686c69, map: roadTile, roughness: 0.95 }),
+    parking: new THREE.MeshStandardMaterial({ color: 0x8a8f8f, map: roadTile, roughness: 0.96 }),
+    groundGrass: new THREE.MeshStandardMaterial({ color: 0xa0ad8a, map: grassTile, roughness: 1 }),
+    lawn: new THREE.MeshStandardMaterial({ color: 0x88a86a, map: lawnTile, roughness: 1 }),
+    denseGreen: new THREE.MeshStandardMaterial({ color: 0x6a8760, map: denseTile, roughness: 1 }),
+    wetland: new THREE.MeshStandardMaterial({ color: 0x77805a, map: denseTile, roughness: 1 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x3f727b, map: waterTile, roughness: 0.2, metalness: 0.05 }),
+
+    hedge: std(0x456f41, 1),
+    shrub: std(0x557f48, 1),
+    vertexVegetation: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95 }),
+    vertexProps: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.86 }),
+    grassBlades: new THREE.MeshStandardMaterial({
+      color: 0xffffff, vertexColors: true, roughness: 1, side: THREE.DoubleSide,
+    }),
+    impostor: new THREE.MeshStandardMaterial({
+      color: 0xffffff, map: impostorTile, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 1,
+    }),
+    lampGlass,
+    lampGlow,
+    waterTexture: waterTile,
+  };
+}
+
+/** Add one flat vertex colour to a geometry (linear working colour space). */
+export function paintGeometry(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation): THREE.BufferGeometry {
+  const c = new THREE.Color(color);
+  const count = geometry.attributes.position.count;
+  const colours = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    colours[i * 3] = c.r;
+    colours[i * 3 + 1] = c.g;
+    colours[i * 3 + 2] = c.b;
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return geometry;
+}
+
+/** Merge geometries into one vertex-coloured draw call. */
+export function mergeColored(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const prepared = parts.map((part) => {
+    const g = part.index ? part.toNonIndexed() : part.clone();
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== 'position' && name !== 'normal' && name !== 'color') g.deleteAttribute(name);
+    }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.color) paintGeometry(g, 0xffffff);
+    return g;
+  });
+  return mergeGeometries(prepared, false) ?? prepared[0];
+}
+
+/** Merge textures/UV geometry (ground layers) into one draw call. */
+export function mergeWithUv(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const prepared = parts.map((part) => {
+    const g = part.index ? part.toNonIndexed() : part.clone();
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+    }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) {
+      const count = g.attributes.position.count;
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    return g;
+  });
+  return mergeGeometries(prepared, false) ?? prepared[0];
+}

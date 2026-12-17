@@ -34,11 +34,21 @@ Acceptance record:
 
 Phase 3 remains gated on review/acceptance of the unresolved footprint and elevation items in `research/base-world-accuracy.md`.
 
-## Phase 3 — Recognisable procedural campus
+## Phase 3 — Recognisable procedural campus (environment layer complete 2026-12-17)
 
-- Chunked ordinary building extrusion and campus-specific façade archetypes.
-- Road/path widths, paving, Central Vista, lawns, tree belts and sports surfaces.
-- Review from player height against reference views.
+Implemented:
+
+- Shared lightweight material library for cream plaster, red brick, sandstone, concrete, teal glass, brick paving, stone paving, asphalt, grass and water; textured roads and brick-paved footways merged globally.
+- Rule-based landscaping from OSM land cover: 2,093 trees (three species-like types, importance-sorted density, detailed/simple/impostor LOD), hedges, shrubs, reeds, 48 benches, 230 lamp posts, 9 campus signs, distance-based grass tufts on lawns only.
+- Sports surfaces and markings for all 12 OSM sports features, including the Chess Garden checkerboard.
+- Lake and pond water with animated ripple, wetland fringe and reeds; schematic patchwork farmland with field-edge tree lines.
+- Time-of-day lighting (night to dusk keyframes, solar direction, sky dome shader, fog to horizon, shadows, night window/lamp glow) and Low/Medium/High quality presets with UI controls.
+- Environment views, lighting/quality comparisons and discrepancy notes in `research/environment-validation.md`.
+
+Still open:
+
+- Walking camera review from player height; Vista, lake and sports views still lack reference photographs in the project.
+- Species-accurate tree and hedge detail; flat terrain still uses a placeholder datum.
 
 ## Phase 4 — Landmark modelling (in progress)
 

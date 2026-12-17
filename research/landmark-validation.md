@@ -54,3 +54,5 @@ Comparison sheets: `research/screenshots/library-comparison.png`, `hostel-compar
 | Landmark triangles / calls | — | 347,528 / 34 |
 
 The merged landmark batches stay under the 150 draw-call and 1–2 million triangle scene budgets. Landmark triangle totals are above the ~20k per-landmark target because windows, cornices and piers are kept for recognisability; the whole landmark set still adds about 0.1–0.5 ms at the spawn view. Per-landmark geometry is batched by shared material, so each system uses 4–5 draw calls rather than 3 per building.
+
+> Note: these numbers cover the landmark phase only. The environment phase changed materials, ground, vegetation and lighting; see `research/environment-validation.md` and `PERFORMANCE.md` for the current scene measurement (72 draw calls, 606k triangles at spawn on High).

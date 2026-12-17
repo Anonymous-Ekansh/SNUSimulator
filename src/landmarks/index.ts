@@ -16,6 +16,9 @@ import { buildCentralLibrary } from './centralLibrary';
 import { buildHostelSystem, type HostelSpec } from './hostels';
 import { buildCampusArchetypes, type BlockSpec } from './archetypes';
 import type { PolygonRings } from '../world/geometry';
+import type { MaterialLibrary } from '../environment/materials';
+import type { LandscapeRequests } from '../environment/requests';
+import type { CourtyardAnchor } from '../environment/props';
 
 export interface LandmarkResult {
   group: THREE.Group;
@@ -23,6 +26,7 @@ export interface LandmarkResult {
   triangles: number;
   calls: number;
   materials: LandmarkMaterials;
+  courtyards: CourtyardAnchor[];
 }
 
 function asPolygons(feature: CampusFeature): PolygonRings[] {
@@ -76,8 +80,12 @@ function findCourtyard(centroids: Position2[], rings: Position2[][]): { centre: 
   return best ? { centre: best.p, radius: 11 } : null;
 }
 
-export function buildLandmarks(dataset: CampusDataset): LandmarkResult {
-  const materials = createLandmarkMaterials();
+export function buildLandmarks(
+  dataset: CampusDataset,
+  libraryMaterials: MaterialLibrary,
+  requests: LandscapeRequests,
+): LandmarkResult {
+  const materials = createLandmarkMaterials(libraryMaterials);
   const group = new THREE.Group();
   group.name = 'landmarks';
   const replacedIds = new Set<string>();
@@ -94,7 +102,7 @@ export function buildLandmarks(dataset: CampusDataset): LandmarkResult {
   const libraryFeature = buildings.find((f) => f.properties.name === 'Central Library');
   if (libraryFeature) {
     const ring = asPolygons(libraryFeature)[0][0];
-    const library = buildCentralLibrary(ring, materials);
+    const library = buildCentralLibrary(ring, materials, requests);
     group.add(library.group);
     replacedIds.add(libraryFeature.id);
   }
@@ -166,12 +174,14 @@ export function buildLandmarks(dataset: CampusDataset): LandmarkResult {
 
   // Shared hostel courtyard lawns, paths and hedges.
   const courtyardParts: { lawn: THREE.BufferGeometry[]; path: THREE.BufferGeometry[] } = { lawn: [], path: [] };
+  const courtyardAnchors: CourtyardAnchor[] = [];
   for (const cluster of clusters) {
     const centroids = cluster.features.map(centroidOfFeature);
     const rings = cluster.features.map((f) => asPolygons(f)[0][0]);
     const courtyard = findCourtyard(centroids, rings);
     if (!courtyard) continue;
     const { centre, radius } = courtyard;
+    courtyardAnchors.push({ centre, radius });
     // Lawn disc approximated as a 20-sided ring.
     const lawnRing: Position2[] = [];
     for (let i = 0; i <= 20; i += 1) {
@@ -276,5 +286,6 @@ export function buildLandmarks(dataset: CampusDataset): LandmarkResult {
     triangles: counts.triangles,
     calls: counts.calls,
     materials,
+    courtyards: courtyardAnchors,
   };
 }
