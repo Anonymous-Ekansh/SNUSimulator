@@ -374,6 +374,7 @@ export class PlayerController {
   }
 
   private camDist = 4.9;
+  private closeView = false;
 
   private setFov(value: number): void {
     value += this.field - THIRD_PERSON_FOV;
@@ -383,22 +384,26 @@ export class PlayerController {
     this.camera.updateProjectionMatrix();
   }
 
+  private eyeView(sitOffset: number): void {
+    const eyeY = this.y + sitOffset;
+    const cp = Math.cos(this.camPitch);
+    const sp = Math.sin(this.camPitch);
+    const lx = -Math.sin(this.camYaw) * cp;
+    const lz = -Math.cos(this.camYaw) * cp;
+    this.camera.position.set(this.x, eyeY, this.z);
+    this.lookTarget.set(this.x + lx, eyeY - sp, this.z + lz);
+    this.camera.lookAt(this.lookTarget);
+    this.setFov(FIRST_PERSON_FOV);
+    this.cameraDistance = 0;
+    this.cameraObstructed = !this.firstPerson;
+  }
+
   // Run after the final character height adjustment for paths and roads.
   updateCamera(dt: number, smooth = !this.seated): void {
     const sitOffset = this.seated ? 1.23 : this.bike ? 1.42 : EYE_HEIGHT;
     if (this.firstPerson) {
-      const eyeY = this.y + sitOffset;
-      const cp = Math.cos(this.camPitch);
-      const sp = Math.sin(this.camPitch);
-      const lx = -Math.sin(this.camYaw) * cp;
-      const lz = -Math.cos(this.camYaw) * cp;
-      this.camera.position.set(this.x, eyeY, this.z);
-      this.lookTarget.set(this.x + lx, eyeY - sp, this.z + lz);
-      this.camera.lookAt(this.lookTarget);
-      this.setFov(FIRST_PERSON_FOV);
-      this.cameraDistance = 0;
-      this.cameraObstructed = false;
-      return;
+      this.character.setHidden(true);
+      return this.eyeView(sitOffset);
     }
 
     if (this.frontView) {
@@ -411,6 +416,8 @@ export class PlayerController {
         const z = target.z + Math.cos(yaw) * distance;
         const clear = this.collision.cameraClearFraction(target.x, target.y, target.z, x, target.y + 0.09, z);
         if (clear < 1) continue;
+        this.closeView = false;
+        this.character.setHidden(false);
         this.cameraObstructed = offset !== 0;
         this.cameraDistance = distance;
         this.camera.position.set(x, target.y + 0.09, z);
@@ -427,7 +434,8 @@ export class PlayerController {
     const sinP = Math.sin(this.camPitch);
     const backX = Math.sin(this.camYaw);
     const backZ = Math.cos(this.camYaw);
-    const baseDist = this.seated ? 2.15 : this.bike ? 6.2 : 4.9;
+    const indoors = 'cameraGround' in this.collision;
+    const baseDist = this.seated ? 2.15 : this.bike ? 6.2 : indoors ? 2.7 : 4.9;
     const desiredX = this.x + backX * cosP * baseDist;
     const desiredZ = this.z + backZ * cosP * baseDist;
     const desiredY = targetY + sinP * baseDist;
@@ -441,6 +449,11 @@ export class PlayerController {
       this.camDist += (allowed - this.camDist) * blend;
     }
     const dist = Math.min(this.camDist, allowed);
+    // Keep the near plane outside the head and backpack. Separate release
+    // threshold prevents flicker while moving alongside a wall or doorway.
+    this.closeView = indoors && dist * cosP < (this.closeView ? 1.2 : .92);
+    this.character.setHidden(this.closeView);
+    if (this.closeView) return this.eyeView(sitOffset);
     let camX = this.x + backX * cosP * dist;
     let camZ = this.z + backZ * cosP * dist;
     let camY = targetY + sinP * dist;
@@ -451,7 +464,7 @@ export class PlayerController {
     this.camera.position.set(camX, camY, camZ);
     this.lookTarget.set(this.x, targetY + 0.12, this.z);
     this.camera.lookAt(this.lookTarget);
-    this.setFov(this.bike ? 58 : THIRD_PERSON_FOV);
+    this.setFov(this.bike ? 58 : indoors ? 64 : THIRD_PERSON_FOV);
     this.cameraDistance = dist;
   }
 

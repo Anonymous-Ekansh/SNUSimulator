@@ -56,7 +56,7 @@ test('campus materials, avatar and indoor lighting', async ({ page }) => {
     ['block-g', 'G100'],
     ['block-d', 'D001'],
     ['research-block', 'R001'],
-    ['central-library', 'L201'],
+    ['central-library', 'library-open'],
     ['hostel-', '002'],
     ['dining-hall-1', 'hall'],
   ]) {
@@ -66,7 +66,9 @@ test('campus materials, avatar and indoor lighting', async ({ page }) => {
         const building = d.interiorBuildings().find((b: { id: string }) => b.id.startsWith(id));
         if (!building || !d.enterInterior(building.id)) throw Error(id);
         const p = d.player!;
-        if (code !== 'hall') {
+        if (code === 'library-open') {
+          if (!d.travelToFloor(1) || d.interiorState()?.current?.rooms.length !== 0) throw Error(code);
+        } else if (code !== 'hall') {
           const target = d.travelToRoom(code);
           const info = d.interiorState()?.current;
           if (!target || !info || info.level !== target.level) throw Error('Floor ' + code);

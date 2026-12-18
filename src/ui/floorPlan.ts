@@ -67,8 +67,8 @@ export function drawPlan(
     c.font = 'bold 19px sans-serif';
     c.fillStyle = '#605342';
     const lobby = info.plan.walk[0];
-    if (info.rooms.length) {
-      c.fillText(info.level ? 'Gallery' : 'Exit', x((lobby.x0 + lobby.x1) / 2), y(1.48), 90);
+    if (info.rooms.length || info.buildingId === 'central-library') {
+      c.fillText(info.level ? (info.buildingId === 'central-library' ? 'First floor' : 'Gallery') : 'Exit', x((lobby.x0 + lobby.x1) / 2), y(1.48), 90);
       const end = info.plan.walk[1].x1;
       c.fillText('Stairs', x(end) - 36, y(0), 64);
     } else {

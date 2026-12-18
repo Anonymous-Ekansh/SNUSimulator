@@ -36,6 +36,7 @@ export interface LinearFloorSpec {
 
 export interface LinearBuildingSpec {
   assembly: InteriorAssembly;
+  openPlan?: boolean;
   W: number;
   D: number;
   floorHeight: number;
@@ -100,7 +101,7 @@ function buildLobby(
   const doorH = 2.45;
 
   // The first gallery overlooks a two-storey light well in the academic foyer.
-  const well = style === 'academic' && spec.floors.length > 1;
+  const well = !spec.openPlan && style === 'academic' && spec.floors.length > 1;
   const gallery = well && f.level === 1;
   const voidBelow = gallery ? D * 0.28 : 0;
   const voidAbove = well && !f.level ? D * 0.28 : 0;
@@ -218,8 +219,10 @@ function buildLobby(
     f.box(0.16, H, len, x1 - 0.08, H / 2, (zA + zB) / 2, wallHex);
     f.wall(x1 - 0.16, Math.min(zA, zB), x1, Math.max(zA, zB));
   };
-  wallSeg(-D / 2, -cw / 2);
-  wallSeg(cw / 2, D / 2);
+  if (!spec.openPlan) {
+    wallSeg(-D / 2, -cw / 2);
+    wallSeg(cw / 2, D / 2);
+  }
 
   // Lobby is fully walkable.
   f.walkRect(x0 + wt, edge + wt, x1 - 0.16, D / 2 - wt);
@@ -265,7 +268,7 @@ function buildLobby(
     potPlant(f, x1 - 0.9, D / 2 - 1.0, 1.0);
     if (!gallery) potPlant(f, x1 - 0.9, -D / 2 + 1.0, 0.9);
   }
-  extinguisher(f, x1 - 0.35, 1.2);
+  if (!spec.openPlan) extinguisher(f, x1 - 0.35, 1.2);
 
   // Ceiling lights.
   ceilingLights(section(f, cx, voidAbove / 2, 0), lobbyDepth - 0.6, D - voidAbove - 0.6, H, {
@@ -354,6 +357,7 @@ function buildCorridor(
       Math.PI / 2,
     );
   }
+  if (spec.openPlan) return;
   // Notice boards and extinguishers along the corridor walls, away from door openings.
   const nbCount = Math.max(1, Math.floor(len / 24));
   for (let i = 0; i < nbCount; i += 1) {
@@ -509,7 +513,16 @@ export function buildLinearBuilding(spec: LinearBuildingSpec): LinearBuildResult
     const f = assembly.floor(fs.level);
     buildLobby(f, spec, fs, cw, lobbyDepth, H);
     buildCorridor(f, spec, fs, x0, x1, cw, H);
-    // Rooms on both sides of the corridor.
+    if (spec.openPlan) {
+      // Continuous support across the lobby and both sides of the aisle.
+      f.walkRect(x0 - 0.5, -D / 2, x1, D / 2);
+      for (const side of [-1, 1]) {
+        const z = side * (D / 2 + sH) / 2;
+        f.box(0.16, H, D / 2 - sH, x1 - 0.08, H / 2, z, PAL.wallCream);
+        f.wall(x1 - 0.16, Math.min(side*sH,side*D/2), x1, Math.max(side*sH,side*D/2));
+      }
+    }
+    // Rooms or open furniture zones on both sides of the aisle.
     for (const side of [-1, 1] as const) {
       const list = side < 0 ? fs.left : fs.right;
       if (!list.length) continue;

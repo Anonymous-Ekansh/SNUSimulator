@@ -291,7 +291,7 @@ function makeLinearBuilding(opts: LinearOptions): EnterableBuilding {
     opts.stairDepth +
     Math.max(...opts.plans.flat().map((side) => side.reduce((span, room) => span + (room.width ?? 1), 0)));
   D = opts.bandDepth;
-  const directory = opts.plans.flatMap(([left, right], level) =>
+  const directory = opts.kind === 'library' ? [] : opts.plans.flatMap(([left, right], level) =>
     [...left, ...right].map(({ def }) => ({ code: def.code, name: def.name, level })),
   );
   const entryLocal = { x: -W / 2 + opts.lobbyDepth - 1.6, z: 0, yaw: -Math.PI / 2 };
@@ -348,6 +348,7 @@ function makeLinearBuilding(opts: LinearOptions): EnterableBuilding {
         entranceSign: opts.entranceSign,
         seed: opts.seed,
         lobbyStyle: opts.lobbyStyle,
+        openPlan: opts.kind === 'library',
       });
       return assembly.finish(renderer);
     },
@@ -746,7 +747,7 @@ export function createBuildingRegistry(
     }
   }
 
-  // ---------------- Central Library (3 levels) ----------------
+  // ---------------- Central Library (two open levels) ----------------
   {
     const ctx = getFootprint(dataset, 'way/369149870', pathPoints);
     if (ctx && options.libraryEntrance) {
@@ -773,21 +774,14 @@ export function createBuildingRegistry(
           lobbyStyle: 'academic',
           seed: 7707,
           evidence:
-            'OSM way/369149870 footprint. Reading hall, stacks, help desk and café modeled from Image 8 and the student handbook; layout estimated.',
+            'Two open floors confirmed by campus user. Existing estimated furniture zones and staircase retained.',
           entranceOverride: { x: entrance.x, z: entrance.z, yaw: entrance.yaw, Xx: dx, Xz: dz },
+          // Each pair furnishes opposite sides of the same uninterrupted floor.
           plans: [
-            [
-              [room('L001', 'Reader services', 'library', libraryFloor, 15, 'main')],
-              [room('L002', 'Periodicals', 'library', libraryFloor, 15)],
-            ],
-            [
-              [room('L101', 'Book stacks', 'library', libraryFloor, 15, 'stacks')],
-              [room('L102', 'Group study', 'readingRoom', meetingRoom), study('L104')],
-            ],
-            [
-              [room('L201', 'Quiet reading', 'library', libraryFloor, 15)],
-              [room('L202', 'Digital resources', 'computerLab', computerLab)],
-            ],
+            [[room('', 'Reader services', 'library', libraryFloor, 15, 'main')],
+             [room('', 'Reading', 'library', libraryFloor, 15)]],
+            [[room('', 'Book stacks', 'library', libraryFloor, 15, 'stacks')],
+             [room('', 'Quiet reading', 'library', libraryFloor, 15)]],
           ],
         }),
       );

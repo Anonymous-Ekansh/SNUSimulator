@@ -328,7 +328,7 @@ export class OrientedMultiFloorCollision {
     const dy = by - ay;
     const dz = bz - az;
     const length = Math.hypot(dx, dy, dz);
-    const steps = Math.max(3, Math.ceil(length / 0.25));
+    const steps = Math.max(3, Math.ceil(length / 0.12));
     const active = this.activeFloors(this.refY);
     for (let i = 1; i <= steps; i += 1) {
       const t = i / steps;
@@ -346,8 +346,7 @@ export class OrientedMultiFloorCollision {
             p.x > w.x0 - 0.08 &&
             p.x < w.x1 + 0.08 &&
             p.z > w.z0 - 0.08 &&
-            p.z < w.z1 + 0.08 &&
-            y < f.y + 2.7
+            p.z < w.z1 + 0.08
           ) {
             return Math.max(0.06, (i - 1) / steps);
           }

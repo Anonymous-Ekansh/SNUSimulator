@@ -14,6 +14,7 @@ import {
   roomShell,
   table,
   whiteboard,
+  windowPanel,
   type RoomArgs,
 } from './shell';
 
@@ -728,22 +729,25 @@ export function shop(sec: FloorWriter, a: RoomArgs): void {
   sec.light(0, 0, H - 0.4, 0xf6fbff, 24, Math.max(w, d) + 6);
 }
 
-/** Library reading hall / stacks (Image 8): pale-green study dividers, green and black chairs and book stacks. */
+/** Library reading hall / stacks (estimated furnishings): pale-green study dividers, green and black chairs and book stacks. */
 export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
   const w = a.w,
     d = a.d,
     H = a.H;
   const variant = a.variant ?? 'reading';
   const ground = variant === 'main';
-  roomShell(sec, {
-    ...a,
-    backWindows: 'wide',
-    sideWindows: true,
-    wall: PAL.wallCream,
-    floor: 0x8a8f8d,
-    ceiling: PAL.ceiling,
-    dado: undefined,
-  });
+  // Only the perimeter has a wall. The opposite edge faces the common aisle.
+  const wt = 0.16;
+  sec.box(w, 0.14, d, 0, -0.07, 0, 0x8a8f8d);
+  sec.box(w, 0.14, d, 0, H + 0.07, 0, PAL.ceiling);
+  sec.box(w, H, wt, 0, H / 2, -d / 2 + wt / 2, PAL.wallCream);
+  sec.wall(-w / 2, -d / 2, w / 2, -d / 2 + wt);
+  const count = Math.max(1, Math.floor((w - 1.6) / 2.7));
+  const spacing = (w - 1.8) / count;
+  for (let i = 0; i < count; i++) {
+    windowPanel(sec, (i - (count - 1) / 2) * spacing, 1.68, -d / 2 + wt + 0.03,
+      Math.min(1.9, spacing - 0.7), 1.55);
+  }
   // Floor: dark carpet with a light walkway band through the centre.
   sec.box(w - 0.4, 0.012, 2.6, 0, 0.012, 0, 0xd8d2c2);
   sec.box(w - 0.4, 0.012, 0.8, 0, 0.014, 0, 0x9a8b6e);
@@ -790,7 +794,7 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
     return;
   }
   // Reading tables with pale green divider screens and green/black chairs.
-  const tablesCols = Math.max(2, Math.floor((w - 4) / 4.6));
+  const tablesCols = ground ? 0 : Math.max(2, Math.floor((w - 4) / 4.6));
   const tablesRows = Math.max(1, Math.min(2, Math.floor((d - 11) / 4.6)));
   const tx0 = -((tablesCols - 1) * 4.6) / 2;
   for (let r = 0; r < tablesRows; r += 1) {
@@ -846,7 +850,7 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
       1.8,
       0.5,
       deskX,
-      1.9,
+      1.17 + 0.25,
       deskZ - 0.35,
       0,
     );
@@ -877,7 +881,7 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
   }
   potPlant(sec, -w / 2 + 1.2, -d / 2 + 1.2, 1.0);
   potPlant(sec, w / 2 - 1.2, d / 2 - 1.2, 1.0);
-  extinguisher(sec, -w / 2 + 0.4, d / 2 - 0.4);
+  extinguisher(sec, -w / 2 + 0.4, -d / 2 + 0.4);
   sec.light(0, 0, H - 0.5, 0xfff4e2, 44, Math.max(w, d) + 10);
   sec.light(-w * 0.25, 0, H - 0.5, 0xfff4e2, 26, Math.max(w, d) * 0.8);
 }

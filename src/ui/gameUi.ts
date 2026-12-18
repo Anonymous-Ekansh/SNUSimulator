@@ -1688,7 +1688,9 @@ export class GameUi {
         if (!info.rooms.length) {
           const empty = document.createElement('p');
           empty.className = 'hint';
-          empty.textContent = 'Open hall · Return through the entrance.';
+          empty.textContent = info.buildingId === 'central-library'
+            ? (info.level ? 'Open stacks and quiet reading · Stairs to ground floor' : 'Open reading hall · Help desk and café')
+            : 'Open hall · Return through the entrance.';
           list.append(empty);
         }
       }
