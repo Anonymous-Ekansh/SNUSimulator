@@ -123,6 +123,7 @@ export function buildResearchBlock(
   rawRing: Position2[],
   materials: LandmarkMaterials,
   vertexProps: THREE.MeshStandardMaterial,
+  onDoor?: (wall: WallSegment) => void,
 ): THREE.Group | null {
   if (rawRing.length < 4) return null;
   const ring = rawRing[0][0] === rawRing.at(-1)![0] && rawRing[0][1] === rawRing.at(-1)![1]
@@ -210,6 +211,7 @@ export function buildResearchBlock(
       dx, dz, length: chordLen, nx, nz, yaw: Math.atan2(nx, nz),
       midpoint: [ox + dx * chordLen / 2, oz + dz * chordLen / 2],
     };
+    onDoor?.(curtainWall);
     addCurtainWall(skin, curtainWall);
   }
 

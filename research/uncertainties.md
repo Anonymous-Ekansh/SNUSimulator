@@ -223,3 +223,10 @@ Run `npm run build`, then `npx playwright test tests/interior-design.spec.ts --w
 | Dining Hall I | 3 | 5.20 | 8 | 142,748 |
 
 These brief samples exclude initial construction, input and UI costs. They do not establish sustained device FPS or memory limits. Physical mobile hardware, all staircase routes and all entrances remain unverified. The production bundle is 956.52 kB minified and 284.76 kB gzipped. Vite warns about its size.
+
+### Building access correction
+
+- **Verified in the simulator.** The previous collision query returned distance to a rectangular bound when outside it. That could stop a player crossing a clear area beside a diagonal wall. Walking now checks the polygon edges and holes. Manual entry uses the same footprint identity, including shared map destinations. Automatic entry still requires inward movement near a gate.
+- **Estimated for interaction.** Where available, the landmark builder supplies the location and outward direction of its visible door. G Block exposes both porches. Without a modelled door, use the existing footprint and path estimate. Try small offsets, then a clear edge of that footprint if necessary. A 3 m approach with 0.55 m clearance covers the map landing and exit. The 3.5 m manual interaction range around a building is a convenience for recessed or obstructed doors, not a claim about additional physical entrances.
+- **Unresolved.** Surveyed doorway coordinates and continuous routes from every campus path. No change to mapped geometry or the list of buildings with interiors.
+- **Verification.** Run `npm run build` and `npx playwright test tests/entrances.spec.ts --workers=1`. All 38 short approaches to 37 registered buildings passed the collision sweep. Walk-in at D, map travel and keyboard entry at A and manual prompt entry beside a solid wall at D passed in desktop Chrome. No console or WebGL errors. High at noon, D Block approach, 12 fixed renders averaged 3.98 ms with 60 calls and 664,987 triangles. See `research/screenshots/entry-d.jpg`. Physical phones were not tested.

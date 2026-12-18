@@ -30,7 +30,22 @@ export interface Seat extends BenchRequest {
   height: number;
 }
 
+export interface Approach {
+  x: number;
+  z: number;
+  yaw: number;
+}
+
+export function wallApproach(wall: { midpoint: [number, number]; yaw: number }): Approach {
+  const {
+    midpoint: [x, z],
+    yaw,
+  } = wall;
+  return { x: x + 2 * Math.sin(yaw), z: z + 2 * Math.cos(yaw), yaw };
+}
+
 export interface LandscapeRequests {
+  entrances: Map<string, Approach[]>;
   seats: Seat[];
   solids: { x: number; z: number; r: number }[];
   pergolaClearances: { x: number; z: number; r: number }[];
@@ -41,5 +56,14 @@ export interface LandscapeRequests {
 }
 
 export function createLandscapeRequests(): LandscapeRequests {
-  return { seats: [], solids: [], pergolaClearances: [], trees: [], lamps: [], benches: [], signs: [] };
+  return {
+    entrances: new Map(),
+    seats: [],
+    solids: [],
+    pergolaClearances: [],
+    trees: [],
+    lamps: [],
+    benches: [],
+    signs: [],
+  };
 }

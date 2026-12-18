@@ -51,6 +51,8 @@ export function diningHall(spec: BlockSpec, material: THREE.Material, requests: 
     p.box(x - step / 2, arc(x - step / 2) + 0.32, 1.51, 0.026, 0.87, 0.03, 0x989a95, slope);
   }
   const mesh = frontage(a, b, material, p, 'dining-' + numeral);
+  const door = mesh.localToWorld(new THREE.Vector3(0,0,2.6));
+  requests.entrances.set(spec.featureId,[{x:door.x,z:door.z,yaw:mesh.rotation.y}]);
   // The entrance projects beyond the mapped shell.
   for (let u = -width * 0.62; u <= width * 0.62; u += 0.45) {
     const extent = Math.abs(u) / w;

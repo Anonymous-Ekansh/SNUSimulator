@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { LandscapeRequests } from '../environment/requests';
+import { wallApproach, type LandscapeRequests } from '../environment/requests';
 import { LandscapeIndex } from '../environment/spatial';
 import type { CampusDataset, Position2 } from '../data/types';
 import {
@@ -249,6 +249,7 @@ export function buildHostelSystem(
       anchor ? Math.hypot(w.midpoint[0] - anchor[0], w.midpoint[1] - anchor[1]) : Infinity;
     const entranceWall = eligible.sort((a, b) => distance(a) - distance(b))[0];
 
+    if (entranceWall) requests.entrances.set(spec.featureId, [wallApproach(entranceWall)]);
     for (const [index, wall] of walls.entries()) {
       // Extend trim and end piers to the mitre at each convex corner.
       function miter(delta: number) {

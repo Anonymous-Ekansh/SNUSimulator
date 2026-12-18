@@ -31,7 +31,7 @@ export interface DevEnvironmentControls {
     enter(id?: string): boolean | void;
     exit(): void;
     readonly inside: boolean;
-    buildings?(): { id: string; name: string; entrance: { x: number; z: number; yaw: number } }[];
+    buildings?(): Pick<import('../interiors/buildings').EnterableBuilding, 'id'|'name'|'entrance'|'approaches'>[];
     current?(): import('../interiors/manager').IndoorInfo | null;
     debug?(): unknown;
     travelToFloor?(level: number): boolean;

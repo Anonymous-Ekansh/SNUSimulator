@@ -218,6 +218,12 @@ export function gBlock(ring: Position2[], material: THREE.Material, requests: La
   letterG(rear, -49.5, 19.9, 0.11, 2.2, DARK);
 
   const mesh = frontage(a, c, material, p, 'g-block');
+  const porch = mesh.localToWorld(new THREE.Vector3(-20,0,2));
+  const sideDoor = mesh.localToWorld(new THREE.Vector3(58.7,0,ez));
+  requests.entrances.set('way/1330195551',[
+    {x:porch.x,z:porch.z,yaw:mesh.rotation.y},
+    {x:sideDoor.x,z:sideDoor.z,yaw:mesh.rotation.y+Math.PI/2},
+  ]);
   const back = rear.mesh('g-block-rear', material);
   back.rotation.y = Math.PI;
   back.position.z = -depth;

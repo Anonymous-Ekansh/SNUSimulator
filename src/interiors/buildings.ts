@@ -38,7 +38,8 @@ export interface EnterableBuilding {
   id: string;
   name: string;
   kind: 'academic' | 'research' | 'hostel' | 'library' | 'dining' | 'sports' | 'commercial';
-  footprintId?: string;
+  footprintId: string;
+  approaches?: import('../environment/requests').Approach[];
   /** World-space point outside the entrance where the prompt appears. */
   entrance: { x: number; z: number; yaw: number };
   /** Pocket position (far from the campus) where the interior is assembled. */

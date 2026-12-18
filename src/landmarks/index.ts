@@ -19,7 +19,7 @@ import { buildFBlock } from './fBlock';
 import { buildCampusExtras } from './campusExtras';
 import type { PolygonRings } from '../world/geometry';
 import type { MaterialLibrary } from '../environment/materials';
-import type { LandscapeRequests } from '../environment/requests';
+import { wallApproach, type LandscapeRequests } from '../environment/requests';
 import type { CourtyardAnchor } from '../environment/props';
 
 export interface LandmarkResult {
@@ -116,7 +116,8 @@ export function buildLandmarks(
   // --- F Block: simple rectangular white building (OSM clinic footprint) ---
   const fBlockFeature = buildings.find((f) => f.properties.name === 'Health and wellness centre, SNU');
   if (fBlockFeature) {
-    const fBlock = buildFBlock(asPolygons(fBlockFeature)[0][0], libraryMaterials.vertexProps);
+    const fBlock = buildFBlock(asPolygons(fBlockFeature)[0][0], libraryMaterials.vertexProps, undefined,
+      wall => requests.entrances.set(fBlockFeature.id, [wallApproach(wall)]));
     if (fBlock) {
       group.add(fBlock);
       replacedIds.add(fBlockFeature.id);
@@ -223,7 +224,10 @@ export function buildLandmarks(
     } else if (/^Dining Hall/i.test(name) && tags.building === 'yes') {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 2, anchor: [0, 0], style: 'dining' });
     } else if (name === 'Indoor Sports Complex') {
-      group.add(sportsComplex(ring, libraryMaterials.vertexProps, libraryMaterials.lampGlass, requests));
+      const sports = sportsComplex(ring, libraryMaterials.vertexProps, libraryMaterials.lampGlass, requests);
+      const {x,z}=sports.localToWorld(new THREE.Vector3(0,0,2));
+      requests.entrances.set(feature.id,[{x,z,yaw:sports.rotation.y}]);
+      group.add(sports);
       replacedIds.add(feature.id);
     } else if (tags.building === 'university' && asPolygons(feature)[0] && feature.properties.area_m2 && feature.properties.area_m2 > 800 && !name) {
       // Large unnamed university footprints near the academic core share the academic archetype.

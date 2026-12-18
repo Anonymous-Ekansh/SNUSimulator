@@ -33,6 +33,7 @@ export function buildFBlock(
   rawRing: Position2[],
   vertexProps: THREE.MeshStandardMaterial,
   entranceAnchor: Position2 = [-144, -263],
+  onDoor?: (wall: WallSegment) => void,
 ): THREE.Group | null {
   if (rawRing.length < 4) return null;
   const ring = rawRing[0][0] === rawRing.at(-1)![0] && rawRing[0][1] === rawRing.at(-1)![1]
@@ -65,6 +66,7 @@ export function buildFBlock(
     const d = Math.hypot(w.midpoint[0] - entranceAnchor[0], w.midpoint[1] - entranceAnchor[1]);
     if (d < best) { best = d; entrance = w; }
   }
+  onDoor?.(entrance);
   const eAlong = entrance.length / 2;
 
   for (const w of walls) {

@@ -109,6 +109,12 @@ export function polyDistance(poly: PolyShape, x: number, z: number): number {
     const dz = z < minZ ? minZ - z : z > maxZ ? z - maxZ : 0;
     return Math.hypot(dx, dz);
   }
+  return footprintDistance(poly,x,z);
+}
+
+/** Exact even just outside the bounding box, where a box edge can be
+ * many metres from the nearest wall of a diagonal or recessed facade. */
+export function footprintDistance(poly: PolyShape, x:number, z:number):number {
   let inside = pointInRing(x, z, poly.rings[0]);
   if (inside && poly.rings.length > 1) {
     for (let i = 1; i < poly.rings.length; i += 1) {

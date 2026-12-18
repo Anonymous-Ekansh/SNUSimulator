@@ -23,7 +23,7 @@ export interface UiHandlers {
   onPauseRequest(): void;
   onReturnToTitle(): void;
   onSpawnTeleport(spawnId: string): void;
-  onVisit(place: Pick<MapPlace, 'x'|'z'|'name'>): void;
+  onVisit(place: Pick<MapPlace, 'x'|'z'|'name'> & Partial<Pick<MapPlace,'id'|'host'>>): void;
   onQualityChange(level: QualityLevel): void;
   onTimeChange(hour: number): void;
   onColorsChange(colors: CharacterColors): void;

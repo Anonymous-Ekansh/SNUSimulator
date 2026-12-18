@@ -1,7 +1,7 @@
 import type { Amphitheatre } from '../landmarks/amphitheatre';
 import type { Position2 } from '../data/types';
 import type { ObstacleCircle } from '../environment/props';
-import { polyDistance, type LandscapeIndex, type PolyShape } from '../environment/spatial';
+import { footprintDistance, pointInPoly, type LandscapeIndex, type PolyShape } from '../environment/spatial';
 
 export type BlockReason = 'building' | 'water' | 'boundary' | 'obstacle' | null;
 
@@ -95,17 +95,29 @@ export class CollisionWorld {
     // Water: stop at the shoreline with a small margin inside the radius.
     for (const shape of this.water) {
       if (!inBBox(shape, x, z, radius)) continue;
-      if (polyDistance(shape, x, z) <= radius * 0.72) return 'water';
+      if (footprintDistance(shape, x, z) <= radius * 0.72) return 'water';
     }
 
     return this.solidAt(x, z, radius);
+  }
+
+  /** Explicit interaction at a facade, even if the mapped footprint prevents
+   * walking the last few metres to a recessed entrance. No collision bypass. */
+  nearbyBuilding(x:number,z:number,eligible:ReadonlySet<string>,reach:number):string | null {
+    let best:string|null=null;
+    for(const shape of this.buildings){
+      if(!inBBox(shape,x,z,reach)||!eligible.has(shape.id))continue;
+      const distance=footprintDistance(shape,x,z);
+      if(distance<reach){best=shape.id;reach=distance;}
+    }
+    return best;
   }
 
   private solidAt(x: number, z: number, radius: number): BlockReason {
     // Buildings: circle edge may not overlap the footprint.
     for (const shape of this.buildings) {
       if (!inBBox(shape, x, z, radius)) continue;
-      if (polyDistance(shape, x, z) <= radius) return 'building';
+      if (footprintDistance(shape, x, z) <= radius) return 'building';
     }
 
     // Small props and tree trunks.
@@ -187,7 +199,7 @@ export class CollisionWorld {
     let height = 0;
     for (const shape of this.buildings) {
       if (!inBBox(shape, x, z, 0)) continue;
-      if (pointInRing(x, z, shape.rings[0])) height = Math.max(height, buildingHeightFromShape(shape));
+      if (pointInPoly(shape, x, z)) height = Math.max(height, buildingHeightFromShape(shape));
     }
     return height;
   }

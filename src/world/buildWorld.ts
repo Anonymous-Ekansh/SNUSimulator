@@ -44,6 +44,7 @@ export interface WorldResult {
   uncertainLayer: THREE.Group;
   materials: MaterialLibrary;
   environment: EnvironmentHandle;
+  entrances: ReturnType<typeof createLandscapeRequests>['entrances'];
   libraryEntrance?: { x: number; z: number; yaw: number };
 }
 
@@ -271,6 +272,7 @@ export function buildWorld(dataset: CampusDataset): WorldResult {
     uncertainLayer: buildingResult.uncertainLayer,
     materials,
     environment,
+    entrances: requests.entrances,
     libraryEntrance: landmarks.libraryEntrance,
     stats: {
       features: dataset.features.length,

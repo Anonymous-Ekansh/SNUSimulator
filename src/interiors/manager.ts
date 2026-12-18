@@ -106,39 +106,47 @@ export class InteriorManager {
     if (this.isInside) return null;
     let best: EnterableBuilding | null = null;
     let bestD = Infinity;
-    for (const b of this.registry) {
-      const radius = b.kind === 'library' ? 7.5 : 6.2;
-      const d = Math.hypot(x - b.entrance.x, z - b.entrance.z);
-      if (d <= radius && d < bestD) {
+    for (const { building, gate } of this.gates) {
+      const d = Math.hypot(x - gate.x, z - gate.z);
+      if (d < bestD && d <= (building.kind === 'library' ? 7.5 : 6.2)) {
+        best = building;
         bestD = d;
-        best = b;
       }
     }
-    return best;
+    if (bestD <= 2.4) return best;
+    // Alternate approaches require an explicit E/tap. Never pull walkers
+    // through the side of a building as they pass it.
+    const near = this.worldCollision.nearbyBuilding(x, z, this.footprints, 3.5);
+    return near ? (this.registry.find((b) => b.footprintId === near) ?? best) : best;
   }
+
+  private footprints = new Set<string>();
+  private gates: { building: EnterableBuilding; gate: EnterableBuilding['entrance'] }[] = [];
+  registry: EnterableBuilding[] = [];
 
   setRegistry(registry: EnterableBuilding[]): void {
     this.registry = registry;
+    this.footprints = new Set(registry.map((b) => b.footprintId));
+    this.gates = registry.flatMap((building) =>
+      (building.approaches ?? [building.entrance]).map((gate) => ({ building, gate })),
+    );
   }
-  registry: EnterableBuilding[] = [];
 
-  /** Gate zone: walking into this circle enters the building without a key press. */
   autoEnter(): EnterableBuilding | null {
-    if (this.isInside || performance.now() < this.exitGuardUntil) return null;
-    // Only a walking player enters: a map jump or spawn at the door stays outside.
-    if (this.player.speed < 0.25) return null;
+    if (this.isInside || performance.now() < this.exitGuardUntil || this.player.speed < 0.25) return null;
     let best: EnterableBuilding | null = null;
     let bestD = 1.4;
-    for (const b of this.registry) {
-      const dx = this.player.x - b.entrance.x;
-      const dz = this.player.z - b.entrance.z;
+    for (const { building, gate } of this.gates) {
+      const dx = this.player.x - gate.x,
+        dz = this.player.z - gate.z;
       const d = Math.hypot(dx, dz);
       if (d > bestD) continue;
-      // Only enter from the front of the gate, so a nearby gate cannot pull the player in.
-      const front = (dx * Math.sin(b.entrance.yaw) + dz * Math.cos(b.entrance.yaw)) / Math.max(d, 0.01);
-      if (d > 0.6 && front < 0.5) continue;
+      const ox = Math.sin(gate.yaw),
+        oz = Math.cos(gate.yaw);
+      if (this.player.vx * ox + this.player.vz * oz >= 0) continue;
+      if (d > 0.6 && dx * ox + dz * oz < d * 0.5) continue;
       bestD = d;
-      best = b;
+      best = building;
     }
     return best;
   }
@@ -189,15 +197,12 @@ export class InteriorManager {
     let z = this.savedOutside.z;
     if (building) {
       // Step clear of the gate so the auto-entry zone does not fire again at once.
-      const dx = x - building.entrance.x;
-      const dz = z - building.entrance.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 2.4) {
-        const ux = d > 0.05 ? dx / d : Math.sin(building.entrance.yaw);
-        const uz = d > 0.05 ? dz / d : Math.cos(building.entrance.yaw);
-        const spot = this.worldCollision.nearestFree(x + ux * (2.4 - d), z + uz * (2.4 - d), 0.4);
-        x = spot.x;
-        z = spot.z;
+      const gate = (building.approaches ?? [building.entrance]).find(
+        (p) => Math.hypot(x - p.x, z - p.z) < 2.4,
+      );
+      if (gate) {
+        x = gate.x + Math.sin(gate.yaw) * 2.4;
+        z = gate.z + Math.cos(gate.yaw) * 2.4;
       }
     }
     this.exitGuardUntil = performance.now() + 1000;

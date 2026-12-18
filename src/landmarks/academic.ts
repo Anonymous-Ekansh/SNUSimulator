@@ -1,3 +1,4 @@
+import { wallApproach, type LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import { paintGeometry, mergeColored } from '../environment/materials';
 import type { CampusDataset, Position2 } from '../data/types';
@@ -257,7 +258,7 @@ function wing(s: Skin, w: WallSegment, floor: number, levels: number, court: boo
 }
 
 export function buildAcademicBlocks(specs: BlockSpec[], materials: LandmarkMaterials, group: THREE.Group,
-  dataset: CampusDataset, vertexProps: THREE.MeshStandardMaterial) {
+  dataset: CampusDataset, vertexProps: THREE.MeshStandardMaterial, requests: LandscapeRequests) {
   const skin: Skin = { stone: [], glass: [], frame: [] };
   const placed = new Set<string>();
   const floor = 4.35;
@@ -300,6 +301,7 @@ export function buildAcademicBlocks(specs: BlockSpec[], materials: LandmarkMater
     const body = [...ring];
     body.splice(idx+1, 0, inset(.26,0), inset(.26,2.3), inset(.74,2.3), inset(.74,0));
     skin.stone.push(extrudeRings([body], top));
+    requests.entrances.set(b.featureId,[wallApproach(front)]);
     portal(skin, front, top, name.slice(-1));
     if (road) forecourt(skin, front, road);
     const peer = blocks.find(p => p.name === ({'Block A':'Block B','Block B':'Block A','Block C':'Block D','Block D':'Block C'} as Record<string,string>)[name]);

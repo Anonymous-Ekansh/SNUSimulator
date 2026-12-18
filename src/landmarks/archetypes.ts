@@ -1,4 +1,4 @@
-import type { LandscapeRequests } from '../environment/requests';
+import { wallApproach, type LandscapeRequests } from '../environment/requests';
 import { diningHall } from './dining';
 import { buildAcademicBlocks } from './academic';
 import { buildResearchBlock } from './researchBlock';
@@ -79,6 +79,7 @@ function buildInstitutionalBlock(
   spec: BlockSpec,
   buckets: Buckets,
   windows: DetailInstancer,
+  requests: LandscapeRequests,
 ): void {
   const rawRing = spec.ring;
   const ring = rawRing[0][0] === rawRing[rawRing.length - 1][0] && rawRing[0][1] === rawRing[rawRing.length - 1][1]
@@ -93,6 +94,7 @@ function buildInstitutionalBlock(
   const walls = wallSegments(ring, centre);
   const baySpacing = spec.style === 'management' ? 4.4 : spec.style === 'annexe' ? 4.0 : 3.8;
   const entranceWall = pickEntranceWall(walls, spec.anchor, 0.03);
+  requests.entrances.set(spec.featureId,[wallApproach(entranceWall)]);
   const entranceAlong = entranceWall.length * 0.5;
   const eX = entranceWall.ax + entranceWall.dx * entranceAlong;
   const eZ = entranceWall.az + entranceWall.dz * entranceAlong;
@@ -203,13 +205,13 @@ export function buildCampusArchetypes(
   const replacedIds: string[] = [];
   const institutional = newBuckets();
   const dining = newBuckets();
-  const academic = buildAcademicBlocks(specs, materials, group, dataset, vertexProps);
+  const academic = buildAcademicBlocks(specs, materials, group, dataset, vertexProps, requests);
   replacedIds.push(...academic);
   for (const spec of specs) {
     if (academic.has(spec.featureId)) continue;
     // Research Annexe (R Block): dedicated photo-estimated design.
     if (spec.name === 'Research Annexe') {
-      const research = buildResearchBlock(spec.ring, materials, vertexProps);
+      const research = buildResearchBlock(spec.ring, materials, vertexProps, wall => requests.entrances.set(spec.featureId,[wallApproach(wall)]));
       if (research) {
         group.add(research);
         replacedIds.push(spec.featureId);
@@ -220,8 +222,8 @@ export function buildCampusArchetypes(
     if (spec.style === 'dining') {
       const hall = diningHall(spec, vertexProps, requests);
       if (hall) group.add(hall);
-      else buildInstitutionalBlock(spec, dining, windows);
-    } else buildInstitutionalBlock(spec, institutional, windows);
+      else buildInstitutionalBlock(spec, dining, windows, requests);
+    } else buildInstitutionalBlock(spec, institutional, windows, requests);
   }
   emitBuckets(group, 'campus-institutional', institutional, materials);
   emitBuckets(group, 'campus-dining', dining, materials);

@@ -21,6 +21,7 @@ import {
   type CharacterStyle,
 } from './player/character';
 import { PlayerController } from './player/controller';
+import { connectEntrances } from './interiors/approaches';
 import { createBuildingRegistry } from './interiors/buildings';
 import { InteriorManager } from './interiors/manager';
 import type { DoorRecord } from './interiors/builder';
@@ -237,33 +238,7 @@ async function start(): Promise<void> {
 
   // ---------------- Enterable interiors (data-driven, lazy built) ----------------
   const buildingRegistry = createBuildingRegistry(dataset, { libraryEntrance: world.libraryEntrance });
-  // Keep each entry prompt point on walkable ground just outside the door wall,
-  // with a clear approach in front of the gate. Shift sideways along the wall if needed.
-  for (const b of buildingRegistry) {
-    const ox = Math.sin(b.entrance.yaw), oz = Math.cos(b.entrance.yaw);
-    const lx = -oz, lz = ox;
-    const freeAt = (x: number, z: number) => collision.blockReasonStrict(x, z, 0.45) === null;
-    let chosen: { x: number; z: number } | null = null;
-    // Try the door front first, then shift along the wall and closer to the wall in tight gaps.
-    for (const pull of [0, 0.6, 1.0, 1.4]) {
-      for (const lateral of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]) {
-        const baseX = b.entrance.x + lx * lateral - ox * pull;
-        const baseZ = b.entrance.z + lz * lateral - oz * pull;
-        const spot = collision.nearestFree(baseX, baseZ, 0.45);
-        if (Math.hypot(spot.x - baseX, spot.z - baseZ) > 0.3) continue;
-        let clear = true;
-        const reach = Math.max(1.4, 2.4 - pull);
-        for (let s = 0.25; s <= reach; s += 0.25) {
-          if (!freeAt(spot.x + ox * s, spot.z + oz * s)) { clear = false; break; }
-        }
-        if (clear) { chosen = spot; break; }
-      }
-      if (chosen) break;
-    }
-    const spot = chosen ?? collision.nearestFree(b.entrance.x, b.entrance.z, 0.45);
-    b.entrance.x = spot.x;
-    b.entrance.z = spot.z;
-  }
+  connectEntrances(buildingRegistry,world.environment.index.buildings,world.entrances,collision);
   const interiors = new InteriorManager(scene, world.root, collision, player, lighting, renderer, coarse ? 1 : 2);
   interiors.setRegistry(buildingRegistry);
   type InteractionMode = 'enter' | 'exit' | 'sit' | 'stand' | 'door' | 'locked' | null;
@@ -290,10 +265,11 @@ async function start(): Promise<void> {
     return closest;
   }
 
-  function travelSpot(target: { x: number; z: number; name: string }) {
-    const entry = target.name === 'Central Library' ? world.libraryEntrance
-      : target.name === 'Amphitheatre' ? world.environment.amphitheatre?.approach
-      : buildingRegistry.find((b) => b.name === target.name)?.entrance;
+  function travelSpot(target: { x: number; z: number; name: string; id?:string; host?:string }) {
+    const footprint=target.host ?? target.id;
+    const building=buildingRegistry.find(b=>b.footprintId===footprint) ??
+      buildingRegistry.find(b=>b.name===target.name);
+    const entry = target.name === 'Amphitheatre' ? world.environment.amphitheatre?.approach : building?.entrance;
     // The turf is enclosed by nets. Travel to the outside of its long edge.
     const { center, halfDepth, dir } = BOX_CRICKET;
     const turf = target.name === 'Box Cricket' ? {
@@ -744,6 +720,7 @@ async function start(): Promise<void> {
 
   function doInteract(): void {
     if (mode !== 'explore') return;
+    updateInteraction();
     if (interactionMode === 'enter' && pendingBuilding) enterInterior(pendingBuilding.id);
     else if (interactionMode === 'exit') leaveInterior();
     else if (interactionMode === 'door' && pendingDoor) {
@@ -1226,7 +1203,7 @@ async function start(): Promise<void> {
         get inside() { return interiors.isInside; },
       enter: (id?: string) => enterInterior(id),
       exit: () => leaveInterior(),
-      buildings: () => buildingRegistry.map((b) => ({ id: b.id, name: b.name, entrance: b.entrance })),
+      buildings: () => buildingRegistry.map((b) => ({ id: b.id, name: b.name, entrance: b.entrance, approaches: b.approaches })),
       current: () => interiors.indoorInfo(),
       debug: () => interiors.current ? {
         entry: interiors.current.entry, exit: interiors.current.exit, stats: interiors.current.stats,
