@@ -14,21 +14,21 @@ const row = (id) => registry.locations.find((r) => r.id === id);
 // One reception per numbered group. The address comes from the mapped name.
 const residences = {
   '1C': [
-    'Look for a green reception sign. The address starts with a single stroke and ends with a circle that forgot to close.',
+    'Find the residence numbered one with the third letter of the alphabet. Stop at the green reception sign.',
     'My common-room nap turned into a beach holiday. I saw one sea. Say that aloud and take my postcard to the front desk.',
-    'A bird of prey would call this place home. I just call it the place where my charger went to roost.',
+    'My name is a bird of prey’s home. My address sounds like “one sea”. Drop the borrowed charger at reception.',
     'The letter looks like a crescent.',
     'The model puts a green reception sign above the counter. The campus directory gives this address a bird’s home for a name.',
   ],
   '2B': [
-    'Find a green sign over a counter. Two loops on the right of a straight spine make the letter. Count those loops again for the number.',
+    'Look for the residence numbered two. Its letter comes second in the alphabet. Meet at the reception counter.',
     'Two friends tried to revise in the common room. Both fell asleep. Take their notes to the desk labelled with their headcount followed by the initial of bed.',
-    'The last clean mug is missing. Its return address is the first two sounds of “to be or not to be”. That is the question.',
+    'My missing mug has a return address. Say “to be” aloud, then write it as a number and a letter. Take it to reception.',
     'The letter comes just after A.',
     'In the model, the study lounge and common room are separate spaces on both floors.',
   ],
   '3A': [
-    'Stop beneath the green sign. The number counts the sides of a triangle. The letter looks like one with legs.',
+    'Start with the number of sides on a triangle. Add the first letter of the alphabet and find that reception desk.',
     'Three friends went to study. Two found the sofa. Deliver the surviving textbook to the front desk for their original headcount and the grade they wanted.',
     'My attendance record reads absent, absent, absent. Count the entries, then take their shared initial. Meet me at reception before I miss another one.',
     'Start with a hat trick and finish with the first vowel.',
@@ -37,12 +37,12 @@ const residences = {
   '4C': [
     'At the reception desk, count the corners of the rectangular sign. Follow that digit with the third letter of the alphabet.',
     'Four flatmates made a study plan. All four picked the common room. Use their number and the initial of common to find the desk.',
-    'I can predict exactly when the group chat will wake up. The minute I sleep. Which address sounds like the verb meaning to see something coming?',
+    'I can foresee the group chat waking up just as I fall asleep. Say “foresee” aloud. Which residence number and letter do you hear?',
     'Say “foresee” aloud.',
     'The simulator repeats the study lounge upstairs, so a full downstairs sofa still leaves somewhere to read.',
   ],
   '5B': [
-    'A hand held open gives the number. A vertical line with two bubbles gives the letter. Look for the counter by the entrance.',
+    'Find the reception desk at the residence numbered five with the second letter of the alphabet.',
     'A group project finished early. High five! Now take that number and the initial of bed to the place everyone wants to go next.',
     'My return address sounds like a handful of fingers followed by a honey maker. Please send the charger back before the battery hits zero.',
     'The letter sounds like an insect that makes honey.',
@@ -67,7 +67,7 @@ for (const r of registry.locations.filter((r) => r.category === 'hostel' && r.ge
     aliases: [r.name.split(' ')[0], code, 'hostel'], radius: 10,
   });
   letters.push([r.id, easy, medium, hard, 'Solve a student residence address.', hint,
-    'Try the reception desk at '+r.name+' ('+code+').', reveal]);
+    'Try the reception desk at '+r.name+(r.name.endsWith(code)?'.':' ('+code+').'), reveal]);
 }
 const sources = {
   food: 'src/interiors/templatesFacilities.ts',

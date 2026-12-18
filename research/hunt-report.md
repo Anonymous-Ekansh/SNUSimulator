@@ -21,39 +21,39 @@ Each named destination below has **three riddles**. There are 30 easy observatio
 
 ### STEM LAB RUN
 
-**R Block** — Two towers keep watch while teal glass holds the answers. If it worked on your machine, it probably works in here too.
+**R Block** — It worked on my machine. Better try it in the labs between two towers. The letter you need starts both report and results.
 
 **B Block** — Second letter, tall ambitions. A big hall, wet labs and a computer room. Where do lab partners mysteriously vanish before submission?
 
 ### FOOD TRAIL
 
-**DH 2** — My sign looks like the pause button. Your assignment can wait while you balance that tray.
+**DH 2** — Look for the mess with two straight lines on its sign. It looks like a pause button, which is exactly what lunch is for.
 
 **Auctus Supermarket** — You went in for one snack. Your basket is now a group project. Look for the gold lettering near the green crosses.
 
 ### CURTAIN CALL
 
-**Amphitheatre** — Fourteen little drops before the big entrance. Down you go, into a full circle where even the back row has a curve.
+**Amphitheatre** — Fourteen steps down to a stage under the sky. Even the back row curves around it. Start outside the first dining hall.
 
-**G Block · G100** — Seven letters into the alphabet, a century on the door. Step inside, where a microphone can turn a short question into a sequel.
+**G Block · G100** — Find the academic wing named for the seventh letter. Go up one floor and step inside auditorium number one hundred. A short question is about to become a speech.
 
 ### HOSTEL HOP
 
-**Kaziranga 2B** — The last clean mug is missing. Its return address is the first two sounds of “to be or not to be”. That is the question.
+**Kaziranga 2B** — My missing mug has a return address. Say “to be” aloud, then write it as a number and a letter. Take it to reception.
 
 **Gir 3A** — Three friends went to study. Two found the sofa. Deliver the surviving textbook to the front desk for their original headcount and the grade they wanted.
 
 ### SPORTS & SKY
 
-**Central Vista** — A roof full of holes, a seat that needs no booking. Count half a dozen along the lawn where the sun plays hide and seek.
+**Central Vista** — Six roofs full of holes, yet plenty of shade. Find the benches on the lawn between the Library and G Block.
 
-**Chess Garden** — A horse takes a corner, a castle goes straight, and somebody blames the opening. Step onto the big board.
+**Chess Garden** — My knights move in an L and my castles go straight. Step onto the giant black-and-white board outdoors.
 
 ### QUIET CORNERS
 
-**Central Library** — My spine count is impressive for a building with a bend. Come in, turn a page and try to unzip your bag silently.
+**Central Library** — Rows of spines, one curved building. Find the bookshelves where unzipping a bag feels like starting a concert.
 
-**Lake SNU** — The campus newsletter got “Whistling Teal” from me. My winter visitors fly in without luggage and land without a runway. Where would you go to spot them?
+**Lake SNU** — I inspired the name of the campus newsletter, Whistling Teal. Look for the water where winter visitors land without a runway.
 
 ## Evidence and exclusions
 
@@ -71,11 +71,11 @@ Run `npm run hunt:build`, `npm run hunt:validate`, `node --test tests/hunt-tools
 |---|---:|---:|
 | Main JS, minified | 975.53 kB | 979.88 kB |
 | Main JS, gzip | 292.50 kB | 293.86 kB |
-| Lazy hunt JS, gzip | — | 22.62 kB |
+| Lazy hunt JS, gzip | — | 22.15 kB |
 | Lazy hunt CSS, gzip | — | 2.37 kB |
-| Library forecourt, High DPR 2 | 13.62 ms | 10.57 ms |
+| Library forecourt, High DPR 2 | 13.62 ms | 12.73 ms |
 
-The compact riddle file is 90,251 bytes raw. The first play loads the hunt chunk. Vite still warns about the main JS chunk exceeding 500 kB. The existing amphitheatre test supplied the historical baseline. Both samples used 1280×720 desktop Chrome, 10 warmups and 60 fixed renders. The last run used 81 calls and 700,185 triangles with zero WebGL errors. These are noisy fixed-view samples, not evidence of a speedup. The 10 ms target is still unmet. No real phone or live peer session was benchmarked. DOM celebrations add zero WebGL calls. An enabled flight trail adds one Points batch while flying.
+The compact riddle file is 89,917 bytes raw. The first play loads the hunt chunk. Vite still warns about the main JS chunk exceeding 500 kB. The existing amphitheatre test supplied the historical baseline. Both samples used 1280×720 desktop Chrome, 10 warmups and 60 fixed renders. The last run used 81 calls and 700,185 triangles with zero WebGL errors. These are noisy fixed-view samples, not evidence of a speedup. The 10 ms target is still unmet. No real phone or live peer session was benchmarked. DOM celebrations add zero WebGL calls. An enabled flight trail adds one Points batch while flying.
 
 ## Changes
 

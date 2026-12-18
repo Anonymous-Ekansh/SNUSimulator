@@ -6,7 +6,7 @@ export default [
     items: [
       {
         difficulty: 'easy', style: 'observational',
-        text: 'Cream walls, two towers and a teal curtain wall standing guard over the entrance. Count four storeys and the AC units under the top windows.',
+        text: 'Find the science building with two towers and teal glass. Its letter starts the word robot.',
         hints: [
           'It is a tall academic building on the campus edge.',
           'Look for a bright teal glass wall between two towers.',
@@ -21,7 +21,7 @@ export default [
       },
       {
         difficulty: 'medium', style: 'lore',
-        text: 'Machines hum here for people who ask questions for a living. Late nights, failed runs and a report due at midnight all live behind the teal glass.',
+        text: 'Behind teal glass, scientists run experiments and students run out of time. Look for the two towers on the eastern side of campus.',
         hints: [
           'Not a teaching block first; this one is built around laboratories.',
           'Its interior has a research laboratory, instrumentation and a scholars room.',
@@ -35,7 +35,7 @@ export default [
       },
       {
         difficulty: 'hard', style: 'wordplay',
-        text: 'Two towers keep watch while teal glass holds the answers. If it worked on your machine, it probably works in here too.',
+        text: 'It worked on my machine. Better try it in the labs between two towers. The letter you need starts both report and results.',
         hints: [
           'Think of the academic block whose full name means looking things up.',
           'Its front is a central teal curtain wall with white-framed doors.',
@@ -54,11 +54,11 @@ export default [
     items: [
       {
         difficulty: 'easy', style: 'observational',
-        text: 'Around a planted court, with a glazed stair bay and a lecture theatre behind tall glass. Start with the first letter on the register.',
+        text: 'Start with the first letter of the alphabet. Find its academic wing by the courtyard and look for the glass staircase.',
         hints: [
           'One of four academic wings arranged around planted courtyards.',
-          'It pairs with the wing to its north-east across a covered link.',
-          'The westernmost of the paired wings, close to the campus road.',
+          'It pairs with the wing to its south-west across a covered link.',
+          'Choose the wing just northeast of B Block.',
         ],
         reveal: 'A Block has two playable levels with a classroom, a lecture theatre, a PhD workspace, a seminar room and a departmental office.',
         facts: [
@@ -86,8 +86,8 @@ export default [
         text: 'First in the alphabet, first in the roll call, last to finish its slides. Which wing opens the academic court with a tall glazed stair?',
         hints: [
           'Its letter is also an indefinite article.',
-          'It faces the road on the west side of the first academic pair.',
-          'South-west of B Block, joined to it by a covered link.',
+          'Look for the wing linked to B Block by the AnB food court.',
+          'Go northeast from B Block to the first academic letter.',
         ],
         reveal: 'A and B form one courtyard pair, as do C and D. The covered link between A and B follows a mapped building outline.',
         facts: [
@@ -101,11 +101,11 @@ export default [
     items: [
       {
         difficulty: 'easy', style: 'observational',
-        text: 'Research benches and computing screens share four floors with a hall that swallows a whole batch. Find the courtyard wing between its two neighbours.',
+        text: 'Look for the second academic wing in the alphabet. Two big classrooms are downstairs, and the labs are upstairs.',
         hints: [
           'One of the four courtyard academic wings.',
           'It sits between the first and third academic wings.',
-          'North-east of A Block and west of C Block.',
+          'Between A Block and C Block.',
         ],
         reveal: 'B Block is modelled with four levels including large ground classrooms, wet and computing labs, and a large lecture hall on the top floor.',
         facts: [
@@ -134,7 +134,7 @@ export default [
         hints: [
           'Its letter sits between the first and third of the alphabet.',
           'It is joined to both neighbours by covered links.',
-          'The middle wing of the eastern academic court.',
+          'Look between A Block and C Block.',
         ],
         reveal: 'The B/C link follows a verified OSM outline. OSM records three levels and a ground passage between them.',
         facts: [
@@ -148,7 +148,7 @@ export default [
     items: [
       {
         difficulty: 'easy', style: 'observational',
-        text: 'Physics benches, electronics kits and a computing lab fill this teaching-lab wing beside the court. Wires hang like vines and nobody trusts the meter.',
+        text: 'Find the third academic wing in the alphabet. Physics benches and electronics kits are waiting inside.',
         hints: [
           'One of the four courtyard academic wings.',
           'It sits next to the wing closest to the big curved building.',
@@ -176,7 +176,7 @@ export default [
       },
       {
         difficulty: 'hard', style: 'wordplay',
-        text: 'Third in line, first in the lab report queue. A connector bridge links it to its neighbour, where the books curve nearby.',
+        text: 'My letter sounds like the sea. Look for the physics lab in the third academic wing.',
         hints: [
           'Its letter is the third of the alphabet.',
           'It sits beside the wing nearest the campus centre.',
@@ -194,7 +194,7 @@ export default [
     items: [
       {
         difficulty: 'easy', style: 'observational',
-        text: 'Nearest academic wing to the big curved building, it hides a room full of screens and a lab full of circuits on its top level.',
+        text: 'Find the academic wing closest to the curved library. The fourth letter of the alphabet marks the spot.',
         hints: [
           'One of four academic wings around the planted courts.',
           'It is the academic block closest to the centre of campus.',
