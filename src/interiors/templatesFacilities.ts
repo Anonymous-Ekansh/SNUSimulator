@@ -355,9 +355,10 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
   const w = a.w,
     d = a.d,
     H = a.H;
-  const outlets =
-    a.variant === 'small'
-      ? ['COFFEE', 'SNACKS', 'TEA']
+  const outlets = a.variant === 'uac'
+    ? ['QUENCH', "ANNA’S CAFE"]
+    : a.variant === 'small'
+      ? ['MONGINIS', 'NAVEEN TEA', 'SURYA BEVERAGES', 'ONE RAMA CAFE', 'KATHI ROLL']
       : ['COFFEE', 'BOWLS', 'TANDOOR', 'TEA', 'SHAKES', 'SNACKS'];
   const colors = [0x2f7a5a, 0x2d6f8f, 0xa8572f, 0x7a4b8a, 0xb08a2f, 0x3f716b];
   roomShell(sec, {
@@ -417,7 +418,7 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
     sec.emissive(outletW - 0.7, 0.68, 0.04, x, 2.55, -d / 2 + 0.48, 0x4f8f96);
     sec.sign(
       outlets[i],
-      { bg: '#' + color.toString(16).padStart(6, '0'), fg: '#f7f4ea', cellW: 260, cellH: 56, font: 30 },
+      { bg: '#' + color.toString(16).padStart(6, '0'), fg: '#f7f4ea', cellW: 260, cellH: 56, font: 25 },
       Math.min(2.6, outletW - 0.7),
       0.44,
       x,

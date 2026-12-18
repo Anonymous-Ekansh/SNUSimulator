@@ -197,6 +197,18 @@ export function buildHostelSystem(
   const group = new THREE.Group();
   group.name = 'landmark-hostels';
   const shell: THREE.BufferGeometry[] = [];
+  const entranceSigns: { geometry: THREE.BufferGeometry; texture: THREE.CanvasTexture }[] = [];
+  const signNames: Record<string, string> = {
+    'way/369149873': 'SUNDERBANS  ·  1A', 'way/369149871': 'CHILIKA  ·  1B',
+    'way/369216636': 'HEMIS  ·  2A', 'way/369217548': 'KAZIRANGA  ·  2B / 2BX',
+    'way/369249655': 'PERIYAR  ·  2C', 'way/369376660': 'GIR  ·  3A',
+    'way/369386752': 'DIBANG  ·  3B', 'way/369376659': 'KANHA  ·  3C',
+    'way/1473676591': 'MANAS  ·  4A', 'way/1473676590': 'MARINE  ·  4B',
+    'way/1473676586': 'MUDUMALAI  ·  4C', 'way/1473676588': 'BETLA  ·  5A',
+    'way/1473676589': 'BANDIPUR  ·  5B', 'way/1473676587': 'BANDHAVGARH  ·  5C',
+    'way/1473676598': 'SARISKA  ·  6A', 'way/1473676597': 'SATPURA  ·  6B',
+    'way/369149874': 'EAGLE NEST',
+  };
   const surface = materials.cream.clone();
   surface.color.set(0xffffff);
   surface.vertexColors = true;
@@ -250,6 +262,21 @@ export function buildHostelSystem(
     const entranceWall = eligible.sort((a, b) => distance(a) - distance(b))[0];
 
     if (entranceWall) requests.entrances.set(spec.featureId, [wallApproach(entranceWall)]);
+    if (entranceWall) {
+      const label = signNames[spec.featureId] ?? spec.name?.replace(/^Hostel\s*/i, 'HOSTEL ') ?? 'HOSTEL';
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024; canvas.height = 160;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#343b42'; ctx.font = 'bold 62px Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label.toUpperCase(), 512, 80, 990);
+      const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+      const plane = new THREE.PlaneGeometry(4.65, 0.62);
+      plane.rotateY(entranceWall.yaw).translate(
+        entranceWall.midpoint[0], 3.51, entranceWall.midpoint[1],
+      );
+      entranceSigns.push({ geometry: plane, texture });
+    }
     for (const [index, wall] of walls.entries()) {
       // Extend trim and end piers to the mitre at each convex corner.
       function miter(delta: number) {
@@ -394,6 +421,11 @@ export function buildHostelSystem(
   }
   const hedgeMesh = hedges.build('landmark-hedges');
   if (hedgeMesh) group.add(hedgeMesh);
+  for (const { geometry, texture } of entranceSigns) {
+    const sign = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+    sign.name = 'hostel-entrance-name';
+    group.add(sign);
+  }
   if (shell.length) {
     const mesh = new THREE.Mesh(finish(mergeColored(shell)), surface);
     mesh.name = 'hostels-shell';

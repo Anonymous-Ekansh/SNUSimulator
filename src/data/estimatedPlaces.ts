@@ -85,3 +85,15 @@ export function rectRing(pad: EstimatedPad): Position2[] {
   corners.push([corners[0][0], corners[0][1]]);
   return corners;
 }
+
+/**
+ * Towers 9, 8, 7, 6. Tower 9 is positioned from the Snoopy lat/lon cross-check;
+ * Tower 6 from its supplied pin. Towers 8 and 7 are interpolated evenly along
+ * the user-described east/south connecting path. All are broad estimates.
+ */
+export const HOSTEL_TOWERS: { name: string; center: Position2; width: number; depth: number; yaw: number }[] = [
+  { name: 'Tower 9', center: [352, -359], width: 29, depth: 19, yaw: 0.38 },
+  { name: 'Tower 8', center: [390, -416], width: 29, depth: 19, yaw: 0.38 },
+  { name: 'Tower 7', center: [428, -474], width: 29, depth: 19, yaw: 0.38 },
+  { name: 'Tower 6', center: [465, -532], width: 29, depth: 19, yaw: 0.38 },
+];

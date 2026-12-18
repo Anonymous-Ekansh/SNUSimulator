@@ -148,6 +148,31 @@ function buildInnerGate(parts: Parts): void {
   }
 }
 
+
+// User-described route estimate: Tower 9 at the fork, then Towers 8–6 along
+// the eastern branch. These masses communicate the requested wayfinding and
+// hostel palette, but are deliberately not registered as surveyed footprints.
+function buildTowerWalk(parts: Parts, requests: LandscapeRequests): void {
+  const towers: [number, number, string][] = [
+    [474, -314, '9'], [510, -319, '8'], [548, -326, '7'], [586, -338, '6'],
+  ];
+  for (const [x, z] of towers) {
+    const yaw = -0.36, w = 16, d = 19, floors = 7;
+    orientedBox(parts,x,z,yaw,0,0,1.4,w,2.8,d,0xc85f47);
+    for(let f=0;f<floors;f++){
+      const y=3.1+f*3.1;
+      orientedBox(parts,x,z,yaw,0,0,y+1.35,w,2.7,d,0xf1e4cb);
+      orientedBox(parts,x,z,yaw,0,d/2+0.28,y+0.32,w-0.8,0.11,0.56,0xddd3c3);
+      orientedBox(parts,x,z,yaw,0,d/2+0.56,y+0.82,w-1.2,0.08,0.08,0x57534d);
+      for(let b=-3;b<=3;b++){
+        orientedBox(parts,x,z,yaw,b*2.1,d/2+0.1,y+1.35,1.32,1.35,0.13,0x48616a);
+      }
+    }
+    orientedBox(parts,x,z,yaw,0,0,24.9,w+0.7,0.36,d+0.7,0xf5ecdc);
+    requests.solids.push({x,z,r:8.5});
+  }
+}
+
 export function buildCampusExtras(vertexProps: THREE.MeshStandardMaterial, requests: LandscapeRequests): THREE.Group {
   // Sample the drawn rails into the same collision grid as other props.
   const { center, dir, halfDepth, halfWidth } = BOX_CRICKET;
@@ -167,6 +192,7 @@ export function buildCampusExtras(vertexProps: THREE.MeshStandardMaterial, reque
   buildParking3(parts);
   buildBoxCricket(parts);
   buildInnerGate(parts);
+  buildTowerWalk(parts, requests);
   const mesh = new THREE.Mesh(mergeColored(parts), vertexProps);
   mesh.name = 'campus-extras';
   mesh.castShadow = true;

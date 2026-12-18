@@ -13,6 +13,8 @@ import {
   type LandmarkMaterials,
 } from './facadeKit';
 import { buildCentralLibrary } from './centralLibrary';
+import { buildUac } from './uac';
+import { buildHostelTowers } from './towers';
 import { buildHostelSystem, type HostelSpec } from './hostels';
 import { buildCampusArchetypes, type BlockSpec } from './archetypes';
 import { buildFBlock } from './fBlock';
@@ -126,6 +128,7 @@ export function buildLandmarks(
 
   // --- Estimated extras from the user report: Parking 3, Box Cricket and Inner Gate ---
   group.add(buildCampusExtras(libraryMaterials.vertexProps, requests));
+  group.add(buildHostelTowers(libraryMaterials.vertexProps));
 
   // --- Hostel clusters: named OSM hostels plus unnamed dormitory footprints ---
   const dormitoryFeatures = buildings.filter((f) => {
@@ -214,7 +217,10 @@ export function buildLandmarks(
     const tags = feature.properties.tags;
     const levels = numberTag(tags['building:levels']);
     const ring = asPolygons(feature)[0][0];
-    if (academicNames.has(name)) {
+    if (feature.id === 'way/1283357960') {
+      group.add(buildUac(ring, libraryMaterials.vertexProps));
+      replacedIds.add(feature.id);
+    } else     if (academicNames.has(name)) {
       blockSpecs.push({ featureId: feature.id, name, ring, levels: levels ?? 4, anchor: [0, 0], style: 'academic' });
     } else if (name === 'Management Block') {
       group.add(gBlock(ring, libraryMaterials.vertexProps, requests));
