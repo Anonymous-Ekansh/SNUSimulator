@@ -65,30 +65,6 @@ function limb(from: [number, number, number], to: [number, number, number], r: n
   return paintGeometry(g, hex);
 }
 
-// Two subdivision levels keep the near canopy silhouette rounded without
-// creating per-tree meshes; the result is still one shared instanced geometry
-// per species and remains within the scene triangle budget.
-function blob(r: number, x: number, y: number, z: number, hex: number, detail = 2, flat = 0.84): THREE.BufferGeometry {
-  const g = new THREE.IcosahedronGeometry(r, detail);
-  // Distort shared crowns once. Adjacent faces use identical displacement.
-  const pos = g.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const a = pos.getX(i), b = pos.getY(i), c = pos.getZ(i);
-    const k = 1 + .14 * Math.sin((a + x) * 39 + b * 27) * Math.cos((c + z) * 43)
-      + .09 * Math.cos(a * 71 - c * 53 + y * 10);
-    pos.setXYZ(i, a*k, b*k*flat, c*k);
-  }
-  g.computeVertexNormals();
-  g.translate(x, y, z);
-  paintGeometry(g, hex);
-  const colors = g.getAttribute('color');
-  for (let i = 0; i < colors.count; i++) {
-    const shade = .84 + .32 * (pos.getY(i) - y) / r + .11 * Math.sin(pos.getX(i)*90 + pos.getZ(i)*37);
-    colors.setXYZ(i, colors.getX(i)*shade, colors.getY(i)*shade, colors.getZ(i)*shade);
-  }
-  return g;
-}
-
 function cylinder(rTop: number, rBottom: number, height: number, bottomY: number, radial: number, hex: number, x = 0, z = 0): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(rTop, rBottom, height, radial, 1);
   g.translate(x, bottomY + height / 2, z);
@@ -96,14 +72,14 @@ function cylinder(rTop: number, rBottom: number, height: number, bottomY: number
 }
 
 function frond(angle: number, length: number, droop: number, hex: number, crown: [number, number, number]): THREE.BufferGeometry {
-  const steps = 8;
+  const steps = 12;
   const pts: { x: number; y: number; w: number }[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     pts.push({
       x: length * t,
-      y: 0.14 * t - droop * t * t,
-      w: (i % 2 ? .06 : .038) * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) + 0.006,
+      y: 0.26 * t - droop * 1.3 * t * t,
+      w: (i % 2 ? .054 : .018) * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) + 0.006,
     });
   }
   const pos: number[] = [];
@@ -128,54 +104,46 @@ function frond(angle: number, length: number, droop: number, hex: number, crown:
 function branchingTree(tall: boolean) {
   const rng = mulberry32(tall ? 451 : 927);
   const tips: BranchTip[] = [];
-  const parts = [cylinder(.02, .044, .45, 0, 8, BARK), limb([0,.4,0],[.01,.84,0],.021)];
-  for (let i = 0; i < 10; i++) {
-    const angle = i * 2.4;
-    const reach = (tall ? .096 : .238) * (1 - .52 * (i/10)**2);
-    const h = .56 + .032*i + rng()*.035;
-    const fork: BranchTip = [Math.cos(angle)*reach*.65,h-.1,Math.sin(angle)*reach*.65];
-    parts.push(limb([0,.31+i*.039,0],fork,.014));
+  const parts = [
+    limb([0,0,0],[-.012,.16,.006],.037),
+    limb([-.012,.15,.006],[.009,.36,-.004],.025),
+    limb([.009,.35,-.004],[-.016,.57,.016],.018),
+    limb([-.016,.56,.016],[.01,.85,0],.012),
+  ];
+  // Stagger the scaffold branches. Open gaps in the lower crown reveal
+  // the structure, with smaller angled shoots at the perimeter.
+  for (let i = 0; i < 12; i++) {
+    const angle = i*2.4 + rng()*.48;
+    const reach = (tall ? .115 : .32) * (.76 + .24*rng()) * (1 - .68*(i/12)**2);
+    const h = .50 + .032*i + rng()*.06;
+    const fork: BranchTip = [Math.cos(angle)*reach*.52,h-.105,Math.sin(angle)*reach*.52];
+    const start = .3 + i*.033;
+    const stem: BranchTip = start < .36 ? [.004,start,0] : start < .57
+      ? [.009 - .025*(start-.35)/.22, start, -.004 + .02*(start-.35)/.22]
+      : [-.016 + .026*(start-.56)/.29,start,.016 - .016*(start-.56)/.29];
+    parts.push(limb(stem,fork,.012));
     for (const side of [-1,1]) {
-      const a = angle + side * .42;
-      const tip: BranchTip = [Math.cos(a)*reach,h+.035*side,Math.sin(a)*reach];
-      parts.push(limb(fork,tip,.007));
+      const a = angle + side * (.16 + .34*rng());
+      const tip: BranchTip = [Math.cos(a)*reach,h+.041*side,Math.sin(a)*reach];
+      parts.push(limb(fork,tip,.006));
       tips.push(tip);
     }
-    tips.push([fork[0],h,fork[2]]);
+    tips.push([fork[0],h-.025,fork[2]]);
   }
   return {wood: mergeColored(parts), tips};
-}
-
-function broadleafSimple(): THREE.BufferGeometry {
-  return mergeColored([
-    cylinder(0.03, 0.05, 0.46, 0, 4, BARK),
-    blob(0.26, 0.0, 0.74, 0.0, 0x55803f, 0),
-    blob(0.19, 0.2, 0.66, 0.05, 0x4a733b, 0),
-    blob(0.19, -0.18, 0.7, -0.03, 0x4f7a3f, 0),
-    blob(0.14, 0.04, 0.6, 0.17, 0x486f3a, 0),
-    blob(0.15, 0.02, 0.87, 0, 0x648f52, 0),
-  ]);
-}
-
-function tallSimple(): THREE.BufferGeometry {
-  return mergeColored([
-    cylinder(0.024, 0.04, 0.62, 0, 4, 0x71604d),
-    blob(0.2, 0.0, 0.66, 0.0, 0x507a42, 0),
-    blob(0.15, 0.0, 0.87, 0.0, 0x5e8a4e, 0),
-  ]);
 }
 
 function palmDetail(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const trunkHex = 0x8a7a62;
-  parts.push(cylinder(0.026, 0.032, 0.3, 0, 5, trunkHex, 0, 0));
-  parts.push(cylinder(0.023, 0.026, 0.3, 0.3, 5, trunkHex, 0.025, 0));
-  parts.push(cylinder(0.02, 0.023, 0.22, 0.6, 5, trunkHex, 0.065, 0));
+  parts.push(limb([0,0,0],[.018,.31,0],.031,trunkHex));
+  parts.push(limb([.018,.3,0],[.061,.62,0],.023,trunkHex));
+  parts.push(limb([.061,.61,0],[.075,.82,0],.018,trunkHex));
   const crown: [number, number, number] = [0.075, 0.81, 0];
   const tones = [0x4e7b3d, 0x568443, 0x4a753a, 0x63904b];
-  for (let i = 0; i < 9; i += 1) {
-    const angle = (i / 9) * Math.PI * 2 + (i % 2) * 0.22;
-    parts.push(frond(angle, 0.4 + (i % 3) * 0.025, 0.3 + (i % 2) * 0.12, tones[i % tones.length], crown));
+  for (let i = 0; i < 15; i += 1) {
+    const angle = (i / 15) * Math.PI * 2 + (i % 2) * 0.22;
+    parts.push(frond(angle, 0.4 + (i % 3) * 0.025, 0.18 + (i % 4) * 0.105, tones[i % tones.length], crown));
   }
   return mergeColored(parts);
 }
@@ -190,21 +158,33 @@ function palmSimple(): THREE.BufferGeometry {
   return mergeColored(parts);
 }
 
-function impostorGeometry(): THREE.BufferGeometry {
+function impostorGeometry(width = 1, detailed = false): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const normals: number[] = [];
-  for (const angle of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+  for (const angle of detailed ? [0, Math.PI/3, 2*Math.PI/3] : [0, Math.PI/2]) {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
     const corners: [number, number][] = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 0], [0.5, 1], [-0.5, 1]];
     const cornerUvs: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
     corners.forEach(([x, y], i) => {
-      positions.push(x * c, y, -x * s);
+      positions.push(width*x*c, y, -width*x*s);
       const uv = cornerUvs[i];
-      uvs.push(uv[0], uv[1]);
-      normals.push(-s, 0, c);
+      uvs.push(uv[0]*.49, uv[1]);
+      normals.push(x*c, .48, -x*s);
     });
+  }
+  if (detailed) {
+    // A shallow four-sided crown closes the top of the crossed silhouettes.
+    for(let i=0;i<4;i++){
+      for (const corner of [-1,i+1,i]) {
+        const x = corner < 0 ? 0 : Math.cos(corner*Math.PI/2 + Math.PI/4)*Math.SQRT1_2;
+        const z = corner < 0 ? 0 : Math.sin(corner*Math.PI/2 + Math.PI/4)*Math.SQRT1_2;
+        positions.push(width*x,corner<0 ? .94 : .54,width*z);
+        uvs.push(.75 + x*.49,.5+z);
+        normals.push(x,.65,z);
+      }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -570,8 +550,8 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     palm: palmDetail(),
   };
   const simpleGeo: Record<TreeSpecies, THREE.BufferGeometry> = {
-    broadleaf: broadleafSimple(),
-    tall: tallSimple(),
+    broadleaf: impostorGeometry(.98, true),
+    tall: impostorGeometry(.49, true),
     palm: palmSimple(),
   };
   const counts: Record<TreeSpecies, number> = { broadleaf: 0, tall: 0, palm: 0 };
@@ -613,7 +593,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     near.frustumCulled = false;
     near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     near.setColorAt(0, white);
-    const far = new THREE.InstancedMesh(simpleGeo[species], materials.vertexVegetation, Math.max(1, max));
+    const far = new THREE.InstancedMesh(simpleGeo[species], species === 'palm' ? bark : materials.impostor, Math.max(1, max));
     far.name = `trees-${species}-simple`;
     far.castShadow = true;
     far.receiveShadow = false;
@@ -653,7 +633,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     const camY = camera.position.y;
     const camZ = camera.position.z;
     const useImpostor = preset.impostors && camY < 45;
-    const detailR2 = preset.treeDetailRadius * preset.treeDetailRadius;
+    const detailR2 = Math.max(0, preset.treeDetailRadius ** 2 - camY ** 2);
     const impR2 = preset.impostorDistance * preset.impostorDistance;
     let impCount = 0;
 
@@ -684,11 +664,11 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
         } else if (useImpostor && species !== 'palm' && d2 > impR2) {
           impDummy.position.set(t.x, 0.04, t.z);
           impDummy.rotation.set(0, t.yaw, 0);
-          impDummy.scale.set(t.crownScale * 1.16, t.height * 1.04, t.crownScale * 1.16);
+          const span = t.crownScale * (species === 'tall' ? .49 : .98);
+          impDummy.scale.set(span,t.height,span);
           impDummy.updateMatrix();
           impostor.setMatrixAt(impCount, impDummy.matrix);
-          const v = 0.86 + (t.tint.g - 0.82) * 0.7;
-          impostor.setColorAt(impCount, new THREE.Color(v * 0.98, v, v * 0.94));
+          impostor.setColorAt(impCount, t.tint);
           impCount += 1;
         } else {
           farDummy.position.set(t.x, 0.04, t.z);

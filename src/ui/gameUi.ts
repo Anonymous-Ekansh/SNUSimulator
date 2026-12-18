@@ -145,6 +145,22 @@ function spawnOptions(spawns: SpawnPoint[]): string {
     .join('');
 }
 
+// A second thumb may not produce a compatibility click while the first
+// pointer is captured by the stick. Keep keyboard and mouse activation native.
+function bindGameAction(button: HTMLButtonElement, action: () => void): void {
+  let secondary = false;
+  button.addEventListener('pointerdown', event => {
+    secondary = event.pointerType === 'touch' && !event.isPrimary;
+    if (secondary) {
+      event.preventDefault();
+      action();
+    }
+  });
+  button.addEventListener('click', event => {
+    if (!secondary || event.detail === 0) action();
+  });
+}
+
 export class GameUi {
   readonly coarsePointer: boolean;
   private readonly options: GameUiOptions;
@@ -313,11 +329,13 @@ export class GameUi {
           <div class="joystick-ring"></div>
           <div id="joystick-knob" class="joystick-knob"></div>
         </div>
-        <div class="touch-buttons">
+        <div class="touch-tip">Move on the left · Look on the right</div>
+        <div class="touch-buttons" aria-label="Movement shortcuts">
+          <button type="button" id="touch-sprint" class="touch-btn" aria-pressed="false">Run</button>
           <button type="button" id="touch-fly" class="touch-btn">Fly</button>
           <button type="button" id="touch-swing" class="touch-btn">Swing</button>
           <button type="button" id="touch-down" class="touch-btn hidden">Down</button>
-          <button type="button" id="touch-sprint" class="touch-btn small">Sprint</button>
+
           <button type="button" id="touch-bike" class="touch-btn small">Bike</button>
           <button type="button" id="touch-view" class="touch-btn small">View</button>
           <button type="button" id="touch-jump" class="touch-btn jump">Jump</button>
@@ -480,13 +498,13 @@ export class GameUi {
               <div>
                 <h3>Touch</h3>
                 <dl>
-                  <dt>Left stick</dt><dd>Move</dd>
+                  <dt>Left thumb</dt><dd>Drag from anywhere on the left to move in any direction, including sideways.</dd>
                   <dt>Right thumb</dt><dd>Drag to look around</dd>
                   <dt>Fly</dt><dd>Hold Up or Down to change height. Tap Land to descend.</dd>
-                  <dt>Swing</dt><dd>Face a nearby building and tap Swing. Tap Release to let go.</dd>
+                  <dt>Swing</dt><dd>Hold Swing facing a nearby building and lift to release. A quick tap toggles attachment.</dd>
                   <dt>Interact</dt><dd>Tap the action that appears near a seat or library door.</dd>
                   <dt>Jump</dt><dd>Jump</dd>
-                  <dt>Sprint</dt><dd>Toggle sprint</dd>
+                  <dt>Run</dt><dd>Run or pedal faster</dd>
                   <dt>Bike</dt><dd>Mount or leave the bicycle</dd>
                   <dt>View</dt><dd>Switch first-person and third-person view</dd>
                   <dt>Map</dt><dd>Map, search and destination planning</dd>
@@ -693,9 +711,9 @@ export class GameUi {
       this.options.handlers.onSpawnTeleport(this.spawnId);
     });
     q<HTMLButtonElement>('#btn-title').addEventListener('click', () => this.options.handlers.onReturnToTitle());
-    q<HTMLButtonElement>('#hud-pause').addEventListener('click', () => this.options.handlers.onPauseRequest());
-    q<HTMLButtonElement>('#hud-front').addEventListener('click', () => this.options.handlers.onFrontToggle());
-    q<HTMLButtonElement>('#hud-map').addEventListener('click', () => this.options.handlers.onMapOpen());
+    bindGameAction(q<HTMLButtonElement>('#hud-pause'), () => this.options.handlers.onPauseRequest());
+    bindGameAction(q<HTMLButtonElement>('#hud-front'), () => this.options.handlers.onFrontToggle());
+    bindGameAction(q<HTMLButtonElement>('#hud-map'), () => this.options.handlers.onMapOpen());
     q<HTMLButtonElement>('#minimap-expand').addEventListener('click', () => this.options.handlers.onMapOpen());
 
     // Destination chip.
@@ -785,7 +803,7 @@ export class GameUi {
     });
 
     // Interaction prompt (public interior doors).
-    q<HTMLButtonElement>('#interact-prompt').addEventListener('click', () => {
+    bindGameAction(q<HTMLButtonElement>('#interact-prompt'), () => {
       this.options.handlers.onInteract();
     });
 
@@ -843,80 +861,110 @@ export class GameUi {
     const joystick = document.querySelector<HTMLElement>('#joystick')!;
     const knob = document.querySelector<HTMLElement>('#joystick-knob')!;
     const input = this.options.input;
-    let activeId: number | null = null;
-    const update = (event: PointerEvent): void => {
-      const rect = joystick.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const maxR = rect.width * 0.34;
-      let dx = event.clientX - cx;
-      let dy = event.clientY - cy;
-      const len = Math.hypot(dx, dy);
-      if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      input.setJoystick(dx / maxR, -dy / maxR);
-    };
-    const reset = (): void => {
-      activeId = null;
-      knob.style.transform = 'translate(0px, 0px)';
-      input.setJoystick(0, 0);
+    // Keep the touch origin independent of safe-area clamping and layout
+    // changes. The second thumb can look or press a button during movement.
+    let stick: { id: number; x: number; y: number } | null = null;
+    const resetStick = () => {
+      stick = null;
       joystick.removeAttribute('style');
       joystick.classList.remove('active');
+      knob.style.transform = '';
+      input.setJoystick(0, 0);
     };
-    const end = (): void => {
-      reset();
-      input.setTouchLift(0);
+    const releaseStick = (event: PointerEvent) => {
+      if (event.pointerId === stick?.id) resetStick();
     };
     for (const surface of [zone, joystick]) {
-      surface.addEventListener('pointerdown', (event) => {
-        if (activeId !== null) return;
+      surface.addEventListener('pointerdown', event => {
+        if (stick) return;
         event.preventDefault();
-        activeId = event.pointerId;
+        stick = { id: event.pointerId, x: event.clientX, y: event.clientY };
         if (surface === zone) {
           const radius = joystick.offsetWidth / 2;
           const bounds = zone.getBoundingClientRect();
-          joystick.style.left = Math.max(bounds.left, Math.min(bounds.right - 2*radius, event.clientX - radius)) + 'px';
-          joystick.style.top = Math.max(bounds.top, Math.min(bounds.bottom - 2*radius, event.clientY - radius)) + 'px';
+          joystick.style.left = Math.max(bounds.left, Math.min(bounds.right - 2*radius, stick.x - radius)) + 'px';
+          joystick.style.top = Math.max(bounds.top, Math.min(bounds.bottom - 2*radius, stick.y - radius)) + 'px';
         }
-        try { surface.setPointerCapture(event.pointerId); } catch { /* pointer already cancelled */ }
+        if (event.isTrusted) surface.setPointerCapture(event.pointerId);
         joystick.classList.add('active');
-        update(event);
       });
       surface.addEventListener('pointermove', event => {
-        if (event.pointerId === activeId) update(event);
+        if (!stick || stick.id !== event.pointerId) return;
+        const dx = event.clientX - stick.x;
+        const dy = event.clientY - stick.y;
+        const distance = Math.hypot(dx, dy);
+        const scale = distance <= 3 ? 0 : Math.min(1, (distance - 3) / 25) / distance;
+        const x = dx * scale;
+        const y = dy * scale;
+        knob.style.transform = `translate(${x*26}px,${y*26}px)`;
+        input.setJoystick(x, -y);
       });
-      for (const type of ['pointerup','pointercancel','lostpointercapture'] as const) {
-        surface.addEventListener(type, event => {
-          if (event.pointerId === activeId) reset();
-        });
-      }
+      surface.addEventListener('pointerup', releaseStick);
+      surface.addEventListener('pointercancel', releaseStick);
+      surface.addEventListener('lostpointercapture', releaseStick);
     }
-    window.addEventListener('blur', end);
-    window.addEventListener('resize', end);
-    this.resetTouch = end;
-    document.querySelector('#touch-fly')!.addEventListener('click', () => input.onAction('fly'));
-    document.querySelector('#touch-swing')!.addEventListener('click', () => input.onAction('rope'));
-    for (const id of ['touch-jump','touch-down']) {
+    const swing = document.getElementById('touch-swing')!;
+    let hold: { id: number; start: number } | null = null;
+    swing.addEventListener('pointerdown', event => {
+      if (hold) return;
+      event.preventDefault();
+      swing.setPointerCapture(event.pointerId);
+      if (this.lastHud?.motion !== 'Swing') hold = { id: event.pointerId, start: event.timeStamp };
+      input.onAction('rope');
+    });
+    const releaseSwing = (event: PointerEvent) => {
+      if (!hold || event.pointerId !== hold.id) return;
+      const held = event.timeStamp - hold.start >= 280 || event.type !== 'pointerup';
+      hold = null;
+      if (held && this.lastHud?.motion === 'Swing') input.onAction('rope');
+    };
+    swing.addEventListener('pointerup', releaseSwing);
+    swing.addEventListener('pointercancel', releaseSwing);
+    swing.addEventListener('lostpointercapture', releaseSwing);
+    swing.addEventListener('click', event => { if (!event.detail) input.onAction('rope'); });
+    bindGameAction(document.querySelector<HTMLButtonElement>('#touch-fly')!, () => input.onAction('fly'));
+    let lifting: number | null = null;
+    const releaseLift = (event: PointerEvent) => {
+      if (lifting !== event.pointerId) return;
+      lifting = null;
+      input.setTouchLift(0);
+    };
+    for (const id of ['touch-jump', 'touch-down']) {
       const button = document.getElementById(id)!;
       button.addEventListener('pointerdown', event => {
         event.preventDefault();
         button.setPointerCapture(event.pointerId);
-        if (this.lastHud?.motion === 'Fly') input.setTouchLift(id === 'touch-jump' ? 1 : -1);
-        else if (id === 'touch-jump') input.queueJump();
+        if (this.lastHud?.motion === 'Fly') {
+          lifting = event.pointerId;
+          input.setTouchLift(id === 'touch-jump' ? 1 : -1);
+        } else if (id === 'touch-jump') input.queueJump();
       });
-      button.addEventListener('lostpointercapture', () => input.setTouchLift(0));
+      button.addEventListener('pointerup', releaseLift);
+      button.addEventListener('pointercancel', releaseLift);
+      button.addEventListener('lostpointercapture', releaseLift);
     }
-
     const sprintBtn = document.querySelector<HTMLButtonElement>('#touch-sprint')!;
-    sprintBtn.addEventListener('click', () => {
+    this.resetTouch = () => {
+      sprintBtn.classList.remove('active');
+      sprintBtn.setAttribute('aria-pressed', 'false');
+      input.setTouchSprint(false);
+      resetStick();
+      lifting = null;
+      hold = null;
+      input.setTouchLift(0);
+    };
+    window.addEventListener('blur', this.resetTouch);
+    window.addEventListener('orientationchange', this.resetTouch);
+
+    bindGameAction(sprintBtn, () => {
       const next = !sprintBtn.classList.contains('active');
       sprintBtn.classList.toggle('active', next);
+      sprintBtn.setAttribute('aria-pressed', String(next));
       input.setTouchSprint(next);
     });
-    document.querySelector<HTMLButtonElement>('#touch-bike')!.addEventListener('click', () => this.options.handlers.onBikeToggle());
-    document.querySelector<HTMLButtonElement>('#touch-view')!.addEventListener('click', () => this.options.handlers.onViewToggle());
+    bindGameAction(document.querySelector<HTMLButtonElement>('#touch-bike')!, () => this.options.handlers.onBikeToggle());
+    bindGameAction(document.querySelector<HTMLButtonElement>('#touch-view')!, () => this.options.handlers.onViewToggle());
 
-    // Deselect sprint when input is disabled by a menu.
     this.touchControls.addEventListener('click', (event) => event.stopPropagation());
   }
 
@@ -1197,8 +1245,6 @@ export class GameUi {
     this.touchControls.setAttribute('aria-hidden', String(mode !== 'explore' || !this.coarsePointer));
     this.titleScreen.setAttribute('aria-hidden', String(mode !== 'title'));
     if (mode !== 'explore') {
-      document.querySelector('#touch-sprint')?.classList.remove('active');
-      this.options.input.setTouchSprint(false);
       this.setInteraction(null);
     }
     if (mode === 'explore') {
@@ -1567,12 +1613,16 @@ export class GameUi {
     return this.destination;
   }
 
+  private mapElapsed = 1;
   private lastHud: HudState | null = null;
 
   updateHud(state: HudState, dt: number): void {
     if (this.coarsePointer && this.lastHud?.motion !== state.motion) {
       const flying = state.motion === 'Fly';
       if (!flying) this.options.input.setTouchLift(0);
+      document.getElementById('touch-fly')!.setAttribute('aria-pressed', String(flying));
+      document.getElementById('touch-bike')!.setAttribute('aria-pressed', String(state.motion === 'Bike'));
+      document.getElementById('touch-swing')!.setAttribute('aria-pressed', String(state.motion === 'Swing'));
       document.getElementById('touch-fly')!.textContent = flying ? 'Land' : 'Fly';
       document.getElementById('touch-jump')!.textContent = flying ? 'Up' : 'Jump';
       document.getElementById('touch-down')!.classList.toggle('hidden', !flying);
@@ -1587,17 +1637,22 @@ export class GameUi {
     }
     const minimapMode = this.mode === 'explore' || this.mode === 'paused' || this.mode === 'map';
     if (!minimapMode) return;
-    this.map.drawMinimap(this.minimap, {
-      x: state.x,
-      z: state.z,
-      facingX: state.facingX,
-      facingZ: state.facingZ,
-      camX: state.camX,
-      camZ: state.camZ,
-      destination: state.destination,
-    });
+    // The tiny map can refresh at 20 Hz without delaying gestures or movement.
+    this.mapElapsed += dt;
+    if (!this.coarsePointer || this.mapElapsed >= .05 || !dt) {
+      this.mapElapsed = 0;
+      this.map.drawMinimap(this.minimap, {
+        x: state.x,
+        z: state.z,
+        facingX: state.facingX,
+        facingZ: state.facingZ,
+        camX: state.camX,
+        camZ: state.camZ,
+        destination: state.destination,
+      });
+    }
     const modeLabel = document.querySelector<HTMLElement>('#mode-label');
-    if (modeLabel && state.motion) modeLabel.textContent = state.motion;
+    if (modeLabel && state.motion && modeLabel.textContent !== state.motion) modeLabel.textContent = state.motion;
     this.hudTextAccum += dt;
     if (state.destination && state.destinationDistance !== null && this.hudTextAccum > 0.15) {
       this.hudTextAccum = 0;

@@ -37,7 +37,7 @@ export interface MaterialLibrary {
   vertexVegetation: THREE.MeshStandardMaterial;
   vertexProps: THREE.MeshStandardMaterial;
   grassBlades: THREE.MeshStandardMaterial;
-  impostor: THREE.MeshStandardMaterial;
+  impostor: THREE.MeshLambertMaterial;
   lampGlass: THREE.MeshStandardMaterial;
   lampGlow: THREE.MeshBasicMaterial;
   // Small procedural textures (exposed so tests can inspect texture memory)
@@ -223,7 +223,6 @@ function waterTexture(): THREE.CanvasTexture {
   return canvasTexture(canvas, 34);
 }
 
-/** Painted canopy silhouette used as the far-billboard impostor for broadleaf trees. */
 /** Soft radial pool drawn under each lantern at night (additive, opacity keyed by time of day). */
 function lampGlowTexture(): THREE.CanvasTexture {
   const size = 64;
@@ -239,34 +238,48 @@ function lampGlowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+// Two original, seeded views in one atlas. The right tile fills the crown
+// from above when flying, so the crossing side views never form a star.
 function treeImpostorTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const [canvas, ctx] = makeCanvas(size);
-  ctx.clearRect(0, 0, size, size);
+  const [canvas, ctx] = makeCanvas(256);
+  canvas.width = 512;
   const rng = mulberry32(5581);
-  // Trunk.
-  ctx.fillStyle = '#6a5642';
-  ctx.beginPath();
-  ctx.moveTo(59, 126);
-  ctx.lineTo(69, 126);
-  ctx.lineTo(66, 68);
-  ctx.lineTo(61, 68);
-  ctx.closePath();
-  ctx.fill();
-  // Crown: layered leaf dabs, darker at the base and inside, lighter on top.
-  const tones = ['#344728', '#486332', '#5c7836', '#789449', '#91aa56'];
-  for (let i = 0; i < 380; i += 1) {
-    const angle = rng() * Math.PI * 2;
-    const radius = Math.sqrt(rng());
-    const cx = 64 + Math.cos(angle) * radius * 49;
-    const cy = 48 + Math.sin(angle) * radius * 42;
-    if (cy > 92) continue;
-    const hFactor = 1 - (cy - 6) / 92;
-    const toneIndex = Math.min(tones.length - 1, Math.floor((0.05 + hFactor * 0.55 + rng() * 0.4) * tones.length));
-    ctx.fillStyle = tones[Math.max(0, toneIndex)];
+  ctx.strokeStyle = '#715843';
+  ctx.lineCap = 'round';
+  const branch = (x: number, y: number, endX: number, endY: number, width: number) => {
+    ctx.lineWidth = width;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 2 + rng() * 6, 2 + rng() * 5, rng() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + (endX - x) * 0.32, (y + endY) / 2, endX, endY);
+    ctx.stroke();
+  };
+  branch(128, 255, 126, 155, 11);
+  branch(126, 160, 137, 69, 6);
+  const palette = ['#344426', '#465934', '#526936', '#667d3b', '#819549', '#99aa5a'];
+  for (let tile = 0; tile < 2; tile++) {
+    const clusters = Array.from({ length: 52 }, (_, i) => {
+      const angle = i * 2.4;
+      const r = Math.sqrt(rng()) * (0.78 + 0.22 * rng());
+      const x = 128 + 95 * r * Math.cos(angle);
+      const y = (tile ? 128 : 84) + (tile ? 95 : 64) * r * Math.sin(angle);
+      if (!tile) branch(127, 156 + rng() * 27, x, y, 1.5 + 2 * rng());
+      return { x, y, r };
+    });
+    clusters.sort((a, b) => b.y - a.y);
+    for (const { x, y, r } of clusters) {
+      const shade = tile ? 1 - r * 0.65 : 1 - y / 174;
+      for (let j = 0; j < 110; j++) {
+        const a = rng() * Math.PI * 2,
+          radius = Math.sqrt(rng()) * 29;
+        const dy = Math.sin(a) * radius * 0.8;
+        const tone = Math.floor(3.5 * shade + rng() * 2.4 - dy * 0.066);
+        ctx.fillStyle = palette[Math.max(0, Math.min(5, tone))];
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(a) * radius, y + dy, 2 + rng() * 4, 1 + rng() * 3, a, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    ctx.translate(256, 0);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -346,8 +359,8 @@ export function createMaterialLibrary(): MaterialLibrary {
     grassBlades: new THREE.MeshStandardMaterial({
       color: 0xffffff, vertexColors: true, roughness: 1, side: THREE.DoubleSide,
     }),
-    impostor: new THREE.MeshStandardMaterial({
-      color: 0xffffff, map: impostorTile, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 1,
+    impostor: new THREE.MeshLambertMaterial({
+      map: impostorTile, alphaTest: 0.34, side: THREE.DoubleSide,
     }),
     lampGlass,
     lampGlow,

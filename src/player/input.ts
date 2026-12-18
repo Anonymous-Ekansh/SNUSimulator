@@ -43,6 +43,7 @@ export class InputManager {
     canvas.addEventListener('pointermove', this.handleTouchMove);
     canvas.addEventListener('pointerup', this.handleTouchUp);
     canvas.addEventListener('pointercancel', this.handleTouchUp);
+    canvas.addEventListener('lostpointercapture', this.handleTouchUp);
   }
 
   setEnabled(enabled: boolean): void {

@@ -110,3 +110,95 @@ test('touch layouts, gestures, swing, flight and seating', async ({ browser }) =
   expect(errors).toEqual([]);
   await page.close();
 });
+
+test('two thumbs strafe both ways and look independently', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+  });
+  await page.goto('/');
+  await page.waitForSelector('#loading.hidden');
+  await page.tap('#btn-explore');
+  const state = () => page.evaluate(() => window.__SNU_DEV__!.playerState()!);
+  const session = await page.context().newCDPSession(page);
+  const send = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+    ...touchPoints: { x: number; y: number; id: number }[]
+  ) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    for (const sign of [-1, 1]) {
+      await page.evaluate(() => window.__SNU_DEV__!.startExplore('library-forecourt'));
+      const before = await state();
+      const bounds = (await page.locator('#joystick').boundingBox())!;
+      const stick = { x: bounds.x + 45, y: bounds.y + 45, id: 1 };
+      await send('touchStart', stick);
+      stick.x += sign * 38;
+      await send('touchMove', stick);
+      await page.waitForTimeout(480);
+      const after = await state();
+      const dx = after.x - before.x,
+        dz = after.z - before.z;
+      const lateral = dx * Math.cos(before.camYaw) - dz * Math.sin(before.camYaw);
+      const forward = -dx * Math.sin(before.camYaw) - dz * Math.cos(before.camYaw);
+      expect(lateral * sign).toBeGreaterThan(0.55);
+      expect(Math.abs(forward)).toBeLessThan(0.08);
+      // A second thumb can toggle Run without releasing movement.
+      const run = (await page.locator('#touch-sprint').boundingBox())!;
+      await send('touchStart', stick, { x: run.x + 20, y: run.y + 20, id: 2 });
+      await expect(page.locator('#touch-sprint')).toHaveAttribute('aria-pressed', 'true');
+      await send('touchEnd', { x: run.x + 20, y: run.y + 20, id: 2 });
+      const look = { x: width * 0.72, y: height * 0.42, id: 2 };
+      await send('touchStart', stick, look);
+      look.x += 46;
+      await send('touchMove', stick, look);
+      await page.waitForTimeout(160);
+      const turned = await state();
+      expect(Math.abs(turned.camYaw - before.camYaw)).toBeGreaterThan(0.05);
+      expect(turned.speed).toBeGreaterThan(1);
+      await send('touchCancel');
+      await page.tap('#touch-sprint');
+      await page.waitForTimeout(330);
+      expect((await state()).speed).toBeLessThan(0.05);
+    }
+  }
+  await page.close();
+});
+
+test('mobile canopy at ground level and in flight', async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 3,
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.goto('/');
+  await page.waitForSelector('#loading.hidden');
+  const stats = await page.evaluate(async () => {
+    const d = window.__SNU_DEV__!;
+    d.setQuality('medium');
+    d.setTimeOfDay(15.5);
+    d.startExplore('library-forecourt');
+    await d.bench(10);
+    return d.bench(45);
+  });
+  console.log('Mobile medium', stats);
+  expect(stats.glError).toBe(0);
+  await page.evaluate(() => window.__SNU_DEV__!.setView([57, 2.2, -46], [40, 1.8, -35], 64));
+  await page.screenshot({ path: 'research/screenshots/canopy-ground.jpg' });
+  await page.evaluate(() => window.__SNU_DEV__!.setView([72, 24, -78], [47, 2, -37], 54));
+  await page.screenshot({ path: 'research/screenshots/canopy-aerial.jpg' });
+  expect(errors).toEqual([]);
+  await page.close();
+});

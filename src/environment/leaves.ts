@@ -65,7 +65,7 @@ export function leafMaterial() {
 
 export type BranchTip = [number, number, number];
 
-// Three crossing, bowed fans around each branch tip, oriented in tree space.
+// Two crossing, bowed fans around each branch tip, oriented in tree space.
 export function sprays(tips: BranchTip[], material: THREE.Material, capacity: number, tall: boolean) {
   const rng = mulberry32(335);
   const points: number[] = [],
@@ -75,18 +75,18 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
     normals: number[] = [];
   for (const [x, y, z] of tips) {
     const phase = rng() * Math.PI;
-    for (let j = 0; j < 3; j++) {
-      const a = phase + (j * Math.PI) / 3,
+    for (let j = 0; j < 2; j++) {
+      const a = phase + (j * Math.PI) / 2,
         c = Math.cos(a),
         s = Math.sin(a);
-      const width = (tall ? 0.135 : 0.22) * (0.8 + rng() * 0.32);
-      const rise = 0.125 + rng() * 0.045,
+      const width = (tall ? 0.123 : 0.19) * (0.8 + rng() * 0.32);
+      const rise = 0.114 + rng() * 0.047,
         tilt = (rng() - 0.5) * 1.6;
       const base = points.length / 3;
       const tint = new THREE.Color().setHSL(
-        0.211 + rng() * 0.05,
-        0.31 + rng() * 0.14,
-        0.324 + 0.21 * (y - 0.45) + rng() * 0.07,
+        0.193 + rng() * 0.085,
+        0.28 + rng() * 0.13,
+        0.35 + 0.18 * (y - 0.45) + rng() * 0.07,
         THREE.SRGBColorSpace,
       );
       for (let v = -1; v <= 1; v++)

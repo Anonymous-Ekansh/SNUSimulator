@@ -241,7 +241,7 @@ kbd {
 /* ---------- Touch controls ---------- */
 .touch-controls { position: fixed; inset: 0; z-index: 19; pointer-events: none; }
 #move-zone {
-  position: absolute; inset: 22% 50% var(--bottom) var(--left); pointer-events: auto; touch-action: none;
+  position: absolute; inset: calc(var(--top) + 54px) 50% var(--bottom) var(--left); pointer-events: auto; touch-action: none;
 }
 .joystick {
   position: absolute; left: max(24px,var(--left)); bottom: calc(14px + var(--bottom));
@@ -262,7 +262,30 @@ kbd {
   height: 44px; border: 1px solid #fff9; padding: 0; color: white; background: #292e2ad9;
   font: 700 11px var(--sans); backdrop-filter: blur(5px);
 }
-.touch-btn:active, .touch-btn.active, #touch-swing { background: #873d46; }
+.touch-btn:active, .touch-btn[aria-pressed="true"] { background: #8b3547; border-color: #ffe3d1; }
+.touch-controls { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.joystick-ring, .joystick-knob { pointer-events: none; }
+.joystick-knob { position: relative; will-change: transform; }
+.touch-tip {
+  position: absolute; top: calc(var(--top) + 65px); left: 50%; transform: translateX(-50%);
+  padding: 7px 12px; border-radius: 20px; background: #262922d6; color: white; font-size: 11px;
+  white-space: nowrap; animation: hint-fade .4s ease-out 4s forwards;
+}
+#game-ui:has(.toast.visible) .touch-tip, .touch #btn-resume kbd { visibility: hidden; }
+.touch :is(.result-go,.map-tools button,.seg button,.style-option,.pill,.icon-close) { min-height: 40px; }
+.touch .map-tools button { min-width: 40px; }
+.touch .grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.touch .pause-card .btn { min-height: 44px; padding-inline: 10px; }
+.touch .sheet input[type=range] { height: 36px; }
+.touch .sheet-body label { min-height: 32px; }
+.touch .pause-card, .touch .sheet, .touch .map-shell { scrollbar-width: thin; }
+.touch .hud-btn, .touch-btn { -webkit-tap-highlight-color: transparent; }
+.touch .touch-btn { backdrop-filter: none; }
+.touch #touch-jump { background: #51323be6; }
+.touch #touch-jump:active { background: var(--crimson); }
+.touch #touch-down, .touch #touch-jump { grid-row: 2; grid-column: 3; }
+.touch #touch-down { grid-row: 1; }
+.touch #touch-swing { font-size: 10.5px; }
 .touch :is(.quick-modes,.hud-hint,.play-game kbd,.interact-prompt kbd) { display: none; }
 .touch .minimap-card { width: 90px; right: var(--right); bottom: calc(108px + var(--bottom)); }
 .touch .controls-grid > div:last-child { order: -1; }
@@ -504,7 +527,7 @@ body:has(#hud:not(.hidden)) .credit { display: none; }
   .place-mode .eyebrow { letter-spacing: .5px; }
   .touch .interact-prompt { max-width: calc(100vw - 136px); z-index: 1; }
 
-  .touch .joystick:not(.active) { bottom: var(--bottom); }
+
   .touch .minimap-foot { max-width: 75vw; }
   .quick-modes { display: none; }
 }
@@ -517,13 +540,21 @@ body:has(#hud:not(.hidden)) .credit { display: none; }
   .title-actions { margin-top: 14px; gap: 4px; }
   .map-body { grid-template-columns: minmax(210px,40%) 1fr; grid-template-rows: minmax(180px,1fr); }
   .map-tour { order: 0; width: auto; flex: 1; min-width: 0; }
-  .touch .minimap-card { bottom: var(--bottom); right: calc(var(--right) + 182px); }
-  .touch #move-zone { right: max(50%,calc(var(--right) + 280px)); }
+
+
   .touch .interact-prompt { right: var(--right); max-width: 175px; }
   .touch .minimap-foot { max-width: 155px; }
   .touch .toast { max-width: 48vw; }
 }
 
+/* Run, Fly and Swing sit next to the map whenever there is room for both thumbs. */
+@media (min-width: 416px) {
+  .touch .minimap-card { bottom: var(--bottom); right: var(--right); }
+  .touch-buttons { right: calc(var(--right) + 100px); grid-template-columns: repeat(3,clamp(46px,9vw,54px)); }
+  .touch #move-zone { right: max(50%,calc(var(--right) + 110px + 3 * clamp(46px,9vw,54px))); }
+  .touch .interact-prompt { right: calc(var(--right) + 134px); max-width: 156px; }
+  .touch .minimap-foot { max-width: 128px; }
+}
 @media (max-height: 370px) and (min-width: 500px) {
   .title-menu { grid-template-columns: 1fr 1fr; align-items: center; }
   .title-links { grid-column: 1 / -1; }

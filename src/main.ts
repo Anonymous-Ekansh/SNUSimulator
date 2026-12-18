@@ -448,13 +448,20 @@ async function start(): Promise<void> {
   let placeAccum = 0;
   let lockWasHeld = false;
 
+  function resolutionLimit(): number {
+    const preset = QUALITY_PRESETS[quality];
+    if (!coarse) return Math.min(devicePixelRatio || 1, preset.maxPixelRatio);
+    // Bound the full-screen buffers on large touch displays, including after rotation.
+    const pixelBudget = quality === 'high' ? 1_500_000 : 1_000_000;
+    return Math.min(devicePixelRatio || 1, preset.maxPixelRatioCoarse,
+      Math.sqrt(pixelBudget / Math.max(1, innerWidth * innerHeight)));
+  }
+
   function applyQuality(level: QualityLevel, persist = true): void {
     quality = level;
-    const preset = QUALITY_PRESETS[level];
     world.environment.setQuality(level);
     lighting.setQuality(level);
-    const ratio = Math.min(devicePixelRatio || 1, coarse ? preset.maxPixelRatioCoarse : preset.maxPixelRatio);
-    renderer.setPixelRatio(ratio);
+    renderer.setPixelRatio(resolutionLimit());
     renderer.setSize(innerWidth, innerHeight);
     envQualityButtons.forEach((button) => button.classList.toggle('active', button.dataset.quality === level));
     ui?.setSettings(quality, hour);
@@ -800,7 +807,7 @@ async function start(): Promise<void> {
       onBikeToggle: () => {
         if (mode !== 'explore') return;
         const riding = player.toggleBike();
-        ui.showToast(riding ? 'Bicycle mounted · Tap Sprint to pedal faster' : 'On foot');
+        ui.showToast(riding ? 'Bicycle mounted · Tap Run to pedal faster' : 'On foot');
       },
       onFrontToggle: () => player.toggleFrontView(),
       onViewToggle: () => {
@@ -854,8 +861,9 @@ async function start(): Promise<void> {
     if (action === 'map') openMap();
     else if (action === 'front') player.toggleFrontView();
     else if (action === 'fly') {
+      const starting = !player.flying;
       const message = player.toggleFlight();
-      ui.showToast(ui.coarsePointer && player.flying && message.startsWith('Flight') ? 'Hold Up or Down to change height' : message);
+      ui.showToast(ui.coarsePointer && starting && player.flying ? 'Hold Up or Down to change height' : message);
     }
     else if (action === 'rope') {
       const message = player.toggleRope();
@@ -955,6 +963,8 @@ async function start(): Promise<void> {
   let animationFrame = 0;
   let lastTime = performance.now();
 
+  let lastShadow = -Infinity;
+  const shadowCamera = new THREE.Vector3();
   function drawScene(dt = 0): void {
     if (mode === 'free') {
       controls.enabled = true;
@@ -986,6 +996,17 @@ async function start(): Promise<void> {
     const peopleDt = (mode === 'title' || mode === 'explore') && !insideLibrary ? dt : 0;
     people(peopleDt, camera, insideLibrary ? 0 : density.valueAsNumber / 100);
     updateRemote(dt);
+    if (coarse) {
+      // Keep full-rate camera input while sharing the last shadow pass between
+      // adjacent frames. Always refresh after a teleport or a requested still.
+      const now = performance.now();
+      renderer.shadowMap.autoUpdate = false;
+      if (!dt || now - lastShadow >= 32 || camera.position.distanceToSquared(shadowCamera) > 100) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowCamera.copy(camera.position);
+        lastShadow = now;
+      }
+    }
     renderer.render(scene, camera);
   }
 
@@ -993,6 +1014,7 @@ async function start(): Promise<void> {
     drawScene(0);
   }
 
+  let lastMenuRender = -Infinity;
   function tick(now: number): void {
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
@@ -1003,10 +1025,9 @@ async function start(): Promise<void> {
     if (auto.checked && (mode === 'title' || mode === 'explore')) {
       cost += dt;
       if (++samples >= 75) {
-        const preset = QUALITY_PRESETS[quality];
-        const max = Math.min(devicePixelRatio || 1, coarse ? preset.maxPixelRatioCoarse : preset.maxPixelRatio);
+        const max = resolutionLimit();
         const ratio = renderer.getPixelRatio();
-        const next = cost / samples > .023 ? Math.max(.65, ratio * .84)
+        const next = cost / samples > .023 ? Math.min(max, Math.max(.65, ratio * .84))
           : cost / samples < .0175 ? Math.min(max, ratio + .08) : ratio;
         if (next !== ratio) renderer.setPixelRatio(next);
         cost = samples = 0;
@@ -1033,10 +1054,10 @@ async function start(): Promise<void> {
       if (placeAccum > 0.18 && !insideLibrary) refreshPlace();
       pushHud(dt);
       drawScene(dt);
-    } else if (mode === 'paused') {
+    } else if (!coarse || mode === 'free' || now - lastMenuRender >= 80) {
+      // Native menus stay responsive without redrawing the obscured 3D scene at 60 Hz.
       drawScene(dt);
-    } else {
-      drawScene(dt);
+      lastMenuRender = now;
     }
     animationFrame = requestAnimationFrame(tick);
   }
@@ -1097,6 +1118,7 @@ async function start(): Promise<void> {
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
+    if (coarse) renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), resolutionLimit()));
     renderer.setSize(innerWidth, innerHeight);
     ui.redrawOpenMap();
     if (ui.isMapOpen()) requestAnimationFrame(() => ui.redrawOpenMap());
