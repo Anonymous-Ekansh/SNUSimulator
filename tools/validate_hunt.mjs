@@ -78,6 +78,7 @@ export function validateHunt({ riddles, themes, registry }) {
   const places = new Map(placeList.map((p) => [p.id, p]));
 
   if (!placeList.length) errors.push('riddles.json has no places');
+  if (riddleList.length > 98) errors.push('Hunt exceeds the 98-riddle limit');
   if (!riddleList.length) errors.push('riddles.json has no riddles');
 
   // Places: unresolved or restricted entries are never eligible.

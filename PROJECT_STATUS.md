@@ -61,4 +61,4 @@ Press E or tap the prompt to sit on a campus bench, under a Vista pergola or at 
 
 ## The SNU Hunt
 
-Implemented a lazy, client-only quest with 123 riddles at 41 destinations. A seven-stop run includes six letters and one celebration. Progress and daily stamps stay on the device. Real-world redemption defaults off. See the [hunt report](research/hunt-report.md) for scope, exclusions and the focused Chrome checks.
+Implemented a lazy, client-only quest with 90 riddles at 30 destinations. A seven-stop run includes six letters and one celebration. Progress and daily stamps stay on the device. Real-world redemption defaults off. See the [hunt report](research/hunt-report.md) for scope, exclusions and the focused Chrome checks.

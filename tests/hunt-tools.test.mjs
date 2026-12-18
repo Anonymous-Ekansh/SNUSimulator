@@ -22,3 +22,10 @@ for (const [name, mutate] of Object.entries({
     mutate(copy.riddles.places[0], copy.riddles.riddles[0], copy.themes.themes[0]);
     assert.ok(validateHunt(copy).errors.length);
   });
+
+test('catalogue cannot exceed 98 riddles', () => {
+  const copy = structuredClone(data);
+  const list = copy.riddles.riddles;
+  while (list.length < 99) list.push({ ...list[0], id: 'extra-' + list.length });
+  assert.ok(validateHunt(copy).errors.some((message) => message.includes('98-riddle limit')));
+});

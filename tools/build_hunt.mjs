@@ -11,88 +11,63 @@ const features = new Map(read('campus.geojson').features.map((f) => [f.id, f.pro
 const places = [],
   riddles = [];
 const row = (id) => registry.locations.find((r) => r.id === id);
-const hostelKeys = {
-  '1A': 'one missing sock and the first letter of attendance',
-  '1B': 'a single buzzing bee',
-  '1C': 'a solo trip to the sea',
-  '2A': 'a pair of shoes and the first vowel',
-  '2B': 'the opening sounds of “to be or not to be”',
-  '2C': 'the first two sounds in “to see the sunrise”',
-  '3A': 'a triangle’s corners and the first letter of alarm',
-  '3B': 'a hat trick followed by a buzzing bee',
-  '3C': 'a trio of friends going to sea',
-  '4A': 'a square’s sides and the first vowel',
-  '4B': 'the legs of a chair followed by a buzzing bee',
-  '4C': 'the sound of “foresee”',
-  '5A': 'one hand’s fingers and the first letter of attendance',
-  '5B': 'a high five and the second letter of the alphabet',
-  '5C': 'a pentagon’s corners and the sound of the sea',
-  '6A': 'a hexagon’s sides and the first vowel',
-  '6B': 'half a dozen followed by a buzzing bee',
-};
-// A different small campus story for every address. Destinations end at the desk.
-const errands = {
-  '1A': 'Laundry has done a vanishing act. Bring the surviving sock to the desk at',
-  '1B': 'A mysterious buzz interrupted revision. Return the silent phone to reception at',
-  '1C': 'My beach holiday lasted exactly one nap on a common-room sofa. Find the lobby at',
-  '2A': 'My trainers got more rest than I did during exams. Drop them at the front desk at',
-  '2B': 'Someone borrowed my charger for the common room. The tracking slip says',
-  '2C': 'I set six alarms and slept through the sunrise. Take my apology to the desk at',
-  '3A': 'Three friends went to study. Two found the sofa. Deliver the remaining textbook to reception at',
-  '3B': 'My cricket bat needs a day off. Its luggage tag gives the front desk as',
-  '3C': 'The common-room sofa is an excellent lifeboat in a sea of deadlines. Find the lobby at',
-  '4A': 'A group project needs four chairs and one working socket. Meet by the counter at',
-  '4B': 'The common room has a chair with my name on it. Unfortunately it also has someone else in it. Meet at reception at',
-  '4C': 'I predicted a quiet night. Then the group chat woke up. Deliver earplugs to reception at',
-  '5A': 'I counted my deadlines on my fingers and ran out of fingers. Take the planner to reception at',
-  '5B': 'We finished a group project early, in a dream. Send congratulations to the lobby at',
-  '5C': 'A study group drew its seating plan instead of studying. Take the sketch to the desk at',
-  '6A': 'A study break turned into a geometry problem. The front desk address reads',
-  '6B': 'My borrowed charger has finally sent a postcard. Its return address reads',
+// One reception per numbered group. The address comes from the mapped name.
+const residences = {
+  '1C': [
+    'Look for a green reception sign. The address starts with a single stroke and ends with a circle that forgot to close.',
+    'My common-room nap turned into a beach holiday. I saw one sea. Say that aloud and take my postcard to the front desk.',
+    'A bird of prey would call this place home. I just call it the place where my charger went to roost.',
+    'The letter looks like a crescent.',
+    'The model puts a green reception sign above the counter. The campus directory gives this address a bird’s home for a name.',
+  ],
+  '2B': [
+    'Find a green sign over a counter. Two loops on the right of a straight spine make the letter. Count those loops again for the number.',
+    'Two friends tried to revise in the common room. Both fell asleep. Take their notes to the desk labelled with their headcount followed by the initial of bed.',
+    'The last clean mug is missing. Its return address is the first two sounds of “to be or not to be”. That is the question.',
+    'The letter comes just after A.',
+    'In the model, the study lounge and common room are separate spaces on both floors.',
+  ],
+  '3A': [
+    'Stop beneath the green sign. The number counts the sides of a triangle. The letter looks like one with legs.',
+    'Three friends went to study. Two found the sofa. Deliver the surviving textbook to the front desk for their original headcount and the grade they wanted.',
+    'My attendance record reads absent, absent, absent. Count the entries, then take their shared initial. Meet me at reception before I miss another one.',
+    'Start with a hat trick and finish with the first vowel.',
+    'The simulator gives this residence a reception counter before the corridor leading to the shared spaces.',
+  ],
+  '4C': [
+    'At the reception desk, count the corners of the rectangular sign. Follow that digit with the third letter of the alphabet.',
+    'Four flatmates made a study plan. All four picked the common room. Use their number and the initial of common to find the desk.',
+    'I can predict exactly when the group chat will wake up. The minute I sleep. Which address sounds like the verb meaning to see something coming?',
+    'Say “foresee” aloud.',
+    'The simulator repeats the study lounge upstairs, so a full downstairs sofa still leaves somewhere to read.',
+  ],
+  '5B': [
+    'A hand held open gives the number. A vertical line with two bubbles gives the letter. Look for the counter by the entrance.',
+    'A group project finished early. High five! Now take that number and the initial of bed to the place everyone wants to go next.',
+    'My return address sounds like a handful of fingers followed by a honey maker. Please send the charger back before the battery hits zero.',
+    'The letter sounds like an insect that makes honey.',
+    'Each playable floor here has its own common room in addition to a study lounge.',
+  ],
+  '6A': [
+    'Find the counter under a green sign. The address starts with a nine turned upside down and ends with the alphabet’s first letter.',
+    'My roommate set half a dozen alarms for one class. Use the alarm count and the first letter of alarm. Please deliver quietly.',
+    'Three roommates each borrow two adapters. None come back. Take the missing total and the initial of adapter to reception.',
+    'Think half a dozen and the first vowel.',
+    'This model shares its two-floor plan with the other residences, including a ground-floor reception area.',
+  ],
 };
 const candidates = [...PLACES];
 for (const r of registry.locations.filter((r) => r.category === 'hostel' && r.geometry_ref && !r.shared)) {
   const code = (features.get(r.geometry_ref)?.name || r.name).split(' ').at(-1);
-  if (!hostelKeys[code]) continue;
-  const [n, l] = code;
-  const number = ['', 'one', 'two', 'three', 'four', 'five', 'six'][+n];
-  const ordinal = { A: 'first', B: 'second', C: 'third' }[l];
-  const label = 'Residence ' + code;
+  const entry = residences[code];
+  if (!entry) continue;
+  const [easy, medium, hard, hint, reveal] = entry;
   candidates.push({
-    id: r.id,
-    theme: 'hostel',
-    kind: 'indoor',
-    name: r.name,
-    aliases: [r.name.split(' ')[0], code, 'hostel'],
-    radius: 10,
+    id: r.id, theme: 'hostel', kind: 'indoor', name: r.name,
+    aliases: [r.name.split(' ')[0], code, 'hostel'], radius: 10,
   });
-  const pun = hostelKeys[code];
-  const address = number + ' followed by the ' + ordinal + ' letter';
-  const observation = [
-    'Look for the green reception sign and a counter. Read the building code as ' + address + '.',
-    'A counter greets you before the common room can tempt you. Find the lobby marked by ' + address + '.',
-    'Before the study lounge, before the sofa, find the desk beneath a green sign. The address is ' +
-      address +
-      '.',
-  ][(+n + l.charCodeAt(0)) % 3];
-  letters.push([
-    r.id,
-    observation,
-    errands[code] + ' “' + address + '”.',
-    [
-      'My letter stops at reception. The return address looks like ',
-      'A pillow has escaped the common room. The label shows ',
-      'The last clean mug needs a home. Its return address sounds like ',
-      'A parcel for the sofa champion. The delivery app says to look for ',
-    ][+n % 4] +
-      pun +
-      '.',
-    'Find a student residence.',
-    'The number is ' + number + '.',
-    'Try ' + label + ' reception.',
-    r.name +
-      ' shares the simulator’s residence layout. Both modelled floors have a study lounge and a separate common room.',
-  ]);
+  letters.push([r.id, easy, medium, hard, 'Solve a student residence address.', hint,
+    'Try the reception desk at '+r.name+' ('+code+').', reveal]);
 }
 const sources = {
   food: 'src/interiors/templatesFacilities.ts',
@@ -151,6 +126,10 @@ for (const p of candidates) {
           'https://snu.edu.in/site/assets/files/16490/shiv_nadar_university__sdg_15_life_on_land.pdf',
         ),
       );
+    if (p.id === 'lake-snu')
+      facts.push(OS('The lake inspired the newsletter name Whistling Teal.',
+        'https://snu.edu.in/site/assets/files/3875/bd_brcohure_10_march_2023_-_low_res.pdf#page=5'));
+    if (p.theme === 'hostel') facts.push(IM('Residence names and codes', 'data/campus-registry.json'));
     if (p.id === 'central-library' || p.id === 'gym')
       facts.push(IM('Interior furnishings', 'src/interiors/templatesFacilities.ts'));
     if (p.theme === 'hostel' || p.theme === 'food' || p.theme === 'curtain' || p.id === 'central-library')
