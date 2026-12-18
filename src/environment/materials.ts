@@ -41,7 +41,10 @@ export interface MaterialLibrary {
   lampGlass: THREE.MeshStandardMaterial;
   lampGlow: THREE.MeshBasicMaterial;
   // Small procedural textures (exposed so tests can inspect texture memory)
-  waterTexture: THREE.CanvasTexture;
+  reflections:{
+    horizon:THREE.Color; zenith:THREE.Color; direction:THREE.Vector3;
+    lamps:{value:number}; day:{value:number}; flow:{value:number};
+  };
 }
 
 function mulberry32(seed: number): () => number {
@@ -204,29 +207,6 @@ function asphaltTexture(): THREE.CanvasTexture {
   return canvasTexture(canvas, 4.5);
 }
 
-function waterTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const [canvas, ctx] = makeCanvas(size);
-  const a = tileNoise(size, 4, 311);
-  const b = tileNoise(size, 10, 312);
-  const c = tileNoise(size, 26, 313);
-  const image = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const i = y * size + x;
-      const wave = Math.sin((x / size) * Math.PI * 2 * 3 + a[i] * 5) * 0.5 + 0.5;
-      const v = 0.72 + 0.14 * wave + 0.12 * b[i] + 0.06 * c[i];
-      const i4 = i * 4;
-      image.data[i4] = Math.min(255, 244 * v);
-      image.data[i4 + 1] = Math.min(255, 248 * v);
-      image.data[i4 + 2] = Math.min(255, 252 * v);
-      image.data[i4 + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvasTexture(canvas, 34);
-}
-
 /** Soft radial pool drawn under each lantern at night (additive, opacity keyed by time of day). */
 function lampGlowTexture(): THREE.CanvasTexture {
   const size = 64;
@@ -246,7 +226,7 @@ function lampGlowTexture(): THREE.CanvasTexture {
 // from above when flying, so the crossing side views never form a star.
 function treeImpostorTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = makeCanvas(256);
-  canvas.width = 512;
+  canvas.width = 768;
   const rng = mulberry32(5581);
   ctx.strokeStyle = '#715843';
   ctx.lineCap = 'round';
@@ -257,21 +237,29 @@ function treeImpostorTexture(): THREE.CanvasTexture {
     ctx.quadraticCurveTo(x + (endX - x) * 0.32, (y + endY) / 2, endX, endY);
     ctx.stroke();
   };
-  branch(128, 255, 126, 155, 11);
-  branch(126, 160, 137, 69, 6);
-  const palette = ['#344426', '#465934', '#526936', '#667d3b', '#819549', '#99aa5a'];
-  for (let tile = 0; tile < 2; tile++) {
-    const clusters = Array.from({ length: 52 }, (_, i) => {
+
+  const palette = ['#34432d', '#43573a', '#52683c', '#657b45', '#819454', '#a1ad69'];
+  for (let tile = 0; tile < 3; tile++) {
+    const overhead = tile === 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,256,256);
+    ctx.clip();
+    if(!overhead){
+      branch(128, 255, 126, 155, 11);
+      branch(126, 160, 137, 69, 6);
+    }
+    const clusters = Array.from({ length: tile===2?35:49 }, (_, i) => {
       const angle = i * 2.4;
       const r = Math.sqrt(rng()) * (0.78 + 0.22 * rng());
-      const x = 128 + 95 * r * Math.cos(angle);
-      const y = (tile ? 128 : 84) + (tile ? 95 : 64) * r * Math.sin(angle);
-      if (!tile) branch(127, 156 + rng() * 27, x, y, 1.5 + 2 * rng());
+      const x = 128 + (tile===2?87:95) * r * Math.cos(angle);
+      const y = (overhead ? 128 : 84) + (overhead ? 95 : 64) * r * Math.sin(angle) + (tile===2 ? .25*(x-128) : 0);
+      if (!overhead) branch(127, 156 + rng() * 27, x, y, 1.5 + 2 * rng());
       return { x, y, r };
     });
     clusters.sort((a, b) => b.y - a.y);
     for (const { x, y, r } of clusters) {
-      const shade = tile ? 1 - r * 0.65 : 1 - y / 174;
+      const shade = overhead ? 1 - r * 0.65 : 1 - y / 174;
       for (let j = 0; j < 110; j++) {
         const a = rng() * Math.PI * 2,
           radius = Math.sqrt(rng()) * 29;
@@ -283,6 +271,7 @@ function treeImpostorTexture(): THREE.CanvasTexture {
         ctx.fill();
       }
     }
+    ctx.restore();
     ctx.translate(256, 0);
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -328,21 +317,8 @@ export function createMaterialLibrary(): MaterialLibrary {
   const brickTile = brickPavingTexture();
   const slabTile = slabPavingTexture();
   const roadTile = asphaltTexture();
-  const waterTile = waterTexture();
-  // Reuse the animated ripple tile for relief. Sample the sky at a grazing
-  // angle without allocating a mirror camera or a reflection framebuffer.
-  const water = new THREE.MeshStandardMaterial({
-    color:0x406863,map:waterTile,bumpMap:waterTile,bumpScale:.09,roughness:.31,metalness:.03,
-  });
-  water.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-      outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.58,1.74,2.1),rim*.68);
-      #include <opaque_fragment>
-    `);
-  };
   const impostorTile = treeImpostorTexture();
-
+  const water=new THREE.MeshStandardMaterial({roughness:.22,metalness:.04});
   const tealGlass = new THREE.MeshStandardMaterial({
     color: 0x2f6570,
     roughness: 0.26,
@@ -357,23 +333,6 @@ export function createMaterialLibrary(): MaterialLibrary {
     emissive: 0xffc27a,
     emissiveIntensity: 0,
   });
-  // Sky and ground reflection gradient, attenuated by the same daylight
-  // that controls the warm night windows. Shared by all landmark panes.
-  for (const glass of [tealGlass, darkGlass]) {
-    glass.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-        vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
-        float above = smoothstep(-.08,.15,reflected.y);
-        vec3 tint = mix(vec3(.048,.061,.044),vec3(.19,.33,.42),above);
-        float rim = pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),3.0);
-        outgoingLight += tint * (.23 + .54*rim) * max(0.0, 1.0 - emissive.r*3.0);
-        #include <opaque_fragment>
-      `,
-      );
-    };
-  }
   const lampGlass = new THREE.MeshStandardMaterial({
     color: 0xfff1d6,
     roughness: 0.4,
@@ -405,13 +364,13 @@ export function createMaterialLibrary(): MaterialLibrary {
     buildingWall: std(0xe8dec8, 0.95),
     buildingWallWarm: std(0xe2d5bd, 0.95),
 
-    brickPaving: new THREE.MeshStandardMaterial({ color: 0xc9bdac, map: brickTile, roughness: 0.93 }),
+    brickPaving: new THREE.MeshStandardMaterial({ color: 0xb8ab98, map: brickTile, roughness: 0.93 }),
     paving: new THREE.MeshStandardMaterial({ color: 0xc8c2b6, map: slabTile, roughness: 0.92 }),
-    asphalt: new THREE.MeshStandardMaterial({ color: 0x686c69, map: roadTile, roughness: 0.95 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x575956, map: roadTile, roughness: 0.95 }),
     parking: new THREE.MeshStandardMaterial({ color: 0x8a8f8f, map: roadTile, roughness: 0.96 }),
-    groundGrass: new THREE.MeshStandardMaterial({ color: 0x989e71, map: grassTile, roughness: 1 }),
-    lawn: new THREE.MeshStandardMaterial({ color: 0x899958, map: lawnTile, roughness: 1 }),
-    denseGreen: new THREE.MeshStandardMaterial({ color: 0x65774c, map: denseTile, roughness: 1 }),
+    groundGrass: new THREE.MeshStandardMaterial({ color: 0x879260, map: grassTile, roughness: 1 }),
+    lawn: new THREE.MeshStandardMaterial({ color: 0x788f51, map: lawnTile, roughness: 1 }),
+    denseGreen: new THREE.MeshStandardMaterial({ color: 0x5b7146, map: denseTile, roughness: 1 }),
     wetland: new THREE.MeshStandardMaterial({ color: 0x797a52, map: denseTile, roughness: 1 }),
     water,
     hedge: bushMaterial(),
@@ -431,7 +390,8 @@ export function createMaterialLibrary(): MaterialLibrary {
     }),
     lampGlass,
     lampGlow,
-    waterTexture: waterTile,
+    reflections:{horizon:new THREE.Color(),zenith:new THREE.Color(),direction:new THREE.Vector3(),
+      lamps:{value:0},day:{value:1},flow:{value:0}},
   };
 }
 

@@ -1,3 +1,5 @@
+import { grainTile } from '../environment/finishes';
+import type { LightField } from './lightField';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -149,12 +151,17 @@ export interface InteriorMaterials {
   dispose(): void;
 }
 
-export function createInteriorMaterials(atlas: SignAtlas, renderer?: THREE.WebGLRenderer): InteriorMaterials {
+export function createInteriorMaterials(
+  atlas: SignAtlas,
+  field: LightField,
+  renderer?: THREE.WebGLRenderer,
+): InteriorMaterials {
   const signTexture = atlas.texture(renderer);
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.0 });
   // Pocket-local grain stays stable even far from the origin. Fade fine detail
   // with pixel footprint to avoid shimmering at shallow viewing angles.
   solid.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, field.uniforms, { uWeave: { value: grainTile() }, daylight });
     shader.vertexShader =
       'varying vec3 vSurface;\n' +
       shader.vertexShader.replace(
@@ -167,21 +174,45 @@ export function createInteriorMaterials(atlas: SignAtlas, renderer?: THREE.WebGL
       #include <project_vertex>`,
       );
     shader.fragmentShader =
-      'varying vec3 vSurface;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec3 p = vSurface;
-      float wood = smoothstep(.045,.19,diffuseColor.r-diffuseColor.b);
-      float fade = 1.-smoothstep(.008,.06,length(fwidth(p)));
-      vec3 cell = fract(floor(p*155.) * vec3(.1031,.11369,.13787));
-      cell += dot(cell,cell.yzx+19.19);
-      float grain = fract((cell.x+cell.y)*cell.z)-.5;
-      float fibres = sin(115.*(p.z+p.y)+2.*sin(p.x*3.+p.z*7.));
-      diffuseColor.rgb *= 1. + fade*(grain*.084 + wood*fibres*.058);
-    `,
-      );
+      `varying vec3 vSurface;
+       uniform sampler2D uWeave,uField;
+       uniform vec4 uPlan;
+       uniform vec2 uLevel;
+       uniform float daylight;
+      ` +
+      shader.fragmentShader
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      #include <normal_fragment_maps>
+      vec3 p=vSurface;
+      float level=clamp(floor((p.y+.045)/uLevel.x),0.,uLevel.y-1.);
+      float h=p.y-level*uLevel.x;
+      vec2 lookup=clamp(p.xz*uPlan.zw+uPlan.xy,.002,.998);
+      lookup.y=(lookup.y+level)/uLevel.y;
+      vec3 field=texture2D(uField,lookup).rgb;
+      float floorShade=(1.-smoothstep(.04,.98,h))*field.r;
+      float edge=1.-smoothstep(.0,.42,min(h,uLevel.x-.25-h));
+      vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+      vec2 st=N.y>.7?p.xz:vec2(p.x+p.z,p.y);
+      vec4 detail=texture2D(uWeave,st*vec2(.58,1.35));
+      float wood=smoothstep(.085,.22,diffuseColor.r-diffuseColor.b);
+      float cloth=1.-smoothstep(.05,.27,diffuseColor.g);
+      float relief=(detail.r-.5)*.18+(detail.g-.5)*(.12+cloth*.31)+(detail.b-.5)*wood*.32;
+      diffuseColor.rgb*=(1.+relief)*(1.-.17*edge*(1.-N.y))*(1.-.62*floorShade);
+      diffuseColor.rgb*=vec3(.92,.91,.90)+field.b*vec3(.21,.184,.152)+field.g*daylight*vec3(.31,.42,.56);
+      roughnessFactor=clamp(.79+cloth*.15-.23*wood-.28*N.y*(1.-cloth)+.15*(detail.r-.5),.32,1.);
+      `,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+        // A soft image of the fixture footprint in polished flooring.
+        float sheen=pow(field.b,5.)*(1.-smoothstep(.01,.1,abs(h)))*N.y;
+        outgoingLight+=vec3(.062,.051,.042)*sheen*(1.-field.r);
+        #include <opaque_fragment>
+      `,
+        );
   };
   const contact = new THREE.MeshBasicMaterial({
     vertexColors: true,
@@ -205,29 +236,56 @@ export function createInteriorMaterials(atlas: SignAtlas, renderer?: THREE.WebGL
   const daylight = { value: 1 };
   emissive.onBeforeCompile = (shader) => {
     shader.uniforms.daylight = daylight;
+    shader.uniforms.uWeave = { value: grainTile() };
     shader.vertexShader =
-      'varying float paneHeight;\n' +
+      'varying vec3 panePos;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
-      #include <begin_vertex>
-      paneHeight=uv.y;`,
+       #include <begin_vertex>
+       panePos=position;`,
       );
     shader.fragmentShader =
-      'varying float paneHeight; uniform float daylight;\n' +
+      'varying vec3 panePos; uniform float daylight; uniform sampler2D uWeave;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
       #include <color_fragment>
-      if(diffuseColor.b > diffuseColor.r+.16 && diffuseColor.g>.7){
-        vec3 sky=mix(vec3(.35,.47,.37),vec3(.89,.93,.87),smoothstep(.05,.48,paneHeight));
-        sky=mix(sky,vec3(.52,.73,.84),smoothstep(.48,1.,paneHeight));
-        diffuseColor.rgb=mix(vec3(.025,.048,.074),sky,daylight);
+      if(diffuseColor.r<.001 && diffuseColor.b>.99){
+        float h=diffuseColor.g;
+        vec4 trees=texture2D(uWeave,vec2(panePos.x+panePos.z,panePos.y)*.19);
+        float horizon=smoothstep(.27,.5,h+.32*(trees.r-.5));
+        vec3 sky=mix(vec3(.77,.88,.91),vec3(.31,.58,.76),h);
+        vec3 garden=mix(vec3(.045,.086,.034),vec3(.49,.55,.27),trees.r);
+        vec3 scene=mix(garden,sky,horizon);
+        diffuseColor.rgb=mix(vec3(.013,.028,.064),scene,daylight)*(.78+.24*h);
       }`,
       );
   };
   const signs = new THREE.MeshBasicMaterial({ map: signTexture, toneMapped: false, side: THREE.DoubleSide });
   const doors = new THREE.MeshStandardMaterial({ color: 0xb08a5f, roughness: 0.72 });
+  doors.onBeforeCompile = (shader) => {
+    shader.uniforms.uWeave = { value: grainTile() };
+    shader.vertexShader =
+      'varying vec2 vDoor;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      vDoor=position.xy;`,
+      );
+    shader.fragmentShader =
+      'varying vec2 vDoor; uniform sampler2D uWeave;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec4 grain=texture2D(uWeave,vDoor.yx*vec2(1.2,2.5));
+      float bevel=smoothstep(.0,.065,min(min(vDoor.x,vDoor.y),min(1.-vDoor.x,1.-vDoor.y)));
+      diffuseColor.rgb*= (.54+.36*grain.r+.28*grain.b)*(.74+.26*bevel);
+    `,
+      );
+  };
   return {
     solid,
     contact,
@@ -238,6 +296,7 @@ export function createInteriorMaterials(atlas: SignAtlas, renderer?: THREE.WebGL
     signTexture,
     daylight,
     dispose() {
+      field.texture.dispose();
       contact.dispose();
       solid.dispose();
       glass.dispose();
@@ -262,6 +321,42 @@ export interface SignRequest {
 /** Collects vertex-coloured geometry and sign planes for one floor. */
 export class GeometryBucket {
   solid: THREE.BufferGeometry[] = [];
+
+  // Folded lanceolate leaves, merged with the rest of the floor.
+  foliage(x: number, y: number, z: number, scale: number) {
+    const vertices: number[] = [],
+      colors: number[] = [],
+      indices: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      const angle = i * 2.4,
+        c = Math.cos(angle),
+        s = Math.sin(angle);
+      const green = new THREE.Color([0x405936, 0x597447, 0x6d8349, 0x3c583d][i % 4]);
+      for (let j = 0; j <= 5; j++) {
+        const t = j / 5,
+          reach = (0.46 - 0.017 * i) * t,
+          curve = Math.sin(Math.PI * t);
+        for (const side of [-1, 0, 1]) {
+          const k = vertices.length / 3,
+            w = side * curve * 0.075;
+          const h = 0.54 + i * 0.038 + curve * 0.135 + t * (0.02 * i - 0.09) + Math.abs(w) * 0.35;
+          vertices.push(x + scale * (reach * c - w * s), y + h * scale, z + scale * (reach * s + w * c));
+          const light = 0.63 + 0.47 * t + 0.14 * side;
+          colors.push(green.r * light, green.g * light, green.b * light);
+          if (j && side !== -1) indices.push(k - 4, k - 3, k, k - 4, k, k - 1);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const underside = g.clone();
+    underside.setIndex([...indices].reverse());
+    underside.computeVertexNormals();
+    this.solid.push(g, underside);
+  }
   glass: THREE.BufferGeometry[] = [];
   emissive: THREE.BufferGeometry[] = [];
   signs: THREE.BufferGeometry[] = [];
@@ -338,11 +433,52 @@ export class GeometryBucket {
     this.glass.push(g);
   }
 
+  private sources: number[] = [];
+  bake(field: LightField, level: number, base: number, height: number) {
+    for (const data of this.boxes) {
+      for (let i = 0; i < data.length; i += 8) {
+        const w = data[i],
+          h = data[i + 1],
+          d = data[i + 2],
+          x = data[i + 3],
+          y = data[i + 4] - base,
+          z = data[i + 5];
+        if (h < 0.12 || y - h / 2 > 0.14 || y < 0.02 || (w > 4 && d > 4)) continue;
+        const structural = h > height * 0.66;
+        const cos = Math.abs(Math.cos(data[i + 7])),
+          sin = Math.abs(Math.sin(data[i + 7]));
+        field.stamp(
+          0,
+          x,
+          z,
+          w * cos + d * sin,
+          d * cos + w * sin,
+          level,
+          structural ? 0.86 : 0.35,
+          structural ? 0.86 : 0.71,
+        );
+      }
+    }
+    for (let i = 0; i < this.sources.length; i += 6) {
+      const [x, y, z, w, d, pane] = this.sources.slice(i, i + 6);
+      if (pane) field.stamp(1, x, z, w, d, level, 4, 0.98);
+      else if (y - base > height * 0.6) field.stamp(2, x, z, w, d, level, 2.35, 0.94);
+    }
+  }
+
   emissiveBox(w: number, h: number, d: number, x: number, y: number, z: number, hex: number, rotY = 0): void {
     const g = new THREE.BoxGeometry(Math.max(0.01, w), Math.max(0.01, h), Math.max(0.01, d));
     if (rotY) g.rotateY(rotY);
     g.translate(x, y, z);
     paintGeometry(g, hex);
+    // Preserve per-pane height through the colour-only merge. Use the
+    // unused green component of the glazing sentinel for the gradient.
+    const pane = hex === 0xcfe6f1;
+    if (pane) {
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) g.attributes.color.setXYZ(i, 0, (pos.getY(i) - y) / h + 0.5, 1);
+    }
+    this.sources.push(x, y, z, w, d, pane ? 1 : 0);
     this.emissive.push(g);
   }
 
@@ -438,6 +574,7 @@ export class GeometryBucket {
   }
 
   dispose(): void {
+    this.sources.length = 0;
     this.shadows.length = 0;
     this.boxes.forEach((batch) => (batch.length = 0));
     for (const list of [this.solid, this.glass, this.emissive, this.signs]) {

@@ -3,16 +3,16 @@ import { section } from './builder';
 import type { RectLike } from './types';
 
 export const PAL = {
-  wallWhite: 0xf1eee6,
+  wallWhite: 0xe9e5da,
   wallCream: 0xece4d4,
   wallWarm: 0xe4d6bf,
   wallGrey: 0xd9d6cf,
   wallBlueGrey: 0xb9c2c6,
-  wallWood: 0x9a6f48,
+  wallWood: 0x906045,
   wallWoodDark: 0x6f4a30,
   skirting: 0x5c4a3a,
   floorTile: 0xd6d0c2,
-  floorTileLight: 0xe8e4da,
+  floorTileLight: 0xcac6b9,
   floorWarm: 0xcfc4ad,
   floorLab: 0xe4e6e4,
   floorWood: 0xc99a66,
@@ -29,15 +29,15 @@ export const PAL = {
   wood: 0xa9764a,
   woodLight: 0xc79a67,
   woodDark: 0x654430,
-  deskWhite: 0xf1f0ea,
+  deskWhite: 0xdddcd3,
   deskGrey: 0x9da3a3,
   deskTop: 0xd9d6cd,
   chairGrey: 0x737b7f,
   chairBlack: 0x24282b,
-  chairBlue: 0x3f7fb5,
-  chairYellow: 0xe6b83c,
-  chairGreen: 0x6f8b4e,
-  metal: 0x7d8488,
+  chairBlue: 0x345d78,
+  chairYellow: 0xc09040,
+  chairGreen: 0x596f50,
+  metal: 0x687074,
   metalLight: 0xb9bfc1,
   dark: 0x2b2f33,
   black: 0x1b1d1f,
@@ -48,7 +48,7 @@ export const PAL = {
   paper: 0xf6f1df,
   blue: 0x2f6db3,
   blueLight: 0x4d98d6,
-  labBlue: 0x3d6fc0,
+  labBlue: 0x385c7d,
   labCabinet: 0xe9edf0,
   counterTop: 0x2c2f33,
   steel: 0xaab1b4,
@@ -312,18 +312,23 @@ export function chair(
   const backOffsetX = facing === 'e' ? -0.2 : facing === 'w' ? 0.2 : 0;
   sec.contact(x, z, 1.02, 1.02);
   sec.cushion(0.44, 0.075, 0.44, x, H, z, hex);
-  if (facing === 'n' || facing === 's') {
-    sec.cushion(0.44, 0.42, 0.065, x, H + 0.24, z + backOffset, hex);
-    for (const sx of [-0.18, 0.18])
-      for (const sz of [-0.18, 0.18]) {
-        sec.box(0.035, H, 0.035, x + sx, H / 2, z + sz, PAL.metal);
-      }
-  } else {
-    sec.cushion(0.065, 0.42, 0.44, x + backOffsetX, H + 0.24, z, hex);
-    for (const sx of [-0.18, 0.18])
-      for (const sz of [-0.18, 0.18]) {
-        sec.box(0.035, H, 0.035, x + sx, H / 2, z + sz, PAL.metal);
-      }
+  const across = facing === 'n' || facing === 's';
+  sec.cushion(
+    across ? 0.45 : 0.057,
+    0.295,
+    across ? 0.057 : 0.45,
+    x + backOffsetX,
+    H + 0.345,
+    z + backOffset,
+    hex,
+  );
+  for (const side of [-1, 1]) {
+    const dx = across ? 0.166 * side : 0,
+      dz = across ? 0 : 0.166 * side;
+    sec.box(0.022, 0.35, 0.022, x + backOffsetX + dx, H + 0.15, z + backOffset + dz, PAL.metal);
+    for (const end of [-1, 1]) {
+      sec.box(0.029, H, 0.029, x + side * 0.174, H / 2, z + end * 0.174, PAL.metal);
+    }
   }
   if (opts.seat !== false) sec.seat(x, z, FACING_YAW[facing], H + 0.02);
 }
@@ -500,7 +505,10 @@ export function extinguisher(sec: FloorWriter, x: number, z: number): void {
 /** Potted plant. */
 export function potPlant(sec: FloorWriter, x: number, z: number, scale = 1): void {
   sec.cyl(0.28 * scale, 0.22 * scale, 0.46 * scale, x, 0.23 * scale, z, PAL.plantPot, 10);
-  sec.sphere(0.46 * scale, x, 0.86 * scale, z, PAL.plant, 1, 1.35, 1);
+  sec.contact(x, z, scale, scale);
+  sec.cyl(0.25 * scale, 0.25 * scale, 0.02 * scale, x, 0.47 * scale, z, 0x463528, 12);
+  sec.cyl(0.022 * scale, 0.034 * scale, 0.64 * scale, x, 0.77 * scale, z, 0x5b6041, 6);
+  sec.foliage(x, z, scale);
   sec.obstacle(x, z, 0.34 * scale);
 }
 

@@ -1,3 +1,4 @@
+import { createLightField } from './lightField';
 import * as THREE from 'three';
 import type { Seat } from '../environment/requests';
 import type { ObstacleCircle } from '../environment/props';
@@ -204,6 +205,9 @@ export class FloorWriter {
 
   cushion(w: number, h: number, d: number, x: number, y: number, z: number, hex: number): void {
     this.geometry.box(w, h, d, this.tx(x), this.baseY + y, this.tz(z), hex, this.rot(), true);
+  }
+  foliage(x: number, z: number, scale: number) {
+    this.geometry.foliage(this.tx(x), this.baseY, this.tz(z), scale);
   }
   contact(x: number, z: number, w: number, d: number, y = 0.026): void {
     this.geometry.contact(this.tx(x), this.baseY + y, this.tz(z), w, d);
@@ -441,7 +445,7 @@ export class InteriorAssembly {
 
   finish(renderer?: THREE.WebGLRenderer): BuiltInterior {
     const { id, name, origin, angle, levelCount, floorHeight, entryLocal, exitLocal } = this.options;
-    const materials = createInteriorMaterials(this.atlas, renderer);
+
     const group = new THREE.Group();
     group.name = `interior-${id}`;
     group.position.set(origin.x, 0, origin.z);
@@ -498,6 +502,8 @@ export class InteriorAssembly {
     }
     floorData.sort((a, b) => a.level - b.level);
     const bounds: LocalRect = { x0: minX - 0.7, z0: minZ - 0.7, x1: maxX + 0.7, z1: maxZ + 0.7 };
+    const field = createLightField(bounds, levelCount, floorHeight);
+    const materials = createInteriorMaterials(this.atlas, field, renderer);
     const collision = new OrientedMultiFloorCollision(origin, angle, floorData, bounds, floorHeight);
 
     const floorGroups = new Map<number, THREE.Group>();
@@ -531,6 +537,7 @@ export class InteriorAssembly {
     let triangles = 0;
     let drawCalls = 0;
     for (const w of ordered) {
+      w.geometry.bake(field, w.level, w.baseY, floorHeight);
       const fg = w.geometry.build(materials, `floor-${w.level}`);
       w.geometry.dispose();
       const lights: THREE.PointLight[] = [];

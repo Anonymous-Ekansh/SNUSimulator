@@ -510,7 +510,7 @@ export function buildGround(
     update(dt: number): void {
       waterTime += dt;
       if (waterMesh) {
-        materials.waterTexture.offset.set(waterTime * 0.0032, waterTime * 0.0019);
+        materials.reflections.flow.value=waterTime*.019;
       }
     },
   };

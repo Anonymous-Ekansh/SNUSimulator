@@ -72,7 +72,7 @@ export function leafMaterial() {
         )
         .replace(
           '#include <lights_fragment_end>',
-          '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * irradiance * 0.065;',
+          '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * irradiance * vec3(.093,.079,.041);',
         );
   };
   return material;
@@ -112,9 +112,9 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
           const py = y + rise * (v - 0.18 * u * u + u * tilt * 0.27);
           points.push(px, py, pz);
           uv.push((u + 1) / 2, (v + 1) / 2);
-          const light = 0.91 + 0.18 * v;
+          const light = 0.8 + 0.23 * v + 0.24 * Math.min(1, Math.hypot(px,pz)/width/2);
           colors.push(tint.r * light, tint.g * light, tint.b * light);
-          const n = new THREE.Vector3(px + x * 0.3, py - 0.58, pz + z * 0.3).normalize();
+          const n = new THREE.Vector3(px + x * 0.3, py - 0.57 + 0.062 * u * tilt, pz + z * 0.3).normalize();
           normals.push(n.x, n.y, n.z);
           if (u < 1 && v < 1) {
             const k = base + (v + 1) * 3 + u + 1;

@@ -12,7 +12,10 @@ export interface CharacterColors {
 
 export type CharacterColorKey = keyof CharacterColors;
 
-export interface ColorOption { name: string; hex: number; }
+export interface ColorOption {
+  name: string;
+  hex: number;
+}
 
 export const CHARACTER_OPTIONS: Record<CharacterColorKey, { label: string; options: ColorOption[] }> = {
   shirt: {
@@ -107,29 +110,46 @@ export const DEFAULT_CHARACTER_STYLE: CharacterStyle = { hairStyle: 'short', out
 // Geometry helpers (all vertex-coloured; one shared material per character).
 // ---------------------------------------------------------------------------
 
-function box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
+function box(
+  w: number,
+  h: number,
+  d: number,
+  x: number,
+  y: number,
+  z: number,
+  hex: number,
+): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w, h, d);
   g.translate(x, y, z);
   return paintGeometry(g, hex);
 }
 
-function sphere(r: number, x: number, y: number, z: number, hex: number, sx = 1, sy = 1, sz = 1): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(r, 12, 9);
+function sphere(
+  r: number,
+  x: number,
+  y: number,
+  z: number,
+  hex: number,
+  sx = 1,
+  sy = 1,
+  sz = 1,
+): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(r, 9, 6);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
   return paintGeometry(g, hex);
 }
 
-function capsule(r: number, len: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
-  const g = new THREE.CapsuleGeometry(r, len, 4, 10);
-  g.translate(x, y, z);
-  return paintGeometry(g, hex);
-}
-
 function tube(
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-  r: number, hex: number, radial = 6,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  r: number,
+  hex: number,
+  radial = 6,
 ): THREE.BufferGeometry {
   const dir = new THREE.Vector3(bx - ax, by - ay, bz - az);
   const len = dir.length();
@@ -140,119 +160,298 @@ function tube(
   return paintGeometry(g, hex);
 }
 
-/** Torso, head, hair and face, in coordinates local to the hip pivot (y = 0). */
-export function buildBodyGeometry(
-  c: CharacterColors,
-  style: CharacterStyle = DEFAULT_CHARACTER_STYLE,
-): THREE.BufferGeometry {
-  const torso = new THREE.CylinderGeometry(0.185, 0.16, 0.54, 12, 1);
-  torso.scale(1.24, 1, 0.72);
-  torso.translate(0, 0.34, 0);
-  paintGeometry(torso, c.shirt);
-  const parts: THREE.BufferGeometry[] = [
-    capsule(0.17, 0.14, 0, 0.1, 0, c.trousers),
-    torso,
-    sphere(.214,0,.50,0,c.shirt,1.11,.56,.65),
+// Smooth elliptical cross sections. Offsetting each ring in depth lets the
+// same mesh describe a jawline, shoe last or tapered sleeve without seams.
+function contour(hex: number, rings: [number, number, number, number?][], sides = 12) {
+  const points: number[] = [],
+    indices: number[] = [];
+  rings.forEach(([y, w, d, z = 0], i) => {
+    for (let j = 0; j < sides; j++) {
+      const a = (j * 2 * Math.PI) / sides;
+      points.push(w * Math.sin(a), y, z + d * Math.cos(a));
+      if (!i) continue;
+      const l = (i - 1) * sides + j,
+        r = (i - 1) * sides + ((j + 1) % sides);
+      indices.push(l, r, l + sides, r, r + sides, l + sides);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return paintGeometry(g, hex);
+}
+
+export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DEFAULT_CHARACTER_STYLE) {
+  const trim = new THREE.Color(c.shirt).multiplyScalar(0.66).getHex();
+  const parts = [
+    contour(c.trousers, [
+      [-0.065, 0, 0],
+      [-0.04, 0.164, 0.101],
+      [0.045, 0.19, 0.134],
+      [0.15, 0.165, 0.12],
+    ]),
+    contour(c.shirt, [
+      [0.032, 0.161, 0.113],
+      [0.037, 0.204, 0.144],
+      [0.065, 0.204, 0.144],
+      [0.098, 0.19, 0.133],
+      [0.124, 0.195, 0.139],
+      [0.15, 0.183, 0.132],
+      [0.25, 0.177, 0.118],
+      [0.46, 0.207, 0.14, 0.008],
+      [0.52, 0.242, 0.124],
+      [0.558, 0.213, 0.106],
+      [0.608, 0.085, 0.076],
+    ]),
+    contour(trim, [
+      [0.59, 0.116, 0.089],
+      [0.612, 0.091, 0.079],
+      [0.613, 0.068, 0.063],
+    ]),
+    contour(c.skin, [
+      [0.56, 0.081, 0.074],
+      [0.641, 0.064, 0.068],
+      [0.742, 0.068, 0.076],
+    ]),
+    contour(
+      c.skin,
+      [
+        [0.657, 0, 0, 0.068],
+        [0.665, 0.044, 0.054, 0.052],
+        [0.69, 0.075, 0.085, 0.025],
+        [0.746, 0.098, 0.106, 0.006],
+        [0.768, 0.104, 0.111, 0.003],
+        [0.787, 0.104, 0.109],
+        [0.812, 0.106, 0.116],
+        [0.857, 0.099, 0.106],
+        [0.905, 0.068, 0.075],
+        [0.92, 0, 0],
+      ],
+      28,
+    ),
+    contour(
+      c.skin,
+      [
+        [0.738, 0, 0, 0.11],
+        [0.748, 0.017, 0.014, 0.119],
+        [0.76, 0.012, 0.016, 0.115],
+        [0.81, 0.008, 0.009, 0.105],
+      ],
+      8,
+    ),
   ];
-  // Outfit layers: a plain tee, a hoodie with hood and pocket, or a zipped jacket.
-  if (style.outfit === 'hoodie') {
-    const dark = new THREE.Color(c.shirt).multiplyScalar(0.84).getHex();
-    parts.push(
-      sphere(.145, 0, .585, -.105, c.shirt, 1.45, .78, .9),
-      sphere(.118, 0, .225, .152, dark, 1.2, .62, .22),
-      capsule(.011, .09, -.05, .45, .152, 0xe8e2d4),
-      capsule(.011, .09, .05, .45, .152, 0xe8e2d4),
+  // Offset the parting and comb the crown back in shallow ridges.
+  const hair = contour(
+    c.hair,
+    [
+      [0.705, 0.041, 0.038, -0.063],
+      [0.742, 0.095, 0.071, -0.059],
+      [0.802, 0.113, 0.092, -0.034],
+      [0.846, 0.114, 0.123, -0.006],
+      [0.868, 0.114, 0.125],
+      [0.894, 0.109, 0.123, 0.007],
+      [0.919, 0.092, 0.105, 0.014],
+      [0.939, 0.066, 0.081, 0.019],
+      [0.951, 0.028, 0.042, 0.022],
+      [0.952, 0, 0],
+    ],
+    40,
+  );
+  const { position, color } = hair.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    const crest = THREE.MathUtils.smoothstep(y, 0.814, 0.926);
+    const sweep = x + 0.45 * (y - 0.85) - 0.32 * z;
+    const ridge = Math.cos(sweep * 224) * 0.5 + 0.5;
+    const hairline = Math.max(0, z) * Math.exp(-(((y - 0.844) / 0.026) ** 2));
+    position.setXYZ(
+      i,
+      x - 0.022 * crest,
+      y + crest * (0.008 * ridge - 0.08 * x) + hairline * (0.07 * Math.sin(45 * x) - 0.12),
+      z + 0.006 * ridge * crest,
     );
-  } else if (style.outfit === 'jacket') {
-    const dark = new THREE.Color(c.shirt).multiplyScalar(0.72).getHex();
-    parts.push(
-      box(.03, .5, .02, 0, .35, .146, dark),
-      box(.17, .07, .06, 0, .59, .105, dark),
-      box(.095, .05, .05, -.085, .575, .12, dark),
-      box(.095, .05, .05, .085, .575, .12, dark),
-      capsule(.172, .03, 0, .095, 0, dark),
-    );
+    const shade = 0.88 + crest * (0.21 + 0.93 * ridge);
+    color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade);
   }
-  if (style.backpack) {
+  hair.computeVertexNormals();
+  parts.push(hair);
+  for (const side of [-1, 1]) {
     parts.push(
-      // Soft backpack, zipped pouch and shoulder straps.
-      sphere(.17,0,.325,-.151,0x273a49,1,1.35,.59),
-      sphere(.13,0,.243,-.218,0x42576a,1,.74,.34),
-      box(.056,.033,.012,0,.272,-.261,0xdaab66),
-      ...[-1,1].flatMap(s => [
-        tube(.13*s,.56,-.14,.13*s,.58,.10,.024,0x273a49),
-        tube(.13*s,.58,.10,.15*s,.24,.09,.023,0x273a49),
+      sphere(0.019, 0.101 * side, 0.768, -0.006, c.skin, 0.66, 1.57, 0.87),
+      sphere(0.012, 0, 0, 0, 0xd7bfa6, 1.5, 0.62, 0.54)
+        .rotateY(0.43 * side)
+        .translate(0.042 * side, 0.785, 0.1),
+      sphere(0.0066, 0.042 * side, 0.785, 0.106, 0x382820, 1, 0.99, 0.55),
+      sphere(0.0016, 0.042 * side - 0.002, 0.787, 0.109, 0xe6cfb6),
+      tube(0.025 * side, 0.784, 0.109, 0.042 * side, 0.792, 0.105, 0.0018, c.hair),
+      tube(0.042 * side, 0.792, 0.105, 0.061 * side, 0.786, 0.092, 0.0017, c.hair),
+      tube(0.023 * side, 0.806, 0.114, 0.049 * side, 0.81, 0.104, 0.0036, c.hair),
+      tube(0.049 * side, 0.81, 0.104, 0.061 * side, 0.808, 0.097, 0.0033, c.hair),
+      tube(0.061 * side, 0.808, 0.097, 0.074 * side, 0.802, 0.085, 0.0023, c.hair),
+      tube(0, 0.714, 0.114, 0.017 * side, 0.715, 0.112, 0.0031, 0x884e40),
+      tube(0.017 * side, 0.715, 0.112, 0.028 * side, 0.719, 0.108, 0.0022, 0x693733),
+    );
+    if (style.backpack)
+      parts.push(
+        tube(0.13 * side, 0.537, -0.16, 0.13 * side, 0.59, 0.059, 0.023, 0x222f38),
+        tube(0.13 * side, 0.59, 0.059, 0.146 * side, 0.47, 0.117, 0.022, 0x293744),
+        tube(0.146 * side, 0.47, 0.117, 0.173 * side, 0.225, 0.05, 0.021, 0x293744),
+        tube(0.173 * side, 0.225, 0.05, 0.146 * side, 0.189, -0.155, 0.016, 0x222f38),
+      );
+  }
+  if (style.backpack)
+    parts.push(
+      contour(0x263540, [
+        [0.099, 0, 0, -0.19],
+        [0.11, 0.144, 0.081, -0.19],
+        [0.149, 0.168, 0.092, -0.19],
+        [0.444, 0.161, 0.099, -0.183],
+        [0.505, 0.142, 0.086, -0.181],
+        [0.558, 0.081, 0.061, -0.166],
+        [0.56, 0, 0, -0.164],
+      ]),
+      contour(0x394d57, [
+        [0.132, 0, 0, -0.254],
+        [0.146, 0.124, 0.047, -0.254],
+        [0.267, 0.133, 0.05, -0.257],
+        [0.296, 0.107, 0.04, -0.255],
+        [0.301, 0, 0, -0.253],
+      ]),
+      box(0.17, 0.009, 0.011, 0, 0.266, -0.299, 0x1e292f),
+      box(0.024, 0.033, 0.009, 0.068, 0.252, -0.304, 0xa07653),
+      box(0.062, 0.036, 0.011, 0, 0.406, -0.282, 0xae7952),
+      tube(-0.04, 0.542, -0.181, -0.037, 0.591, -0.181, 0.009, 0x243139),
+      tube(0.04, 0.542, -0.181, 0.037, 0.591, -0.181, 0.009, 0x243139),
+      tube(-0.037, 0.591, -0.181, 0.037, 0.591, -0.181, 0.009, 0x243139),
+    );
+  if (style.outfit === 'hoodie')
+    parts.push(
+      sphere(0.129, 0, 0.583, -0.106, c.shirt, 1.4, 0.75, 0.9),
+      sphere(0.113, 0, 0.205, 0.111, trim, 1.18, 0.64, 0.21),
+      ...[-1, 1].map((s) => tube(s * 0.052, 0.6, 0.076, s * 0.044, 0.417, 0.154, 0.005, 0xe6dbc7)),
+    );
+  if (style.outfit === 'jacket')
+    parts.push(
+      tube(0, 0.047, 0.144, 0, 0.462, 0.15, 0.007, trim),
+      tube(0, 0.462, 0.15, 0, 0.613, 0.079, 0.007, trim),
+      contour(trim, [
+        [0.56, 0.145, 0.113],
+        [0.645, 0.097, 0.088],
+        [0.645, 0.073, 0.07],
       ]),
     );
-  }
-  parts.push(
-    capsule(0.055, 0.05, 0, 0.63, 0, c.skin),
-    sphere(0.135, 0, 0.78, 0.005, c.skin, 0.95, 1.07, 0.98),
-    // Ears
-    sphere(0.028, -0.128, 0.78, 0.0, c.skin),
-    sphere(0.028, 0.128, 0.78, 0.0, c.skin),
-    // Follow the curved front of the head, with a small highlight in each eye.
-    ...[-1, 1].flatMap(side => [
-      sphere(.023, side * .05, .791, .126, 0xfff5e4, 1.12, .91, .46),
-      sphere(.016, side * .048, .791, .134, 0x302324, .92, 1.12, .48),
-      sphere(.0048, side * .048 - .004, .798, .141, 0xffffff),
-      tube(side * .029, .825, .13, side * .069, .826, .112, .0055, 0x452b23, 6),
-      tube(side * .069, .826, .112, side * .08, .821, .103, .004, 0x452b23, 6),
-    ]),
-    sphere(.016, 0, .759, .135, c.skin, .85, 1.06, .95),
-    ...[-1, 1].flatMap(side => [
-      tube(0, .718, .127, side * .023, .72, .125, .0046, 0x602d2b, 6),
-      tube(side * .023, .72, .125, side * .039, .729, .122, .004, 0x602d2b, 6),
-    ]),
-  );
-  // Hair styles. Each keeps the same head silhouette from every side.
-  if (style.hairStyle === 'long') {
+  if (style.hairStyle === 'long')
     parts.push(
-      sphere(0.147, 0, 0.825, -0.049, c.hair, 1.02, 1.0, 1.06),
-      sphere(.15, 0, .70, -.065, c.hair, 1.0, 1.15, .72),
-      sphere(.062, 0, .48, -.1, c.hair, 1.05, 2.15, .7),
-      sphere(.052, -.134, .70, -.01, c.hair, .62, 1.9, .95),
-      sphere(.052, .134, .70, -.01, c.hair, .62, 1.9, .95),
+      contour(c.hair, [
+        [0.405, 0, 0, -0.133],
+        [0.46, 0.098, 0.061, -0.124],
+        [0.584, 0.148, 0.074, -0.104],
+        [0.752, 0.128, 0.097, -0.051],
+        [0.835, 0.112, 0.094, -0.043],
+      ]),
     );
-  } else if (style.hairStyle === 'bun') {
+  if (style.hairStyle === 'bun') parts.push(sphere(0.072, 0, 0.903, -0.1, c.hair));
+  if (style.hairStyle === 'cap')
     parts.push(
-      sphere(0.147, 0, 0.825, -0.049, c.hair, .99, 1.0, 1.04),
-      sphere(.075, 0, .945, -.035, c.hair),
-      box(.05, .02, .03, 0, .895, -.08, new THREE.Color(c.hair).multiplyScalar(1.3).getHex()),
+      contour(c.shirt, [
+        [0.83, 0.122, 0.132],
+        [0.858, 0.124, 0.136],
+        [0.92, 0.098, 0.117],
+        [0.954, 0.049, 0.063],
+        [0.96, 0, 0],
+      ]),
+      sphere(0.108, 0, 0.837, 0.122, c.shirt, 1, 0.064, 0.74),
     );
-  } else if (style.hairStyle === 'cap') {
-    parts.push(
-      sphere(.148, 0, .871, -.012, c.shirt, 1.02, .62, 1.06),
-      box(.22, .018, .14, 0, .858, .15, c.shirt),
-      box(.04, .026, .04, 0, .959, -.012, new THREE.Color(c.shirt).multiplyScalar(.8).getHex()),
-      sphere(.13, 0, .74, -.03, c.hair, 1.0, .75, .85),
-    );
-  } else {
-    parts.push(
-      sphere(0.147, 0, 0.825, -0.049, c.hair, .99, 1.0, 1.04),
-      ...Array.from({length:12},(_,i)=>sphere(.05,Math.sin(i*.524)*.103,
-        .906+.021*Math.cos(i*.524),Math.cos(i*.524)*.109,c.hair,1,1.24,1)),
-      sphere(.045,0,.784,-.103,c.hair,2.55,1.53,1),
-    );
-  }
   return mergeColored(parts);
 }
 
-/** One arm, local to the shoulder pivot at the top. */
-export function buildArmGeometry(c: CharacterColors): THREE.BufferGeometry {
+export function buildArmGeometry(c: CharacterColors) {
   return mergeColored([
-    capsule(0.062, 0.2, 0, -0.16, 0, c.shirt),
-    capsule(0.05, 0.22, 0, -0.47, 0, c.skin),
-    sphere(0.057, 0, -0.65, 0.01, c.skin),
+    contour(
+      c.shirt,
+      [
+        [-0.246, 0.072, 0.077],
+        [-0.227, 0.075, 0.079],
+        [-0.091, 0.078, 0.084],
+        [0.011, 0.074, 0.082],
+        [0.054, 0.045, 0.061],
+        [0.061, 0, 0],
+      ],
+      10,
+    ),
+    contour(
+      c.skin,
+      [
+        [-0.684, 0, 0, 0.066],
+        [-0.665, 0.023, 0.037, 0.061],
+        [-0.606, 0.026, 0.047, 0.045],
+        [-0.568, 0.032, 0.032, 0.032],
+        [-0.38, 0.051, 0.054],
+        [-0.313, 0.046, 0.048, -0.009],
+        [-0.213, 0.062, 0.064],
+      ],
+      10,
+    ),
+    tube(0, -0.594, 0.072, 0, -0.632, 0.111, 0.013, c.skin),
   ]);
 }
 
-/** One leg with shoe, local to the hip pivot at the top. */
-export function buildLegGeometry(c: CharacterColors): THREE.BufferGeometry {
-  return mergeColored([
-    capsule(0.078, 0.62, 0, -0.39, 0, c.trousers),
-    box(0.155, 0.095, 0.27, 0, -0.872, 0.05, c.shoes),
+function thigh(c: CharacterColors) {
+  return contour(c.trousers, [
+    [-0.477, 0, 0],
+    [-0.435, 0.069, 0.077],
+    [-0.39, 0.076, 0.081],
+    [-0.337, 0.074, 0.081],
+    [-0.099, 0.095, 0.119],
+    [0.032, 0.097, 0.122],
+    [0.079, 0.071, 0.09],
   ]);
+}
+
+function shin(c: CharacterColors) {
+  return mergeColored([
+    contour(c.trousers, [
+      [-0.827, 0.064, 0.071],
+      [-0.79, 0.071, 0.08],
+      [-0.772, 0.062, 0.067],
+      [-0.746, 0.069, 0.073],
+      [-0.67, 0.063, 0.069, -0.009],
+      [-0.54, 0.078, 0.085, -0.008],
+      [-0.45, 0.069, 0.077],
+      [-0.399, 0.065, 0.069],
+    ]),
+    contour(0x928d82, [
+      [-0.92, 0, 0, 0.05],
+      [-0.919, 0.08, 0.142, 0.05],
+      [-0.892, 0.081, 0.142, 0.05],
+    ]),
+    contour(c.shoes, [
+      [-0.894, 0.081, 0.143, 0.05],
+      [-0.86, 0.078, 0.136, 0.05],
+      [-0.848, 0.076, 0.129, 0.047],
+      [-0.817, 0.071, 0.092, 0.012],
+      [-0.797, 0.064, 0.077],
+    ]),
+    ...[0, 1, 2].map((i) =>
+      tube(
+        -0.037,
+        -0.818 - i * 0.011,
+        0.096 + i * 0.014,
+        0.037,
+        -0.818 - i * 0.011,
+        0.096 + i * 0.014,
+        0.004,
+        0xbdb6aa,
+      ),
+    ),
+  ]);
+}
+
+export function buildLegGeometry(c: CharacterColors) {
+  return mergeColored([thigh(c), shin(c)]);
 }
 
 function buildWheelGeometry(): THREE.BufferGeometry {
@@ -347,6 +546,26 @@ export function createCharacter(
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.0 });
   material.name = 'character-vertex-colour';
 
+  // A soft foot shadow also works in interiors with no live shadow map.
+  const footprint = new THREE.PlaneGeometry(1.14, 0.85, 10, 8).rotateX(-Math.PI / 2);
+  const rgba: number[] = [];
+  const uv = footprint.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    const r = 2 * Math.hypot(uv.getX(i) - 0.5, uv.getY(i) - 0.5);
+    rgba.push(0.03, 0.019, 0.013, 0.42 * (1 - Math.min(1, r * r)) ** 3);
+  }
+  footprint.setAttribute('color', new THREE.Float32BufferAttribute(rgba, 4));
+  const contact = new THREE.Mesh(
+    footprint,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  contact.position.set(0, 0.026, 0.05);
+  human.add(contact);
+
   const bodyMesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
   bodyMesh.position.set(0, 0.92, 0);
   bodyMesh.castShadow = true;
@@ -367,6 +586,10 @@ export function createCharacter(
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.castShadow = true;
     pivot.add(mesh);
+    const knee = new THREE.Mesh(new THREE.BufferGeometry(), material);
+    knee.position.y = -0.425;
+    knee.castShadow = true;
+    pivot.add(knee);
     human.add(pivot);
     return pivot;
   };
@@ -384,6 +607,8 @@ export function createCharacter(
   const legLMesh = legL.children[0] as THREE.Mesh;
   const legRMesh = legR.children[0] as THREE.Mesh;
 
+  const kneeL = legL.children[1] as THREE.Mesh;
+  const kneeR = legR.children[1] as THREE.Mesh;
   const wheelGeometry = buildWheelGeometry();
   const wheelRear = new THREE.Mesh(wheelGeometry, material);
   wheelRear.position.set(0, 0.335, -0.52);
@@ -407,13 +632,21 @@ export function createCharacter(
     swap(bodyMesh, buildBodyGeometry(colors, style));
     swap(armLMesh, buildArmGeometry(colors));
     swap(armRMesh, buildArmGeometry(colors));
-    swap(legLMesh, buildLegGeometry(colors));
-    swap(legRMesh, buildLegGeometry(colors));
-    swap(seatedLegs, mergeColored([-0.105, 0.105].flatMap(x => [
-      capsule(0.079, 0.32, 0, 0, 0, colors.trousers).rotateX(Math.PI / 2).translate(x, 0, 0.185),
-      capsule(0.073, 0.36, x, -0.21, 0.38, colors.trousers),
-      box(0.155, 0.095, 0.27, x, -0.474, 0.44, colors.shoes),
-    ])));
+    swap(legLMesh, thigh(colors));
+    swap(legRMesh, thigh(colors));
+    swap(kneeL, shin(colors).translate(0, 0.425, 0));
+    swap(kneeR, shin(colors).translate(0, 0.425, 0));
+    swap(
+      seatedLegs,
+      mergeColored(
+        [-0.105, 0.105].flatMap((x) => [
+          thigh(colors)
+            .rotateX(-Math.PI / 2)
+            .translate(x, 0, 0),
+          shin(colors).translate(x, 0.425, 0.425),
+        ]),
+      ),
+    );
     swap(frameMesh, buildBikeFrameGeometry(colors));
   }
   applyColors();
@@ -434,6 +667,9 @@ export function createCharacter(
     let humanY = 0;
     let humanZ = 0;
 
+    contact.visible = pose.grounded && !pose.bike && !pose.seated && !pose.flying && !pose.swinging;
+    let bendL = 0,
+      bendR = 0;
     seatedLegs.visible = !!pose.seated;
     legL.visible = legR.visible = !pose.seated;
     if (pose.seated) {
@@ -454,12 +690,12 @@ export function createCharacter(
       wheelRear.rotation.x -= spin;
       wheelFront.rotation.x -= spin;
     } else if (pose.flying || pose.swinging) {
-      bodyX = pose.flying ? .36 : -.18;
-      armLX = armRX = pose.swinging ? -2.85 : -.55;
-      armLZ = pose.flying ? 1.28 : .16;
+      bodyX = pose.flying ? 0.36 : -0.18;
+      armLX = armRX = pose.swinging ? -2.85 : -0.55;
+      armLZ = pose.flying ? 1.28 : 0.16;
       armRZ = -armLZ;
-      legLX = .27 + .12*Math.sin(elapsed*3);
-      legRX = .05;
+      legLX = 0.27 + 0.12 * Math.sin(elapsed * 3);
+      legRX = 0.05;
     } else if (!pose.grounded) {
       legLX = 0.42;
       legRX = -0.32;
@@ -473,8 +709,10 @@ export function createCharacter(
       const run = Math.min(1, pose.speed / 6.2);
       const amp = 0.22 + 0.48 * run;
       const s = Math.sin(pose.phase);
-      legLX = s * amp;
-      legRX = -s * amp;
+      bendL = Math.max(0, -Math.cos(pose.phase)) * run * 0.97;
+      bendR = Math.max(0, Math.cos(pose.phase)) * run * 0.97;
+      legLX = s * amp - bendL * 0.45;
+      legRX = -s * amp - bendR * 0.45;
       armLX = -s * amp * 0.72;
       armRX = s * amp * 0.72;
       armLZ = 0.085;
@@ -488,8 +726,10 @@ export function createCharacter(
     bodyMesh.position.y += (0.92 + bodyBob - bodyMesh.position.y) * k;
     armL.rotation.x += (armLX - armL.rotation.x) * k;
     armR.rotation.x += (armRX - armR.rotation.x) * k;
-    armL.rotation.z += (armLZ - armL.rotation.z) * k;
-    armR.rotation.z += (armRZ - armR.rotation.z) * k;
+    armL.rotation.z += (-armLZ - armL.rotation.z) * k;
+    armR.rotation.z += (-armRZ - armR.rotation.z) * k;
+    kneeL.rotation.x += (bendL - kneeL.rotation.x) * k;
+    kneeR.rotation.x += (bendR - kneeR.rotation.x) * k;
     legL.rotation.x += (legLX - legL.rotation.x) * k;
     legR.rotation.x += (legRX - legR.rotation.x) * k;
     human.position.y += (humanY - human.position.y) * k;
@@ -499,7 +739,7 @@ export function createCharacter(
   return {
     root,
     human,
-    faceTarget: out => bodyMesh.localToWorld(out.set(0, 0.735, 0.08)),
+    faceTarget: (out) => bodyMesh.localToWorld(out.set(0, 0.735, 0.08)),
     bike,
     setColors(next) {
       colors = { ...next };

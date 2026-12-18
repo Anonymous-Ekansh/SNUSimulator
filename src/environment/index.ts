@@ -1,3 +1,4 @@
+import { applyFinishes } from './finishes';
 import { MobileView } from './mobileView';
 import { prepareLawns } from './planting';
 import { Amphitheatre, buildAmphitheatre } from '../landmarks/amphitheatre';
@@ -62,6 +63,7 @@ export function buildEnvironment(
   group.name = 'environment';
   const index = new LandscapeIndex(dataset);
   const requests = options.playgroundRequests;
+  const site=applyFinishes(materials,index);
   const rand = mulberry32(48151623);
 
   // Ground first: it adds schematic farmland tree lines to the request list.
@@ -126,7 +128,7 @@ export function buildEnvironment(
       Math.abs(dz * dir[0] - dx * dir[1]) > halfDepth + 1;
   });
   const view = mobileGPU() ? new MobileView() : undefined;
-  const trees = createTreeSystem(treePlan, materials, prepareLawns(materials, index.bounds),view);
+  const trees = createTreeSystem(treePlan, materials, prepareLawns(materials, index.bounds,site.texture),view);
   const props = buildProps(index, materials, requests, options.courtyards);
 
   const obstacles: ObstacleCircle[] = [...props.obstacles, ...requests.solids];

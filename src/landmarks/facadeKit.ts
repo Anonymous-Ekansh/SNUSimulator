@@ -6,6 +6,7 @@ import type { MaterialLibrary } from '../environment/materials';
 
 /** Landmark materials are aliases of the shared scene material library. */
 export interface LandmarkMaterials {
+  masonry: THREE.MeshStandardMaterial;
   libraryWall: THREE.MeshStandardMaterial;
   libraryBase: THREE.MeshStandardMaterial;
   concrete: THREE.MeshStandardMaterial;
@@ -24,6 +25,7 @@ export interface LandmarkMaterials {
 
 export function createLandmarkMaterials(library: MaterialLibrary): LandmarkMaterials {
   return {
+    masonry:library.vertexProps,
     libraryWall: library.sandstone,
     libraryBase: library.sandstoneBase,
     concrete: library.concrete,

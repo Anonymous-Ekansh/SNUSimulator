@@ -321,7 +321,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   const info = new THREE.Vector3(-4.8, 0, 12.6).applyMatrix4(frame);
   requests.signs.push({ x: info.x, z: info.z, yaw: entrance.yaw });
 
-  const opaque = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.89 });
+  const opaque = materials.masonry;
   const structure = new THREE.Mesh(mergeGeometries(parts), opaque);
   const panes = new THREE.Mesh(mergeParts(glass), materials.glassTeal);
   structure.name = 'library-masonry';

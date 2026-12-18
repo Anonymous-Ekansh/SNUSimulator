@@ -49,7 +49,7 @@ function fibreTexture() {
 
 // Soft root shade is baked only when the active tree inventory changes.
 // The single-channel mask affects planted ground only, never paving or buildings.
-export function prepareLawns(materials: MaterialLibrary, bounds: BBox) {
+export function prepareLawns(materials: MaterialLibrary, bounds: BBox, site:THREE.Texture) {
   const [west, north, east, south] = bounds;
   const size = mobileGPU() ? 1024 : 2048;
   const data = new Uint8Array(size * size);
@@ -61,6 +61,7 @@ export function prepareLawns(materials: MaterialLibrary, bounds: BBox) {
   const region = new THREE.Vector4(west, north, 1 / (east - west), 1 / (south - north));
   for (const surface of [materials.groundGrass, materials.lawn, materials.denseGreen, materials.wetland]) {
     surface.onBeforeCompile = (shader) => {
+      shader.uniforms.siteMask={value:site};
       shader.uniforms.fibres = { value: fibres };
       shader.uniforms.rootShade = { value: mask };
       shader.uniforms.extent = { value: region };
@@ -73,7 +74,7 @@ export function prepareLawns(materials: MaterialLibrary, bounds: BBox) {
       shader.fragmentShader =
         `
         varying vec2 turfPosition;
-        uniform sampler2D fibres, rootShade;
+        uniform sampler2D fibres, rootShade,siteMask;
         uniform vec4 extent;
       ` +
         shader.fragmentShader
@@ -85,12 +86,18 @@ export function prepareLawns(materials: MaterialLibrary, bounds: BBox) {
         vec2 field=mat2(.83,.56,-.56,.83)*p;
         float moisture=texture2D(map,field*.0123).g-.60;
         vec3 turfPatch=texture2D(map,p*.062+moisture*.13).rgb;
-        float shade=texture2D(rootShade,(p-extent.xy)*extent.zw).r;
+        vec2 uvSite=(p-extent.xy)*extent.zw;
+        float shade=texture2D(rootShade,uvSite).r;
+        vec2 edges=texture2D(siteMask,uvSite,1.25).rg;
+        float mowing=sin(field.x*1.32+.48*moisture);
+        float moss=texture2D(map,field*.183).g-.62;
         float wear=smoothstep(.34,.98,shade+grain*.41);
         diffuseColor.rgb *= turfPatch * (1.02+grain*.84+moisture*.64);
         diffuseColor.rgb *= vec3(1.-moisture*.62,1.,1.+moisture*.5);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.145,.093,.052)*(1.+grain),wear*.86);
-        diffuseColor.rgb *= 1.-.46*shade;
+        diffuseColor.rgb *= 1.-.52*shade-.54*edges.r;
+        diffuseColor.rgb *= vec3(1.+moss*.35,1.+moss*.26,1.-moss*.08)*(.99+.026*mowing);
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.104,.093,.047)*(.95+grain),min(.8,edges.g*1.43));
       `,
           )
           .replace(

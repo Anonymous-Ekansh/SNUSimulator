@@ -92,14 +92,14 @@ const KEYFRAMES: SkyKey[] = [
   {
     ...NIGHT, hour: 12, sunMul: 3.3, moonMul: 0, hemi: 1.18,
     sunColor: 0xfff3e0, moonColor: 0xa8c0ea,
-    hemiSky: 0xc4daf0, hemiGround: 0x77735c,
+    hemiSky: 0xc4daf0, hemiGround: 0x998b75,
     skyTop: 0x2c6dbd, skyMid: 0x7eb3e3, horizon: 0xd5e6f2, glow: 0xf5f2e6,
     fogDensity: 0.00023, exposure: 1.01, night: 0, emissive: 0,
   },
   {
     ...NIGHT, hour: 15.5, sunMul: 3.2, moonMul: 0, hemi: 1.1,
     sunColor: 0xffeed2, moonColor: 0xa8c0ea,
-    hemiSky: 0xc0d7ee, hemiGround: 0x76705a,
+    hemiSky: 0xc0d7ee, hemiGround: 0x99856a,
     skyTop: 0x2f6fb8, skyMid: 0x82b3df, horizon: 0xdbe7ee, glow: 0xf7ecd8,
     fogDensity: 0.00024, exposure: 1.02, night: 0, emissive: 0,
   },
@@ -198,8 +198,8 @@ void main() {
   float away = 0.5 - 0.5 * dot(dxz, sxz);
   sky *= 1.0 - 0.10 * away * smoothstep(0.0, 0.5, h) * (1.0 - uNight);
   float c = max(dot(d, uSunDir), 0.0);
-  sky += uSunColor * (0.16 * pow(c, 8.0) + 0.26 * pow(c, 64.0)) * uSunVisible;
-  sky += uSunColor * smoothstep(0.9992, 0.9996, c) * 3.0 * uSunVisible;
+  sky += uSunColor * (0.16 * pow(c, 8.0) + 0.32 * pow(c, 64.0) + .8*pow(c,720.)) * uSunVisible;
+  sky += uSunColor * smoothstep(0.99989, 0.99996, c) * 5.0 * uSunVisible;
   if (h > 0.0) {
     vec2 uv = d.xz / (h + .12) * vec2(.025, .041);
     float n = 0.0;
@@ -271,7 +271,7 @@ export function createLightingRig(
   sky.matrixAutoUpdate = true;
   scene.add(sky);
 
-  const hemisphere = new THREE.HemisphereLight(0xc0d7ee, 0x76705a, 0.98);
+  const hemisphere = new THREE.HemisphereLight(0xc0d7ee, 0x99856a, 0.98);
   hemisphere.name = 'sky-hemisphere';
   scene.add(hemisphere);
 
@@ -279,8 +279,8 @@ export function createLightingRig(
   sun.name = 'sun-key-light';
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.00035;
-  sun.shadow.normalBias = 0.05;
+  sun.shadow.bias = -0.00009;
+  sun.shadow.normalBias = 0.028;
   sun.shadow.camera.near = 10;
   sun.shadow.camera.far = 1400;
   scene.add(sun);
@@ -302,6 +302,7 @@ export function createLightingRig(
   let moonIntensity = 0;
   let night = 0;
   let exposure = 0.98;
+  let airDensity=0;
   let shadowRadius = QUALITY_PRESETS.high.shadowRadius;
   let interior = false;
 
@@ -337,7 +338,7 @@ export function createLightingRig(
       lerpHex(a.moonColor, b.moonColor, blend, sun.color);
       sun.intensity = moonIntensity;
     }
-    hemisphere.intensity = (a.hemi + (b.hemi - a.hemi) * blend) * (1 + .32 * dayFactor);
+    hemisphere.intensity = (a.hemi + (b.hemi - a.hemi) * blend) * (1 + .47 * dayFactor);
     lerpHex(a.hemiSky, b.hemiSky, blend, hemisphere.color);
     lerpHex(a.hemiGround, b.hemiGround, blend, hemisphere.groundColor);
 
@@ -357,22 +358,29 @@ export function createLightingRig(
 
     const fog = scene.fog as THREE.FogExp2;
     fog.color.copy(fogColour);
-    fog.density = (a.fogDensity + (b.fogDensity - a.fogDensity) * blend);
+    airDensity = (a.fogDensity + (b.fogDensity - a.fogDensity) * blend) * (3.65 + 1.52 * dayFactor);
+    fog.density=airDensity;
     renderer.toneMappingExposure = exposure;
     renderer.setClearColor(fogColour, 1);
     scene.background = fogColour.clone();
 
     const emissive = a.emissive + (b.emissive - a.emissive) * blend;
-    materials.darkGlass.emissiveIntensity = 0.85 * emissive;
-    materials.tealGlass.emissiveIntensity = 0.4 * emissive;
+    const env=materials.reflections;
+    env.horizon.copy(fogColour);
+    env.zenith.copy(uniform('uSkyTop').value as THREE.Color);
+    env.direction.copy(activeDir);
+    env.day.value=1-night;
+    env.lamps.value=emissive;
+    materials.darkGlass.emissiveIntensity = 0.13 * emissive;
+    materials.tealGlass.emissiveIntensity = 0.08 * emissive;
     materials.lampGlass.emissiveIntensity = 2.6 * emissive;
     materials.lampGlow.opacity = 0.5 * emissive;
     sky.visible = !interior;
     if (interior) {
-      // Warm, dim ambient so the interior point lights and fixtures read clearly.
-      hemisphere.intensity = 1.54;
-      hemisphere.color.setHex(0xfff6ed);
-      hemisphere.groundColor.setHex(0xbab6ae);
+      // Cooler daylight from the windows gives way to warmer electric light.
+      hemisphere.intensity = 1.03+.32*dayFactor;
+      hemisphere.color.setHex(0xffdfbe).lerp(tmpColour.setHex(0xecf4ff),dayFactor);
+      hemisphere.groundColor.setHex(0xab9b89);
       sun.intensity *= 0.05;
       renderer.toneMappingExposure = 1.05;
       (scene.fog as THREE.FogExp2).density = 0.00001;
@@ -383,7 +391,7 @@ export function createLightingRig(
     const preset = QUALITY_PRESETS[quality];
     const mobile=mobileGPU();
     const size=mobile ? 1024 : preset.shadowMapSize;
-    shadowRadius = mobile ? Math.min(110,preset.shadowRadius) : preset.shadowRadius;
+    shadowRadius = mobile ? 60 : Math.min(preset.shadowRadius,quality==='high'?105:86);
     if (sun.shadow.mapSize.x !== size) {
       sun.shadow.mapSize.set(size,size);
       if (sun.shadow.map) {
@@ -403,7 +411,19 @@ export function createLightingRig(
   function update(camera: THREE.PerspectiveCamera, target: THREE.Vector3): void {
     sky.position.copy(camera.position);
     if (interior) return;
-    const texel = 2 * shadowRadius / sun.shadow.mapSize.x;
+    // Shorter atmospheric path through the haze layer at aerial altitudes.
+    (scene.fog as THREE.FogExp2).density=airDensity/(1+.0035*Math.max(0,camera.position.y-24));
+    // Spend texels on the area around the walker. Expand the same map in
+    // flight so distant buildings retain their form from above.
+    const radius = Math.max(shadowRadius,Math.min(320,Math.floor(camera.position.y/12)*24));
+    const ortho=sun.shadow.camera;
+    if(ortho.right!==radius){
+      ortho.left=ortho.bottom=-radius;
+      ortho.right=ortho.top=radius;
+      ortho.updateProjectionMatrix();
+      renderer.shadowMap.needsUpdate=true;
+    }
+    const texel = 2 * radius / sun.shadow.mapSize.x;
     focus.copy(target).divideScalar(texel).round().multiplyScalar(texel);
     sun.position.copy(focus).addScaledVector(activeDir, 520);
     sun.target.position.copy(focus);

@@ -127,12 +127,16 @@ function branchingTree(tall: boolean) {
     limb([0.009, 0.35, -0.004], [-0.016, 0.57, 0.016], 0.018),
     limb([-0.016, 0.56, 0.016], [0.01, 0.85, 0], 0.012),
   ];
+  for(let i=0;i<5;i++){
+    const a=i*2.4;
+    parts.push(limb([0,.079,0],[Math.cos(a)*.085,-.009,Math.sin(a)*.085],.019));
+  }
   // Stagger the scaffold branches. Open gaps in the lower crown reveal
   // the structure, with smaller angled shoots at the perimeter.
   for (let i = 0; i < 12; i++) {
     const angle = i * 2.4 + rng() * 0.48;
-    const reach = (tall ? 0.115 : 0.32) * (0.76 + 0.24 * rng()) * (1 - 0.68 * (i / 12) ** 2);
-    const h = 0.5 + 0.032 * i + rng() * 0.06;
+    const reach = (tall ? 0.121 : 0.368) * (0.68 + 0.32 * rng()) * (1 - 0.68 * (i / 12) ** 2);
+    const h = 0.475 + 0.032 * i + rng() * 0.095;
     const fork: BranchTip = [Math.cos(angle) * reach * 0.52, h - 0.105, Math.sin(angle) * reach * 0.52];
     const start = 0.3 + i * 0.033;
     const stem: BranchTip =
@@ -186,6 +190,13 @@ function palmSimple(): THREE.BufferGeometry {
   return mergeColored(parts);
 }
 
+// Apply the same small lean to trunk and crown across all detail levels.
+function orientTree(dummy: THREE.Object3D, yaw:number){
+  dummy.updateMatrix();
+  dummy.matrix.elements[4]+=dummy.scale.y*.052*Math.sin(yaw*3);
+  dummy.matrix.elements[6]+=dummy.scale.y*.043*Math.cos(yaw*5);
+}
+
 function impostorGeometry(width = 1, detailed = false): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -198,7 +209,7 @@ function impostorGeometry(width = 1, detailed = false): THREE.BufferGeometry {
     corners.forEach(([x, y], i) => {
       positions.push(width*x*c, y, -width*x*s);
       const uv = cornerUvs[i];
-      uvs.push(uv[0]*.49, uv[1]);
+      uvs.push(((angle===0?0:2)+.01+uv[0]*.98)/3, uv[1]);
       normals.push(x*c, .48, -x*s);
     });
   }
@@ -209,7 +220,7 @@ function impostorGeometry(width = 1, detailed = false): THREE.BufferGeometry {
         const x = corner < 0 ? 0 : Math.cos(corner*Math.PI/2 + Math.PI/4)*Math.SQRT1_2;
         const z = corner < 0 ? 0 : Math.sin(corner*Math.PI/2 + Math.PI/4)*Math.SQRT1_2;
         positions.push(width*x,corner<0 ? .94 : .54,width*z);
-        uvs.push(.75 + x*.49,.5+z);
+        uvs.push(.5 + x*.326,.5+z);
         normals.push(x,.65,z);
       }
     }
@@ -703,7 +714,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           nearDummy.position.set(t.x, 0.04, t.z);
           nearDummy.rotation.set(0, t.yaw, 0);
           nearDummy.scale.set(t.crownScale, t.height, t.crownScale);
-          nearDummy.updateMatrix();
+          orientTree(nearDummy,t.yaw);
           if (leaves) {
             leaves.setColorAt(leaves.count, t.tint);
             leaves.setMatrixAt(leaves.count++, nearDummy.matrix);
@@ -716,7 +727,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           impDummy.rotation.set(0, t.yaw, 0);
           const span = t.crownScale * (species === 'tall' ? .49 : .98);
           impDummy.scale.set(span,t.height,span);
-          impDummy.updateMatrix();
+          orientTree(impDummy,t.yaw);
           impostor.setMatrixAt(impCount, impDummy.matrix);
           impostor.setColorAt(impCount, t.tint);
           impCount += 1;
@@ -724,7 +735,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
           farDummy.position.set(t.x, 0.04, t.z);
           farDummy.rotation.set(0, t.yaw, 0);
           farDummy.scale.set(t.crownScale, t.height, t.crownScale);
-          farDummy.updateMatrix();
+          orientTree(farDummy,t.yaw);
           buf.far.setMatrixAt(f, farDummy.matrix);
           buf.far.setColorAt(f, t.tint);
           f += 1;
