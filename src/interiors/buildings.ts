@@ -875,7 +875,7 @@ export function createBuildingRegistry(
 
   // ---------------- Food courts / canteens ----------------
   const canteens: [string, string, string, string, number][] = [
-    ['uac-food-court', 'UAC Food Court', 'way/1283357960', 'large', 4.9],
+    ['uac-food-court', 'UAC Food Court', 'way/1283357960', 'uac', 4.9],
   ];
   for (const [id, name, way, variant, ceiling] of canteens) {
     const ctx = getFootprint(dataset, way, pathPoints);

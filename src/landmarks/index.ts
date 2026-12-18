@@ -128,7 +128,7 @@ export function buildLandmarks(
 
   // --- Estimated extras from the user report: Parking 3, Box Cricket and Inner Gate ---
   group.add(buildCampusExtras(libraryMaterials.vertexProps, requests));
-  group.add(buildHostelTowers(libraryMaterials.vertexProps));
+  group.add(buildHostelTowers(libraryMaterials.vertexProps, requests));
 
   // --- Hostel clusters: named OSM hostels plus unnamed dormitory footprints ---
   const dormitoryFeatures = buildings.filter((f) => {

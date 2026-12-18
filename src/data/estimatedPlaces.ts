@@ -92,8 +92,8 @@ export function rectRing(pad: EstimatedPad): Position2[] {
  * the user-described east/south connecting path. All are broad estimates.
  */
 export const HOSTEL_TOWERS: { name: string; center: Position2; width: number; depth: number; yaw: number }[] = [
-  { name: 'Tower 9', center: [352, -359], width: 29, depth: 19, yaw: 0.38 },
-  { name: 'Tower 8', center: [390, -416], width: 29, depth: 19, yaw: 0.38 },
-  { name: 'Tower 7', center: [428, -474], width: 29, depth: 19, yaw: 0.38 },
-  { name: 'Tower 6', center: [465, -532], width: 29, depth: 19, yaw: 0.38 },
+  { name: 'Tower 9', center: [352, -359], width: 9, depth: 9, yaw: 0.38 },
+  { name: 'Tower 8', center: [390, -416], width: 9, depth: 9, yaw: 0.38 },
+  { name: 'Tower 7', center: [428, -474], width: 9, depth: 9, yaw: 0.38 },
+  { name: 'Tower 6', center: [465, -532], width: 9, depth: 9, yaw: 0.38 },
 ];

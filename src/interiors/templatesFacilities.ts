@@ -366,13 +366,21 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
     doorW: 2.0,
     doorOpen: true,
     backWindows: 'none',
-    sideWindows: false,
+    sideWindows: a.variant === 'uac',
     wall: PAL.white,
     floor: 0xe3dfd6,
     ceiling: 0xe9e7e1,
     dado: undefined,
   });
   floorGrid(sec, w, d, 1.5, 0xcdc8bc);
+  if (a.variant === 'uac') {
+    sec.box(w - 0.4, 0.16, 0.08, 0, 3.05, d / 2 - 0.12, 0x263d4b);
+    sec.box(w - 0.4, 0.08, 0.09, 0, 3.18, d / 2 - 0.11, 0xc7a45f);
+    for (const side of [-1, 1]) {
+      sec.box(0.12, 2.7, d - 1.4, side * (w / 2 - 0.18), 2.65, 0, 0x33434a);
+      sec.box(0.035, 2.7, d - 1.4, side * (w / 2 - 0.1), 2.65, 0, 0xc6a45f);
+    }
+  }
   // Recessed ceiling panels in grey-blue, with round pendant lamps.
   const panelCols = Math.max(2, Math.round(w / 11));
   const panelRows = Math.max(2, Math.round(d / 10));
@@ -381,8 +389,11 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
       const x = -w / 2 + ((c + 0.5) / panelCols) * w;
       const z = -d / 2 + ((r + 0.3) / panelRows) * d;
       if (r === 0) continue;
-      sec.box((w / panelCols) * 0.42, 0.1, (d / panelRows) * 0.34, x, H - 0.08, z, 0x5c7d88);
-      sec.box((w / panelCols) * 0.36, 0.02, (d / panelRows) * 0.28, x, H - 0.135, z, 0x7c9aa3);
+      const panelColor = a.variant === 'uac'
+        ? (c % 5 === 0 ? 0x25394b : c % 4 === 0 ? 0xb6974d : 0x66747a)
+        : 0x5c7d88;
+      sec.box((w / panelCols) * 0.42, 0.1, (d / panelRows) * 0.34, x, H - 0.08, z, panelColor);
+      sec.box((w / panelCols) * 0.36, 0.02, (d / panelRows) * 0.28, x, H - 0.135, z, a.variant === 'uac' ? 0xe4dfd4 : 0x7c9aa3);
     }
   }
   const lampCols = Math.max(3, Math.floor(w / 6));
@@ -392,22 +403,28 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
       const x = -w / 2 + ((c + 0.5) / lampCols) * w;
       const z = -d / 2 + ((r + 0.5) / lampRows) * d;
       sec.cyl(0.02, 0.02, 0.5, x, H - 0.45, z, PAL.dark, 5);
-      sec.cyl(0.32, 0.42, 0.2, x, H - 0.78, z, 0xd9dad6, 12);
-      sec.emissive(0.56, 0.03, 0.56, x, H - 0.89, z, 0xfff3d8);
+      if (a.variant === 'uac') {
+        sec.cyl(0.035, 0.035, 0.46, x, H - 0.52, z, 0x373633, 8);
+        sec.cyl(0.48, 0.62, 0.28, x, H - 0.82, z, 0x373633, 16);
+        sec.emissive(0.68, 0.025, 0.68, x, H - 0.98, z, 0xffedcf);
+      } else {
+        sec.cyl(0.32, 0.42, 0.2, x, H - 0.78, z, 0xd9dad6, 12);
+        sec.emissive(0.56, 0.03, 0.56, x, H - 0.89, z, 0xfff3d8);
+      }
     }
   }
   // Brick-clad structural columns.
-  const colGap = 10;
+  const colGap = a.variant === 'uac' ? 8 : 10;
   for (let x = -w / 2 + colGap; x < w / 2 - 2; x += colGap) {
     for (const z of [-d / 2 + d * 0.36, d / 2 - d * 0.3]) {
-      sec.box(0.7, H, 0.7, x, H / 2, z, PAL.brick);
+      sec.box(0.7, H, 0.7, x, H / 2, z, a.variant === 'uac' ? 0x39434a : PAL.brick);
       sec.wall(x - 0.38, z - 0.38, x + 0.38, z + 0.38);
     }
   }
   // Food outlets along the back wall.
   const outletW = Math.min(5.2, (w - 4) / outlets.length);
   const startX = -((outlets.length - 1) * outletW) / 2;
-  for (let i = 0; i < outlets.length; i += 1) {
+  if (a.variant !== 'uac') for (let i = 0; i < outlets.length; i += 1) {
     const x = startX + i * outletW;
     const color = colors[i % colors.length];
     // Counter, kitchen recess and menu board.
@@ -442,7 +459,7 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
     }
     sec.wall(x - outletW / 2 + 0.1, -d / 2 + 0.34, x + outletW / 2 - 0.1, -d / 2 + 1.44);
   }
-  sec.sign(
+  if (a.variant !== 'uac') sec.sign(
     ['FOOD COURT'],
     { bg: '#20303c', fg: '#f4eedc', cellW: 360, cellH: 76, font: 40 },
     2.8,
@@ -464,7 +481,10 @@ export function canteen(sec: FloorWriter, a: RoomArgs): void {
       table(sec, x, z, 1.7, 0.82, PAL.deskTop, { h: 0.74, legHex: PAL.metalLight });
       for (const side of [-1, 1]) {
         for (let k = 0; k < 2; k += 1) {
-          chair(sec, x - 0.42 + k * 0.84, z + side * (0.41 + 0.34), side < 0 ? 's' : 'n', PAL.chairYellow, {
+          const chairColor = a.variant === 'uac'
+            ? [0x193c85, 0x214b9a, 0x23636a, 0xb9a84f][(r + c + k) % 4]
+            : PAL.chairYellow;
+          chair(sec, x - 0.42 + k * 0.84, z + side * (0.41 + 0.34), side < 0 ? 's' : 'n', chairColor, {
             seat: true,
           });
         }

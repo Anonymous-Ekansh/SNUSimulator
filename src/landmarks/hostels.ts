@@ -273,7 +273,9 @@ export function buildHostelSystem(
       const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
       const plane = new THREE.PlaneGeometry(4.65, 0.62);
       plane.rotateY(entranceWall.yaw).translate(
-        entranceWall.midpoint[0], 3.51, entranceWall.midpoint[1],
+        entranceWall.midpoint[0] + entranceWall.nx * 0.24,
+        3.51,
+        entranceWall.midpoint[1] + entranceWall.nz * 0.24,
       );
       entranceSigns.push({ geometry: plane, texture });
     }

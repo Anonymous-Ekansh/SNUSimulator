@@ -99,16 +99,17 @@ function makeCanvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D]
   return [canvas, canvas.getContext('2d')!];
 }
 
-/** Neutral, near-white tileable ground detail. Material colour supplies the hue. */
+/** Fine, low-contrast albedo breakup. Material colour supplies the overall ground hue. */
 function groundDetailTexture(seed: number, repeatMetres: number, lumaSpread = 0.26): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size);
-  const coarse = tileNoise(size, 4, seed);
-  const mid = tileNoise(size, 12, seed + 1);
-  const fine = tileNoise(size, 48, seed + 2);
+  const coarse = tileNoise(size, 8, seed);
+  const mid = tileNoise(size, 24, seed + 1);
+  const fine = tileNoise(size, 96, seed + 2);
   const image = ctx.createImageData(size, size);
   for (let i = 0; i < size * size; i += 1) {
-    const v = 0.70 + lumaSpread * (0.5 * coarse[i] + 0.3 * mid[i] + 0.2 * fine[i]);
+    // Subtle soil, dry grass and mowing variation without noisy high-frequency colour.
+    const v = 0.76 + lumaSpread * (0.52 * coarse[i] + 0.31 * mid[i] + 0.17 * fine[i]);
     const r = Math.min(255, 255 * v * (0.96 + 0.07 * mid[i]));
     const g = Math.min(255, 255 * v);
     const b = Math.min(255, 255 * v * (0.90 + 0.07 * coarse[i]));
@@ -368,10 +369,10 @@ export function createMaterialLibrary(): MaterialLibrary {
     paving: new THREE.MeshStandardMaterial({ color: 0xc8c2b6, map: slabTile, roughness: 0.92 }),
     asphalt: new THREE.MeshStandardMaterial({ color: 0x575956, map: roadTile, roughness: 0.95 }),
     parking: new THREE.MeshStandardMaterial({ color: 0x8a8f8f, map: roadTile, roughness: 0.96 }),
-    groundGrass: new THREE.MeshStandardMaterial({ color: 0x879260, map: grassTile, roughness: 1 }),
-    lawn: new THREE.MeshStandardMaterial({ color: 0x788f51, map: lawnTile, roughness: 1 }),
-    denseGreen: new THREE.MeshStandardMaterial({ color: 0x5b7146, map: denseTile, roughness: 1 }),
-    wetland: new THREE.MeshStandardMaterial({ color: 0x797a52, map: denseTile, roughness: 1 }),
+    groundGrass: new THREE.MeshStandardMaterial({ color: 0x777b56, map: grassTile, roughness: 0.96 }),
+    lawn: new THREE.MeshStandardMaterial({ color: 0x687a48, map: lawnTile, roughness: 0.98 }),
+    denseGreen: new THREE.MeshStandardMaterial({ color: 0x4c6040, map: denseTile, roughness: 0.98 }),
+    wetland: new THREE.MeshStandardMaterial({ color: 0x68684c, map: denseTile, roughness: 0.96 }),
     water,
     hedge: bushMaterial(),
     shrub: bushMaterial(),

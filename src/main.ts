@@ -29,7 +29,7 @@ import { MultiplayerSession, type NetPlayerState } from './multiplayer/multiplay
 import { InputManager } from './player/input';
 import { SPAWN_POINTS, findSpawn } from './player/spawns';
 import { CampusMap, type MapPlace } from './ui/campusMap';
-import { BOX_CRICKET, INNER_GATE, PARKING3, rectRing, type EstimatedPad } from './data/estimatedPlaces';
+import { BOX_CRICKET, INNER_GATE, PARKING3, HOSTEL_TOWERS, rectRing, type EstimatedPad } from './data/estimatedPlaces';
 import { GameUi, type AppMode, type SheetName } from './ui/gameUi';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -408,6 +408,8 @@ async function start(): Promise<void> {
     { id: 'nav-central-vista', name: 'Central Vista Walk', shortName: 'Central Vista', category: 'Campus axis', kind: 'landmark', x: -9.6, z: -73, poly: null, trigger: 20, primary: false, area: 0 },
     { id: 'nav-academic-blocks', name: 'Academic Blocks', shortName: 'Academic Blocks', category: 'Academic area', kind: 'academic', x: 96, z: -140, poly: null, trigger: 18, primary: false, area: 0 },
     ...estimatedPlaces,
+    ...HOSTEL_TOWERS.map((tower) => ({ id: 'nav-' + tower.name.toLowerCase().replace(' ', '-'), name: tower.name, shortName: tower.name, category: 'Hostel tower', kind: 'hostel' as const, x: tower.center[0], z: tower.center[1], poly: null, trigger: 12, primary: true, area: 0 })),
+    ...HOSTEL_TOWERS.map((tower) => ({ id: 'nav-' + tower.name.toLowerCase().replace(' ', '-'), name: tower.name, shortName: tower.name, category: 'Hostel tower', kind: 'hostel' as const, x: tower.center[0], z: tower.center[1], poly: null, trigger: 12, primary: true, area: 0 })),
   ];
   const map = new CampusMap(dataset, world.environment.index, navPlaces);
   // Shareable location link: ?place=<place id or exact name> starts there.
