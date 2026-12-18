@@ -90,3 +90,8 @@ Still open / accepted limits:
 
 - Laptop/mobile benchmarks, adaptive resolution, LOD and progressive loading.
 - Legal credits, hashed static build, failure tests and Cloudflare Pages deployment.
+
+## The SNU Hunt
+
+- Implemented six chapters, letter pickup, daily routes, a persistent passport, free cosmetics, shared titles and a sunset finale.
+- Future checks include physical phone testing and rechecking estimated locations as campus evidence changes. Exclude private or unresolved destinations until access and placement are documented.

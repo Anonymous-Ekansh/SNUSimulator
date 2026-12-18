@@ -11,7 +11,6 @@ import { createLightingRig } from './environment/lighting';
 import { mobileGPU, QUALITY_PRESETS, defaultQuality, type QualityLevel } from './environment/quality';
 import { CollisionWorld } from './player/collisionWorld';
 import {
-  CHARACTER_OPTIONS,
   DEFAULT_CHARACTER_COLORS,
   DEFAULT_CHARACTER_STYLE,
   HAIR_STYLES,
@@ -104,7 +103,8 @@ function loadSavedColors(): CharacterColors {
     const out = { ...DEFAULT_CHARACTER_COLORS };
     for (const key of Object.keys(out) as CharacterColorKey[]) {
       const value = parsed[key];
-      if (typeof value === 'number' && CHARACTER_OPTIONS[key].options.some((o) => o.hex === value)) out[key] = value;
+      // Hunt outfits can use colours outside the standard palette.
+      if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffff) out[key] = value;
     }
     return out;
   } catch {
@@ -128,6 +128,7 @@ function loadSavedStyle(): CharacterStyle {
     const parsed = JSON.parse(raw) as Partial<CharacterStyle>;
     if (HAIR_STYLES.some((option) => option.id === parsed.hairStyle)) out.hairStyle = parsed.hairStyle!;
     if (OUTFIT_STYLES.some((option) => option.id === parsed.outfit)) out.outfit = parsed.outfit!;
+    if (typeof parsed.trail === 'boolean') out.trail = parsed.trail;
     if (typeof parsed.backpack === 'boolean') out.backpack = parsed.backpack;
   } catch {
     // Use the defaults when storage is blocked.
@@ -588,6 +589,8 @@ async function start(): Promise<void> {
     if (devPanel) devPanel.style.display = visible ? '' : 'none';
   }
 
+  let hunt: ReturnType<typeof import('./hunt').mount> | undefined;
+  let huntLoading = false;
   function enterExplore(spawn?: string, resume = false): void {
     if (spawn && !resume) {
       spawnId = spawn;
@@ -609,6 +612,23 @@ async function start(): Promise<void> {
       currentPlace = null;
     }
     mode = 'explore';
+    if (!hunt && !huntLoading) {
+      huntLoading = true;
+      void import('./hunt').then(({ mount }) => {
+        hunt = mount({
+          player, interiors, ui, map, camera, scene, hour: () => hour, setHour: (h) => applyTime(h, false),
+          canopies: world.environment.pergolas, trailEnabled: () => style.trail,
+          open: openMap, close: closeMap, name: () => localName, friend: () => remoteState.target,
+          go(place) {
+            if (interiors.isInside) { interiors.exit(true); refreshIndoorUi(true); }
+            const spot = travelSpot({ ...place, id: place.mapId });
+            player.teleport(spot.x, spot.z, spot.yaw);
+            refreshPlace(true);
+          },
+          equip(tint, outfit) { applyColors({...colors,...tint}); applyStyle({...style,...outfit}); },
+        });
+      }).catch(error => { huntLoading = false; console.warn('Hunt unavailable',error); });
+    }
     controls.enabled = false;
     character.root.visible = true;
     character.setHidden(player.firstPerson);
@@ -1116,6 +1136,7 @@ async function start(): Promise<void> {
       animationFrame = requestAnimationFrame(tick);
       return;
     }
+    hunt?.tick(now);
     if (auto.checked && (mode === 'explore' || (!coarse && mode === 'title'))) {
       cost += dt;
       samples++;
@@ -1159,7 +1180,7 @@ async function start(): Promise<void> {
       player.updateCamera(dt);
       updateInteraction();
       if (!interiors.isInside && multiplayer.connected) {
-        multiplayer.sendState({ name: localName, x: player.x, y: player.y, z: player.z,
+        multiplayer.sendState({ name: localName, title: hunt?.engine.passport.title, x: player.x, y: player.y, z: player.z,
           facing: player.facing, camYaw: player.camYaw, bike: player.bike, seated: player.seated, speed: player.speed,
           colors, style });
       }
@@ -1209,7 +1230,7 @@ async function start(): Promise<void> {
         get inside() { return interiors.isInside; },
       enter: (id?: string) => enterInterior(id),
       exit: () => leaveInterior(),
-      buildings: () => buildingRegistry.map((b) => ({ id: b.id, name: b.name, entrance: b.entrance, approaches: b.approaches })),
+      buildings: () => buildingRegistry.map((b) => ({ id: b.id, footprintId: b.footprintId, name: b.name, entrance: b.entrance, approaches: b.approaches })),
       current: () => interiors.indoorInfo(),
       debug: () => interiors.current ? {
         entry: interiors.current.entry, exit: interiors.current.exit, stats: interiors.current.stats,

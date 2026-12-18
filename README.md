@@ -241,3 +241,11 @@ Techniques used: merged geometry in 225 m chunks, shared material library, insta
 - **Software:** Three.js (MIT), Vite (MIT), TypeScript (Apache-2.0), Playwright (Apache-2.0), DM Sans and Instrument Serif fonts (SIL Open Font License).
 
 This is an unofficial student project and is not affiliated with Shiv Nadar University.
+
+## Treasure hunt
+
+Start exploring to receive **The SNU Hunt**. Read the letter with **L** or tap it. Solve six clues, approach an outdoor spot or enter the building, and pick up the next envelope. For the auditorium, step inside the room. The final letter takes you to a sunset celebration.
+
+Use **H** for a hint, **K** to check your location and **J** for your passport. **M → Hunt** also opens the journal, daily challenge, search circle, restart, rewards and spoiler-free sharing. The hunt is optional and movement stays available while reading. A seed link such as `?hunt=41` starts the same route for friends.
+
+See the [authoring guide](data/hunt/README.md) and [coverage and performance report](research/hunt-report.md).

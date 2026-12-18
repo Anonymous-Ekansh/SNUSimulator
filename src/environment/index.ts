@@ -41,6 +41,7 @@ export interface EnvironmentHandle {
   /** Trunk, lamp, bench and sign obstacles for player collision. */
   obstacles: ObstacleCircle[];
   seats: LandscapeRequests['seats'];
+  pergolas: LandscapeRequests['pergolaClearances'];
   setQuality(level: QualityLevel): void;
   getQuality(): QualityLevel;
   update(camera: THREE.PerspectiveCamera, dt: number): void;
@@ -183,6 +184,7 @@ export function buildEnvironment(
     stats,
     index,
     amphitheatre,
+    pergolas: requests.pergolaClearances,
     trees,
     props,
     ground,

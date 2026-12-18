@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run hunt:validate && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test",
-    "test:boot": "playwright test tests/base-world.spec.ts"
+    "test:boot": "playwright test tests/base-world.spec.ts",
+    "hunt:build": "node tools/build_hunt.mjs",
+    "hunt:validate": "node tools/validate_hunt.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

@@ -167,6 +167,7 @@ function centroidOf(feature: CampusFeature, poly: PolyShape): Position2 {
  * full map can never drift from the reconstructed geometry.
  */
 export class CampusMap {
+  huntArea?: {x:number;z:number}|null;
   readonly places: MapPlace[] = [];
   readonly labels: MapLabel[] = [];
   readonly minX: number;
@@ -707,6 +708,19 @@ export class CampusMap {
     const u = cw / 900;
     const thin = Math.max(1, dpr * 0.8);
 
+    if (this.huntArea) {
+      const {x,z}=this.huntArea;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(X(x),Y(z),150*cw/this.spanX,150*ch/this.spanZ,0,0,2*Math.PI);
+      ctx.fillStyle='#ab433628';
+      ctx.fill();
+      ctx.lineWidth=2*dpr;
+      ctx.setLineDash([6*dpr,4*dpr]);
+      ctx.strokeStyle='#8a283c';
+      ctx.stroke();
+      ctx.restore();
+    }
     // Small dots for every destination.
     for (const place of this.places) {
       if (place.primary) continue;

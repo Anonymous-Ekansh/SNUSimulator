@@ -89,6 +89,7 @@ export const DEFAULT_CHARACTER_COLORS: CharacterColors = {
 export type HairStyle = 'short' | 'long' | 'bun' | 'cap';
 export type OutfitStyle = 'tee' | 'hoodie' | 'jacket';
 export interface CharacterStyle {
+  trail?: boolean;
   hairStyle: HairStyle;
   outfit: OutfitStyle;
   backpack: boolean;

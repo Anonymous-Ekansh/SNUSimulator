@@ -1,6 +1,7 @@
 import type { CharacterColors, CharacterStyle } from '../player/character';
 
 export interface NetPlayerState {
+  title?: string;
   name: string;
   x: number;
   y: number;

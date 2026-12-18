@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "note": "Tune hunt rewards here. All in-sim rewards are cosmetic and free.",
+  "stars": {
+    "threeAtMostHints": 0,
+    "twoAtMostHints": 1,
+    "min": 1
+  },
+  "finishRewards": {
+    "any": {
+      "title": "Hunt Finisher"
+    },
+    "twoStars": {
+      "cosmetic": "sweatband",
+      "label": "Varsity teal jersey"
+    },
+    "threeStars": {
+      "title": "Pathfinder",
+      "bikeSkin": "gold",
+      "label": "Golden bicycle and Pathfinder title"
+    },
+    "firstFinish": {
+      "cosmetic": "first-cap",
+      "label": "Midnight finisher cap"
+    }
+  },
+  "themeRewards": {
+    "stem": {
+      "cosmetic": "lab-coat",
+      "label": "Lab whites"
+    },
+    "food": {
+      "cosmetic": "chef-cap",
+      "label": "Chef whites"
+    },
+    "curtain": {
+      "cosmetic": "stage-mic",
+      "label": "Velvet curtain jacket"
+    },
+    "hostel": {
+      "cosmetic": "hostel-hoodie",
+      "label": "Brick red hoodie"
+    },
+    "sports": {
+      "cosmetic": "runner",
+      "label": "Track jacket"
+    },
+    "quiet": {
+      "cosmetic": "quiet-scarf",
+      "label": "Sage study hoodie"
+    }
+  },
+  "bonus": {
+    "trail": true,
+    "label": "Glowing flight trail"
+  },
+  "stamps": {
+    "stem": {
+      "icon": "🧪",
+      "message": "Lab coat on. The experiment worked."
+    },
+    "food": {
+      "icon": "🍽️",
+      "message": "Tray balanced. Snack acquired."
+    },
+    "curtain": {
+      "icon": "🎭",
+      "message": "Mic drop. Polite applause."
+    },
+    "hostel": {
+      "icon": "🛏️",
+      "message": "Charger borrowed. Sofa claimed."
+    },
+    "sports": {
+      "icon": "🏅",
+      "message": "Sweatband on. Five more minutes."
+    },
+    "quiet": {
+      "icon": "🤫",
+      "message": "Shh. Zipper contained."
+    }
+  },
+  "finale": {
+    "title": "You solved the campus",
+    "subtitle": "The SNU Hunt is complete.",
+    "hour": 18.4,
+    "spots": [
+      {
+        "placeId": "lake-snu",
+        "effect": "lanterns",
+        "label": "Lanterns rise over the lake"
+      },
+      {
+        "placeId": "amphitheatre",
+        "effect": "fireworks",
+        "label": "Fireworks over the circle"
+      },
+      {
+        "placeId": "central-vista",
+        "effect": "lights",
+        "label": "Lights over the six roofs"
+      }
+    ]
+  },
+  "daily": {
+    "enabled": true,
+    "stampLabel": "Daily Hunt"
+  },
+  "realWorld": {
+    "enabled": false,
+    "prizeText": "",
+    "codePrefix": "SNUH"
+  },
+  "cosmetics": {
+    "lab-coat": {
+      "label": "Lab whites",
+      "outfit": "jacket",
+      "shirt": "#edece1"
+    },
+    "chef-cap": {
+      "label": "Chef whites",
+      "hairStyle": "cap",
+      "shirt": "#fff0d8"
+    },
+    "stage-mic": {
+      "label": "Velvet curtain jacket",
+      "outfit": "jacket",
+      "shirt": "#822744"
+    },
+    "hostel-hoodie": {
+      "label": "Brick red hoodie",
+      "outfit": "hoodie",
+      "shirt": "#ab542f"
+    },
+    "sweatband": {
+      "label": "Varsity teal jersey",
+      "outfit": "tee",
+      "shirt": "#148684"
+    },
+    "quiet-scarf": {
+      "label": "Sage study hoodie",
+      "outfit": "hoodie",
+      "shirt": "#8ea591"
+    },
+    "first-cap": {
+      "label": "Midnight finisher cap",
+      "hairStyle": "cap",
+      "shirt": "#413984"
+    },
+    "gold": {
+      "label": "Golden bicycle",
+      "bike": "#ffc238"
+    },
+    "runner": {
+      "label": "Track jacket",
+      "outfit": "jacket",
+      "shirt": "#ce5839"
+    }
+  }
+}

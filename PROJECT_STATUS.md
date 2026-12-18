@@ -58,3 +58,7 @@ Press E or tap the prompt to sit on a campus bench, under a Vista pergola or at 
 - Guided walks and tours are waypoint sequences without pathfinding. Pedestrians follow short screened path segments.
 - Multiplayer is single-peer and needs manual code exchange; restrictive NATs may block direct connections. No relay server exists. Not verified on real remote networks or mobile devices.
 - Pointer lock, real mobile performance, physical-device touch and real fullscreen remain unverified in a normal browser window.
+
+## The SNU Hunt
+
+Implemented a lazy, client-only quest with 123 riddles at 41 destinations. A seven-stop run includes six letters and one celebration. Progress and daily stamps stay on the device. Real-world redemption defaults off. See the [hunt report](research/hunt-report.md) for scope, exclusions and the focused Chrome checks.
