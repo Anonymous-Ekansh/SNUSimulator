@@ -1,3 +1,4 @@
+import { drawPlan, pickRoom } from './floorPlan';
 import { guideEntry } from './guide';
 import { mapGestures } from './mapGestures';
 import type { QualityLevel } from '../environment/quality';
@@ -40,6 +41,15 @@ export interface UiHandlers {
   onAcceptAnswer(code: string, name: string): Promise<void>;
   onLeaveMultiplayer(): void;
   onQuickMode?(mode: 'run' | 'fly' | 'bike'): void;
+  onRoomVisit?(code: string): void;
+  onIndoorFloor?(level: number): void;
+  onIndoorExit?(): void;
+}
+
+export type IndoorUiState = import('../interiors/manager').IndoorInfo;
+
+export interface RoomSearchUiResult {
+  code: string; name: string; building: string; floor: string; level: number;
 }
 
 export interface GameUiOptions {
@@ -52,6 +62,8 @@ export interface GameUiOptions {
   initialColors: CharacterColors;
   initialStyle: CharacterStyle;
   stats?: { features: number; buildings: number; roads: number; paths: number; trees: number; landmarks: number };
+  /** Indoor room search, supplied by the interior manager. */
+  rooms?: (query: string, insideBuilding?: string) => RoomSearchUiResult[];
   handlers: UiHandlers;
 }
 
@@ -65,6 +77,7 @@ export interface HudState {
   destination: MapPlace | null;
   destinationDistance: number | null;
   motion?: string;
+  indoor?: string | null;
 }
 
 const QUALITY_HINTS: Record<QualityLevel, string> = {
@@ -185,6 +198,8 @@ export class GameUi {
   private toastTimer = 0;
   private hudTextAccum = 0;
   private lastDestText = '';
+  private lastIndoorText = '';
+  private indoor: IndoorUiState | null = null;
   private fullscreen = false;
   private readonly minimap: HTMLCanvasElement;
   private readonly transformMap: (reset?: boolean) => void;
@@ -298,6 +313,10 @@ export class GameUi {
         <button type="button" id="interact-prompt" class="interact-prompt hidden" aria-live="polite">
           <kbd>E</kbd> <span id="interact-label"></span>
         </button>
+        <div id="indoor-bar" class="indoor-bar hidden" aria-label="Current building and floor">
+          <div class="indoor-bar-title"><span class="eyebrow">Inside</span><strong id="indoor-building"></strong><span id="indoor-floor"></span></div>
+          <div id="indoor-floors" class="indoor-floors" role="group" aria-label="Floors"></div>
+        </div>
         <aside class="minimap-card" aria-label="Minimap">
           <button type="button" class="minimap-canvas-btn" id="minimap-expand" title="Open full map (M)" aria-label="Open full campus map">
             <canvas id="minimap"></canvas>
@@ -406,6 +425,12 @@ export class GameUi {
                   <button class="result-go" id="visit">Travel nearby</button>
                   <button class="result-go" id="share-place">Copy link</button>
                 </div>
+              </div>
+              <div id="indoor-panel" class="indoor-panel hidden" aria-label="This building">
+                <div class="indoor-panel-head"><strong id="indoor-panel-name"></strong><span id="indoor-panel-floor"></span></div>
+                <div id="indoor-panel-floors" class="indoor-floors" role="group" aria-label="Go to floor"></div>
+                <div id="indoor-panel-rooms" class="indoor-rooms" aria-label="Rooms on this floor"></div>
+                <button type="button" id="indoor-exit" class="result-go">Exit building</button>
               </div>
               <div id="map-results"  class="map-results" role="listbox" aria-label="Destinations and spawn points"></div>
             </aside>
@@ -660,6 +685,7 @@ export class GameUi {
     this.buildStatsSheet();
     this.transformMap = mapGestures(this.fullmap, (x, y) => {
       if (!this.mapOpen) return;
+      if(this.indoor) return this.visitPlan(x,y);
       const local = this.map.unproject(x, y, this.fullmap);
       this.options.handlers.onVisit(this.map.pickAt(local.x, local.z) ?? { ...local, name: 'Map point' });
     });
@@ -752,6 +778,7 @@ export class GameUi {
       }
     });
     this.fullmap.addEventListener('click', (event) => {
+      if(this.indoor) return this.visitPlan(event.clientX,event.clientY);
       const local = this.map.unproject(event.clientX, event.clientY, this.fullmap);
       const place = this.map.pickAt(local.x, local.z);
       if (place) {
@@ -813,10 +840,11 @@ export class GameUi {
       });
     });
 
-    // Interaction prompt (public interior doors).
+    // Interaction prompt (building doors, room doors, seats).
     bindGameAction(q<HTMLButtonElement>('#interact-prompt'), () => {
       this.options.handlers.onInteract();
     });
+    q('#indoor-exit').addEventListener('click', () => this.options.handlers.onIndoorExit?.());
 
     // Invite-only multiplayer controls.
     const mpName = q<HTMLInputElement>('#mp-name');
@@ -1357,6 +1385,7 @@ export class GameUi {
   openMap(): void {
     this.mapOpen = true;
     this.mapSearch.value = '';
+    this.renderIndoorPanel();
     this.renderMapResults();
     // Let the overlay lay out before drawing the canvas.
     requestAnimationFrame(() => this.redrawFullMap());
@@ -1369,12 +1398,18 @@ export class GameUi {
     this.mapOverlay.classList.add('hidden');
   }
 
+  private visitPlan(x:number,y:number):void {
+    if(!this.indoor) return;
+    const room=pickRoom(this.fullmap,this.indoor,x,y);
+    if(room) this.options.handlers.onRoomVisit?.(room.code);
+  }
+
   redrawFullMap(): void {
     if (!this.mapOpen) return;
     const wrap = this.fullmap.parentElement!;
     const availW = Math.max(1, wrap.clientWidth - 8);
     const availH = Math.max(1, wrap.clientHeight - 34);
-    const aspect = this.map.base.width / this.map.base.height;
+    const aspect = this.indoor ? 1.4 : this.map.base.width / this.map.base.height;
     let w = availW;
     let h = w / aspect;
     if (h > availH) {
@@ -1385,6 +1420,7 @@ export class GameUi {
     this.fullmap.style.height = `${Math.floor(h)}px`;
     this.transformMap();
     const state = this.lastHud;
+    if(this.indoor) return drawPlan(this.fullmap,this.indoor,state,false);
     this.map.drawFullMap(this.fullmap, {
       x: state?.x ?? 0,
       z: state?.z ?? -36,
@@ -1490,13 +1526,38 @@ export class GameUi {
         this.mapResults.append(note);
       }
     }
-    if (!pending.length && spawns.length === 0 && places.length === 0) {
+    const rooms = this.options.rooms ? this.options.rooms(query, this.indoor?.buildingId) : [];
+    if (rooms.length) {
+      addSection(query ? 'Rooms & indoor spaces' : (this.indoor ? `Rooms in ${this.indoor.building}` : 'Rooms'));
+      for (const room of rooms) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'result-row destination';
+        row.setAttribute('role', 'option');
+        const icon = document.createElement('span');
+        icon.className = 'result-icon';
+        icon.textContent = '▭';
+        const text = document.createElement('span');
+        text.className = 'result-text';
+        const strong = document.createElement('strong');
+        strong.textContent = `${room.code} · ${room.name}`;
+        const small = document.createElement('small');
+        small.textContent = `${room.building} · ${room.floor}`;
+        text.append(strong, small);
+        row.append(icon, text);
+        row.addEventListener('click', () => {
+          this.options.handlers.onRoomVisit?.(room.code);
+        });
+        this.mapResults.append(row);
+      }
+    }
+    if (!pending.length && spawns.length === 0 && places.length === 0 && rooms.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'result-empty';
-      empty.textContent = `No places match “${query}”. Try “library”, “hostel”, “lake” or “courts”.`;
+      empty.textContent = `No places match “${query}”. Try “library”, “hostel”, “lake”, “courts” or a room code such as “D319”.`;
       this.mapResults.append(empty);
     }
-    this.mapCount.textContent = query ? String(places.length + pending.length) + ' results' : this.visited.size + '/' + this.map.places.length + ' visited';
+    this.mapCount.textContent = query ? String(places.length + pending.length + rooms.length) + ' results' : this.visited.size + '/' + this.map.places.length + ' visited';
   }
 
   setSpawn(id: string): void {
@@ -1565,6 +1626,80 @@ export class GameUi {
   }
 
   /** Shows or hides the contextual E-key prompt (for example library doors). */
+  /** Update the indoor HUD bar, map panel and minimap label. */
+  setIndoor(info: IndoorUiState | null): void {
+    this.indoor = info;
+    this.placeBanner.hidden = Boolean(info);
+    this.mapElapsed = 1;
+    if(!info && !this.destination) this.minimapDest.textContent='Explore the campus';
+    this.fullmap.setAttribute('aria-label',info ? info.building+' · '+info.floorLabel : 'Campus map');
+    const tip=this.mapOverlay.querySelector('.map-tip');
+    if(tip) tip.textContent=info ? 'Illustrative floor plan · Select a room to visit its door' : 'Select a place · Drag to pan · Zoom for details';
+    const bar = document.querySelector<HTMLElement>('#indoor-bar');
+    const panel = document.querySelector<HTMLElement>('#indoor-panel');
+    if (!info) {
+      bar?.classList.add('hidden');
+      panel?.classList.add('hidden');
+      this.lastIndoorText = '';
+      return;
+    }
+    bar?.classList.remove('hidden');
+    panel?.classList.remove('hidden');
+    const buildingEl = bar?.querySelector<HTMLElement>('#indoor-building');
+    const floorEl = bar?.querySelector<HTMLElement>('#indoor-floor');
+    if (buildingEl) buildingEl.textContent = info.building;
+    if (floorEl) floorEl.textContent = info.floorLabel;
+    const fillFloors = (host: Element | null | undefined, compact: boolean) => {
+      if (!host) return;
+      host.innerHTML = '';
+      for (const f of info.floors) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'indoor-floor' + (f.level === info.level ? ' active' : '');
+        btn.textContent = compact ? f.label.replace(' floor', '') : f.label;
+        btn.title = f.label;
+        btn.setAttribute('aria-pressed', String(f.level === info.level));
+        btn.addEventListener('click', () => this.options.handlers.onIndoorFloor?.(f.level));
+        host.append(btn);
+      }
+    };
+    fillFloors(bar?.querySelector('#indoor-floors'), true);
+    if (panel) {
+      const nameEl = panel.querySelector<HTMLElement>('#indoor-panel-name');
+      const panFloor = panel.querySelector<HTMLElement>('#indoor-panel-floor');
+      if (nameEl) nameEl.textContent = info.building;
+      if (panFloor) panFloor.textContent = info.floorLabel;
+      fillFloors(panel.querySelector('#indoor-panel-floors'), false);
+      const list = panel.querySelector<HTMLElement>('#indoor-panel-rooms');
+      if (list) {
+        list.innerHTML = '';
+        for (const room of info.rooms) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'indoor-room';
+          const code = document.createElement('strong');
+          code.textContent = room.code;
+          const label = document.createElement('span');
+          label.textContent = room.name;
+          btn.append(code, label);
+          btn.addEventListener('click', () => this.options.handlers.onRoomVisit?.(room.code));
+          list.append(btn);
+        }
+        if (!info.rooms.length) {
+          const empty = document.createElement('p');
+          empty.className = 'hint';
+          empty.textContent = 'Open hall · Return through the entrance.';
+          list.append(empty);
+        }
+      }
+    }
+    if (this.mapOpen) this.renderMapResults();
+  }
+
+  private renderIndoorPanel(): void {
+    if (this.indoor) this.setIndoor(this.indoor);
+  }
+
   setInteraction(label: string | null): void {
     if (label === this.interaction) return;
     this.interaction = label;
@@ -1693,22 +1828,37 @@ export class GameUi {
     if (!minimapMode) return;
     // The tiny map can refresh at 20 Hz without delaying gestures or movement.
     this.mapElapsed += dt;
-    if (!this.coarsePointer || this.mapElapsed >= .05 || !dt) {
-      this.mapElapsed = 0;
-      this.map.drawMinimap(this.minimap, {
-        x: state.x,
-        z: state.z,
-        facingX: state.facingX,
-        facingZ: state.facingZ,
-        camX: state.camX,
-        camZ: state.camZ,
-        destination: state.destination,
-      });
+    if (state.indoor) {
+      if(this.indoor && (this.mapElapsed>=.08 || !dt)){
+        this.mapElapsed=0;
+        drawPlan(this.minimap,this.indoor,state,true);
+      }
+      if (state.indoor !== this.lastIndoorText) {
+        this.lastIndoorText = state.indoor;
+        this.minimapDest.textContent = '◆ ' + state.indoor;
+      }
+    } else {
+      if (this.lastIndoorText) {
+        this.lastIndoorText = '';
+        this.lastDestText = '';
+      }
+      if (!this.coarsePointer || this.mapElapsed >= .05 || !dt) {
+        this.mapElapsed = 0;
+        this.map.drawMinimap(this.minimap, {
+          x: state.x,
+          z: state.z,
+          facingX: state.facingX,
+          facingZ: state.facingZ,
+          camX: state.camX,
+          camZ: state.camZ,
+          destination: state.destination,
+        });
+      }
     }
     const modeLabel = document.querySelector<HTMLElement>('#mode-label');
     if (modeLabel && state.motion && modeLabel.textContent !== state.motion) modeLabel.textContent = state.motion;
     this.hudTextAccum += dt;
-    if (state.destination && state.destinationDistance !== null && this.hudTextAccum > 0.15) {
+    if (!state.indoor && state.destination && state.destinationDistance !== null && this.hudTextAccum > 0.15) {
       this.hudTextAccum = 0;
       const dist = Math.round(state.destinationDistance);
       const text = `◎ ${state.destination.name} · ${dist} m`;

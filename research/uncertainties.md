@@ -176,3 +176,50 @@ The desktop and mobile title captures above now show the heading without the loc
 - Reference review covered the public [Harvard Simulator source](https://github.com/dev1niscool/harvard-simulator), including the title and game styles, touch capture, map, render budget and shadow tracking. SNU uses its own input and rendering code.
 - Reproduce with `npm run build` and `npx playwright test tests/mobile-input.spec.ts tests/touch-layout.spec.ts tests/revision.spec.ts tests/gameplay.spec.ts -g 'mobile|touch layouts|two thumbs|High fixed|registry|handles unsupported|campus map, search' --workers=1 --timeout=65000`. All ten checks passed. The mobile landscape and portrait checks reported no unexpected console or WebGL errors.
 - Compare [title](screenshots/game-mobile-title.png), [exploration](screenshots/game-mobile-explore.png), [flight](screenshots/touch-flight.jpg), [map search](screenshots/game-mobile-map.png), [pinch and pan](screenshots/mobile-pinch.jpg), [ground](screenshots/canopy-ground.jpg), [aerial](screenshots/canopy-aerial.jpg) and [desktop High](screenshots/spawn-high.jpg).
+
+## Phase 2 — enterable interiors and grounds corrections, 18 December 2026
+
+### Initial scope before the representative wing redesign
+
+- **Confirmed by the user:** every major building is enterable; D Block room count and numbering (odd left, even right, D001–D026 per floor); D016 Academic Office (ground, right); D317 and D319 laboratories (third floor); B012, B016 and B315 large classrooms; G Block auditorium on the first floor; G101–G105, G201–G205 and G301–G305 classrooms on the right side of upper floors; staff offices in the middle; Finance and IT departments on the ground floor; A Block classrooms/PhD/departmental offices; C Block teaching laboratories; R Block research laboratories; hostels enterable with rooms, corridors, washrooms and common rooms; outdoor trees must leave the cricket and football grounds clear.
+- **Estimated interior layouts:** floor layouts, room dimensions, door positions, stair core placement, furniture counts, materials and signage are procedural reconstructions. They are deterministic (fixed seeds) and stored in the registry and templates (`src/interiors/buildings.ts`, `templates*.ts`). They are not measured floor plans.
+- **Unresolved:** exact room-by-room assignments for A, B, C and R Blocks; actual corridor widths and ceiling heights; real stair and lift positions; exact hostel room widths and bed layouts; whether every listed block has the exact storey count used here. The G Block auditorium is modelled on level 1 with a raised stage, screen, black curtains, truss lighting and tiered seating from the supplied reference photo.
+- **Restricted areas:** server rooms, stores and records rooms use closed locked doors and simple shelving, as requested.
+
+### Initial implementation notes, superseded by the representative wings below
+
+- Interiors are built lazily on first entry in far pocket coordinates. The campus world and its collision are swapped for the interior collision and lighting while inside. At most two built interiors stay cached; floors within one level of the current floor are visible and only the current floor carries point lights.
+- Each floor is merged into a few meshes (solid, glass, emissive, signs, instanced doors): for example D Block has 104 rooms over 4 floors, 18 draw calls and about 270k triangles in total; G Block 70 rooms, 20 draw calls, about 251k triangles; Central Library 18 rooms over 3 floors, 15 draw calls, about 108k triangles. Hostels have 16–26 rooms per floor. Whole-visible-scene and frame-time budgets were not re-measured for this phase.
+- Room search supports letter-prefixed codes (D, A, B, C, G, R, L). Selecting a room from outside teleports to that building's entrance and shows a direction hint; selecting a room while inside the same building moves to the corridor outside the room door. Numeric hostel room codes can be browsed from the indoor map panel once inside a hostel.
+- Access to a room requires opening its door with the interact key (`E`), except when a room is locked. Stair flights, landing and floor collision were checked with scripted walk probes in D Block: lobby → corridor → first flight → landing → return flight → first-floor corridor reaches 3.95 m. Door blocking and opening were also checked on D001.
+- Entry points (estimated): each building's gate point is placed about 1.8 m outside its footprint wall on the door side, then moved to the nearest walkable ground with a clear approach in front of the gate (sideways or closer to the wall in tight gaps). The old points often sat inside the building footprint, so players could not reach the prompt zone. The prompt radius is 6.2 m (7.5 m for the Central Library); `E` or the prompt still enters.
+- Free walk-in access, 18 December 2026: like Harvard Simulator's walk-in interior approach, walking into a gate enters the building without a key press (small 1.4 m gate zone, only from the front of the gate and only while walking, so map jumps stay outside). Walking into the inside exit door on the ground floor leaves the building; one step inside arms the exit so a small lobby cannot bounce the player back out. No room door is locked, and every closed room door opens as the player walks up to it (2.5 m). Walls and objects still block movement. Checked in the browser: all 37 gates entered by walking, all 37 exits worked without re-entering, wall collision stopped the player 7 m beside the D Block gate, and the D Block testing door D001 opened on approach with 0 locked doors. Build passed with no console or WebGL errors.
+- Ground correction: request-based trees now reject positions on playing fields, buildings and paths. Trees around recreation grounds are placed outside the field boundary in a thinned perimeter belt, and the general sports clearance margin was increased from 2.5 m to 6.0 m.
+
+### G Block exterior update, 18 December 2026
+
+- **Confirmed by the user:** the canopies / B Block side of G Block was too plain and whitish. Two new photos show the side from the canopies / B Block. Storey count, exact bay widths and true materials remain **unresolved**.
+- **Estimated** from the photos: five 4.2 m storeys, pale beige stone with joint lines, an open stair frame at the left end, a two-storey blue curtain wall, a ground porch with columns and slats, ribbon and tall framed windows, the dark "G" wall letters, deep projecting roof slabs with slatted screens and the stepped right-hand rear bay. All geometry is procedural.
+- The exterior entrance porch is placed on the right short end at the interior entrance prompt point. Viewpoints for the screenshots are estimated camera positions.
+
+### Representative wings and indoor wayfinding
+
+- **Verified from the project and user brief.** The registry reuses the existing campus feature IDs and Library entry. The brief identifies D016 as Academic Office, D317 and D319 as labs, B012, B016 and B315 as large teaching spaces and G100 as the first-floor auditorium. These are design anchors, without independent surveying.
+- **Estimated by layout and furniture clearances.** The simulated wings use the previous template ceiling and depth assumptions. The longest room schedule on either side sets the corridor length. Widths use desk, bed and aisle modules. A, C, research and residences show two example levels, B, D and G show four and the Library shows three. These are playable selections. The overview uses generated walk surfaces, room bounds, walls, stairs and door centres. It is unsuitable for real navigation.
+- **Estimated by visual comparison.** Gallery openings, relief artwork, lighting positions, seating, joinery, materials, colour, room specialisations, numbering beyond the anchors, and the public reception at Health are illustrative. The reference manifest records visual cues. No photographs, frames or third-party models ship with this change. Restricted rooms are omitted from the representative schedules.
+- **Unresolved.** Surveyed door and stair locations, room assignments, full floor counts, entrance alignment and the identities of unnamed residential footprints. Residence indices are display identifiers only. Windows use translucent, time-dependent shading without a real campus sightline.
+- **Runtime.** Room search reads descriptors without constructing scenes. One interior is retained on coarse devices and two on desktop. Small props and furniture use batched instances and merged surfaces with up to four light pools per active floor. Enclosed rooms hide adjacent floors. The exterior map and footprint data remain unchanged.
+- **Budget.** The existing exterior landmark limit of three draws and 20k triangles stays unchanged. These indoor scenes replace the visible campus and contain an entire furnished floor. The following measurements are whole-view totals, not individual facade budgets.
+
+Run `npm run build`, then `npx playwright test tests/interior-design.spec.ts --workers=1`. The latter writes `research/screenshots/indoor-*.jpg`. Desktop headless Chrome, High, noon, fixed first-person views, synchronized render loop. The final pass recorded no console exceptions, console errors or GL errors.
+
+| View | Frames | ms per render | Calls | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| G100 | 20 | 1.75 | 7 | 83,642 |
+| D001 | 3 | 1.97 | 7 | 45,000 |
+| R001 | 3 | 2.87 | 6 | 14,326 |
+| L201 | 3 | 5.40 | 8 | 27,626 |
+| Shared room 002 | 3 | 1.90 | 8 | 12,254 |
+| Dining Hall I | 3 | 5.20 | 8 | 142,748 |
+
+These brief samples exclude initial construction, input and UI costs. They do not establish sustained device FPS or memory limits. Physical mobile hardware, all staircase routes and all entrances remain unverified. The production bundle is 956.52 kB minified and 284.76 kB gzipped. Vite warns about its size.

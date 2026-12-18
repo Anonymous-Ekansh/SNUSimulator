@@ -321,7 +321,8 @@ export function planTrees(
     const waterMargin = o.water ?? 2.5;
     if (waterMargin > 0 && index.nearestPolyDistance(index.water, x, z, waterMargin) <= waterMargin) return false;
     if (!o.ignoreSport) {
-      const sportMargin = o.sport ?? 2.5;
+      // Keep playing surfaces and their run-offs clear; perimeter belts sit outside.
+      const sportMargin = o.sport ?? 6.0;
       if (sportMargin > 0 && index.nearestPolyDistance(index.sports, x, z, sportMargin) <= sportMargin) return false;
     }
     const parkingMargin = o.parking ?? 1.5;
@@ -330,7 +331,22 @@ export function planTrees(
   };
 
   // 1. Landmark / photo-based tree requests (library forecourt, courtyards, vistas).
+  // Requests must still respect playing fields, buildings and paths so a
+  // supplied coordinate cannot place a tree on a pitch or through a wall.
+  const requestBlocked = (x: number, z: number): boolean => {
+    for (const sport of index.sports) {
+      if (polyDistance(sport, x, z) <= 2.5) return true;
+    }
+    for (const poly of index.woody) {
+      if (poly.kind === 'recreation' && polyDistance(poly, x, z) <= 3.0) return true;
+    }
+    if (index.nearestPolyDistance(index.buildings, x, z, 1.4) <= 1.4) return true;
+    if (index.pathClearance(x, z, false) < 0.7) return true;
+    if (index.pathClearance(x, z, true) < 1.2) return true;
+    return false;
+  };
   for (const req of requests) {
+    if (requestBlocked(req.x, req.z)) continue;
     const species = req.species ?? 'broadleaf';
     const defaultCrown = species === 'broadleaf' ? (req.height < 6 ? 0.82 : 0.62) : 0.5;
     pushTree(
@@ -356,21 +372,22 @@ export function planTrees(
         if (len < 4) continue;
         const ex = dx / len;
         const ez = dz / len;
-        const count = Math.max(1, Math.floor(len / 12));
+        const count = Math.max(1, Math.floor(len / 15));
         for (let k = 0; k < count; k += 1) {
           const t = (k + 0.5) / count;
           const px = ax + dx * t;
           const pz = az + dz * t;
           const nx = ez;
           const nz = -ex;
-          // Pick the inward side and step 4-9 m inside the boundary.
+          // Pick the outward side and step 4-10 m outside the field boundary.
           let side = 1;
-          if (!pointInPoly(poly, px + nx * 6, pz + nz * 6)) side = -1;
-          const off = 4 + rand() * 5;
+          if (pointInPoly(poly, px + nx * 6, pz + nz * 6)) side = -1;
+          const off = 4 + rand() * 6;
           const x = px + nx * off * side + (rand() - 0.5) * 3;
           const z = pz + nz * off * side + (rand() - 0.5) * 3;
-          if (!pointInPoly(poly, x, z)) continue;
-          if (!clear(x, z, { spacing: 6.5, building: 6, path: 2.0, road: 2.6, water: 3, ignoreSport: true })) continue;
+          if (pointInPoly(poly, x, z)) continue;
+          if (rand() > 0.7) continue;
+          if (!clear(x, z, { spacing: 7.5, building: 6, path: 2.2, road: 2.6, water: 3, ignoreSport: true })) continue;
           const species = pickSpecies(rand, [0.72, 0.2, 0.08]);
           const height = species === 'palm' ? 6 + rand() * 3 : 6.5 + rand() * 4.5;
           pushTree(x, z, species, height, 5, { floweringChance: 0.08 });

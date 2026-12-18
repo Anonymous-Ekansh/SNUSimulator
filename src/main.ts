@@ -21,7 +21,9 @@ import {
   type CharacterStyle,
 } from './player/character';
 import { PlayerController } from './player/controller';
-import { buildLibraryInterior } from './interiors/libraryInterior';
+import { createBuildingRegistry } from './interiors/buildings';
+import { InteriorManager } from './interiors/manager';
+import type { DoorRecord } from './interiors/builder';
 import { MultiplayerSession, type NetPlayerState } from './multiplayer/multiplayer';
 import { InputManager } from './player/input';
 import { SPAWN_POINTS, findSpawn } from './player/spawns';
@@ -233,21 +235,55 @@ async function start(): Promise<void> {
   scene.add(player.rope);
   const input = new InputManager(renderer.domElement);
 
-  // ---------------- Lazy public interior (Central Library ground floor) ----------------
-  let libraryInterior: ReturnType<typeof buildLibraryInterior> | null = null;
-  let insideLibrary = false;
-  let savedOutside = { x: 0, z: 0, yaw: 0 };
-  let interactionMode: 'library-enter' | 'library-exit' | 'sit' | 'stand' | null = null;
+  // ---------------- Enterable interiors (data-driven, lazy built) ----------------
+  const buildingRegistry = createBuildingRegistry(dataset, { libraryEntrance: world.libraryEntrance });
+  // Keep each entry prompt point on walkable ground just outside the door wall,
+  // with a clear approach in front of the gate. Shift sideways along the wall if needed.
+  for (const b of buildingRegistry) {
+    const ox = Math.sin(b.entrance.yaw), oz = Math.cos(b.entrance.yaw);
+    const lx = -oz, lz = ox;
+    const freeAt = (x: number, z: number) => collision.blockReasonStrict(x, z, 0.45) === null;
+    let chosen: { x: number; z: number } | null = null;
+    // Try the door front first, then shift along the wall and closer to the wall in tight gaps.
+    for (const pull of [0, 0.6, 1.0, 1.4]) {
+      for (const lateral of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4]) {
+        const baseX = b.entrance.x + lx * lateral - ox * pull;
+        const baseZ = b.entrance.z + lz * lateral - oz * pull;
+        const spot = collision.nearestFree(baseX, baseZ, 0.45);
+        if (Math.hypot(spot.x - baseX, spot.z - baseZ) > 0.3) continue;
+        let clear = true;
+        const reach = Math.max(1.4, 2.4 - pull);
+        for (let s = 0.25; s <= reach; s += 0.25) {
+          if (!freeAt(spot.x + ox * s, spot.z + oz * s)) { clear = false; break; }
+        }
+        if (clear) { chosen = spot; break; }
+      }
+      if (chosen) break;
+    }
+    const spot = chosen ?? collision.nearestFree(b.entrance.x, b.entrance.z, 0.45);
+    b.entrance.x = spot.x;
+    b.entrance.z = spot.z;
+  }
+  const interiors = new InteriorManager(scene, world.root, collision, player, lighting, renderer, coarse ? 1 : 2);
+  interiors.setRegistry(buildingRegistry);
+  type InteractionMode = 'enter' | 'exit' | 'sit' | 'stand' | 'door' | 'locked' | null;
+  let interactionMode: InteractionMode = null;
+  let interactionKey = '';
+  let pendingBuilding: ReturnType<typeof buildingRegistry.find> | null = null;
+  let pendingDoor: DoorRecord | null = null;
+  let indoorKey = '';
 
   function nearbySeat() {
     if (player.bike || player.flying || !player.grounded || player.rope.visible) return;
     let closest;
     let distance = 1.85;
-    const seats = insideLibrary && libraryInterior ? libraryInterior.seats : world.environment.seats;
+    const inside = interiors.isInside;
+    const seats = inside && interiors.current ? interiors.current.seats : world.environment.seats;
     for (const seat of seats) {
+      if (inside && Math.abs(seat.height - player.y) > 1.7) continue;
       const dx = player.x - seat.x, dz = player.z - seat.z;
       const d = Math.hypot(dx, dz);
-      if (d >= distance || (!insideLibrary && dx * Math.sin(seat.yaw) + dz * Math.cos(seat.yaw) < 0)) continue;
+      if (d >= distance || (!inside && dx * Math.sin(seat.yaw) + dz * Math.cos(seat.yaw) < 0)) continue;
       closest = seat;
       distance = d;
     }
@@ -256,7 +292,8 @@ async function start(): Promise<void> {
 
   function travelSpot(target: { x: number; z: number; name: string }) {
     const entry = target.name === 'Central Library' ? world.libraryEntrance
-      : target.name === 'Amphitheatre' ? world.environment.amphitheatre?.approach : undefined;
+      : target.name === 'Amphitheatre' ? world.environment.amphitheatre?.approach
+      : buildingRegistry.find((b) => b.name === target.name)?.entrance;
     // The turf is enclosed by nets. Travel to the outside of its long edge.
     const { center, halfDepth, dir } = BOX_CRICKET;
     const turf = target.name === 'Box Cricket' ? {
@@ -266,13 +303,6 @@ async function start(): Promise<void> {
     const { x, z } = entry ?? turf ?? target;
     const spot = collision.nearestFree(x, z, 0.55);
     return { ...spot, yaw: entry?.yaw ?? Math.atan2(spot.x - target.x, spot.z - target.z) };
-  }
-  function ensureInterior(): ReturnType<typeof buildLibraryInterior> {
-    if (!libraryInterior) {
-      libraryInterior = buildLibraryInterior();
-      scene.add(libraryInterior.group);
-    }
-    return libraryInterior;
   }
 
   // ---------------- Invite-only multiplayer ----------------
@@ -317,6 +347,7 @@ async function start(): Promise<void> {
   function updateRemote(dt: number): void {
     const ch = remoteState.character;
     const target = remoteState.target;
+    if (ch && interiors.isInside) ch.root.visible = false;
     if (!ch || !target) return;
     const k = 1 - Math.exp(-10 * Math.max(0.001, dt));
     const prevX = remoteState.x;
@@ -553,7 +584,11 @@ async function start(): Promise<void> {
     const camZ = -Math.cos(player.camYaw);
     const dest = ui.getDestination();
     const destDist = dest ? Math.hypot(dest.x - player.x, dest.z - player.z) : null;
+    const indoorLabel = interiors.current && interiors.currentBuilding
+      ? `${interiors.currentBuilding.name} · ${interiors.current.floorLabel(interiors.current.collision.level)}`
+      : null;
     ui.updateHud({
+      indoor: indoorLabel,
       x: player.x,
       z: player.z,
       facingX,
@@ -578,6 +613,7 @@ async function start(): Promise<void> {
       saveSettings({ spawnId });
     }
     if (!resume) {
+      if (interiors.isInside) { interiors.exit(true); refreshIndoorUi(true); }
       if (pendingPlace) {
         const target = pendingPlace;
         const spot = travelSpot(target);
@@ -621,81 +657,102 @@ async function start(): Promise<void> {
     if (!ui.coarsePointer) input.requestPointerLock();
   }
 
-  function resetInterior(): void {
-    if (!insideLibrary) return;
-    insideLibrary = false;
-    if (libraryInterior) libraryInterior.group.visible = false;
-    world.root.visible = true;
-    lighting.setInterior(false);
-    player.setCollision(collision);
+  function refreshIndoorUi(force = false): void {
+    const key = interiors.current ? `${interiors.current.id}|${interiors.current.collision.level}` : '';
+    if (!force && key === indoorKey) return;
+    indoorKey = key;
+    ui?.setIndoor(interiors.indoorInfo());
+  }
+
+  function afterInteriorChange(): void {
     interactionMode = null;
+    interactionKey = '';
+    pendingBuilding = null;
+    pendingDoor = null;
+    ui.setInteraction(null);
+    refreshIndoorUi(true);
+    input.resetTransient();
+    if (!ui.coarsePointer) input.requestPointerLock();
+  }
+
+  function resetInterior(): void {
+    if (interiors.isInside) interiors.exit(true);
+    lighting.setInterior(false);
+    interactionMode = null;
+    interactionKey = '';
+    pendingBuilding = null;
+    pendingDoor = null;
+    indoorKey = '';
     ui?.setInteraction(null);
+    ui?.setIndoor(null);
   }
 
   function updateInteraction(): void {
     if (mode !== 'explore') {
       if (interactionMode) {
         interactionMode = null;
+        interactionKey = '';
         ui.setInteraction(null);
       }
       return;
     }
-    let portal: 'library-enter' | 'library-exit' | null = null;
-    if (insideLibrary && libraryInterior) {
-      const near = Math.hypot(player.x - libraryInterior.exit.x, player.z - libraryInterior.exit.z) < 1.8;
-      portal = near ? 'library-exit' : null;
-    } else {
-      const entrance = world.libraryEntrance;
-      if (entrance && !player.flying && Math.hypot(player.x - entrance.x, player.z - entrance.z) < 6.5) {
-        portal = 'library-enter';
+    let next: InteractionMode = null;
+    let label: string | null = null;
+    pendingBuilding = null;
+    pendingDoor = null;
+    if (player.seated) {
+      next = 'stand'; label = 'Stand up';
+    } else if (interiors.isInside && interiors.current) {
+      const choice = interiors.insideInteraction();
+      if (choice?.kind === 'exit') {
+        next = 'exit'; label = choice.label;
+      } else if (choice?.kind === 'door' && choice.door) {
+        next = 'door'; label = choice.label; pendingDoor = choice.door;
+      } else if (choice?.kind === 'locked') {
+        next = 'locked'; label = choice.label;
+      } else if (nearbySeat()) {
+        next = 'sit'; label = 'Sit down';
+      }
+    } else if (!player.flying) {
+      const building = interiors.nearestEntrance(player.x, player.z);
+      if (building) {
+        next = 'enter'; label = `Enter ${building.name}`; pendingBuilding = building;
+      } else if (nearbySeat()) {
+        next = 'sit'; label = 'Sit down';
       }
     }
-    const next = player.seated ? 'stand' : portal ?? (nearbySeat() ? 'sit' : null);
-    if (next !== interactionMode) {
+    const key = next ? `${next}:${label ?? ''}` : '';
+    if (key !== interactionKey) {
+      interactionKey = key;
       interactionMode = next;
-      ui.setInteraction(next === 'stand' ? 'Stand up' : next === 'sit' ? 'Sit down' :
-        next === 'library-enter' ? 'Enter Central Library' : next === 'library-exit' ? 'Exit Central Library' : null);
+      ui.setInteraction(label);
     }
   }
 
-  function enterInterior(): void {
-    if (insideLibrary || mode !== 'explore') return;
-    const interior = ensureInterior();
-    if (player.bike) player.setBike(false);
-    savedOutside = { x: player.x, z: player.z, yaw: player.camYaw };
-    insideLibrary = true;
-    world.root.visible = false;
-    interior.group.visible = true;
-    lighting.setInterior(true);
-    player.setCollision(interior.collision);
-    player.teleport(interior.entry.x, interior.entry.z, interior.entry.yaw);
-    interactionMode = null;
-    ui.setInteraction(null);
-    ui.showToast('Central Library · ground floor');
-    input.resetTransient();
-    if (!ui.coarsePointer) input.requestPointerLock();
+  function enterInterior(buildingId?: string): boolean {
+    if (interiors.isInside || mode !== 'explore') return false;
+    const ok = interiors.enter(buildingId);
+    if (ok) afterInteriorChange();
+    return ok;
   }
 
   function leaveInterior(): void {
-    if (!insideLibrary) return;
-    insideLibrary = false;
-    if (libraryInterior) libraryInterior.group.visible = false;
-    world.root.visible = true;
-    lighting.setInterior(false);
-    player.setCollision(collision);
-    player.teleport(savedOutside.x, savedOutside.z, savedOutside.yaw);
-    interactionMode = null;
-    ui.setInteraction(null);
-    ui.showToast('Back on the library forecourt');
-    input.resetTransient();
-    if (!ui.coarsePointer) input.requestPointerLock();
+    if (!interiors.isInside) return;
+    interiors.exit();
+    afterInteriorChange();
   }
 
   function doInteract(): void {
     if (mode !== 'explore') return;
-    if (interactionMode === 'library-enter') enterInterior();
-    else if (interactionMode === 'library-exit') leaveInterior();
-    else if (interactionMode === 'stand') player.stand();
+    if (interactionMode === 'enter' && pendingBuilding) enterInterior(pendingBuilding.id);
+    else if (interactionMode === 'exit') leaveInterior();
+    else if (interactionMode === 'door' && pendingDoor) {
+      interiors.activateDoor(pendingDoor);
+      interactionKey = '';
+      updateInteraction();
+    } else if (interactionMode === 'locked') {
+      ui.showToast('Locked · staff only');
+    } else if (interactionMode === 'stand') player.stand();
     else if (interactionMode === 'sit') {
       const seat = nearbySeat();
       if (seat) player.sit(seat);
@@ -736,6 +793,7 @@ async function start(): Promise<void> {
 
   function enterFreeCamera(): void {
     if (mode === 'free') return;
+    if (interiors.isInside) { interiors.exit(true); refreshIndoorUi(true); }
     ui.closeSheet();
     ui.closeMap();
     input.setEnabled(false);
@@ -762,6 +820,7 @@ async function start(): Promise<void> {
     map,
     spawns: SPAWN_POINTS,
     input,
+    rooms: (query, insideBuilding) => interiors.searchRooms(query, insideBuilding),
     initialQuality: quality,
     initialHour: hour,
     initialSpawnId: spawnId,
@@ -781,6 +840,7 @@ async function start(): Promise<void> {
       onPauseRequest: () => pause(),
       onReturnToTitle: () => returnToTitle(),
       onVisit: (place) => {
+        if (interiors.isInside) { interiors.exit(true); refreshIndoorUi(true); }
         const spot = travelSpot(place);
         if (!collision.isFree(spot.x,spot.z,.55) || Math.hypot(spot.x-place.x,spot.z-place.z)>145) {
           ui.showToast('No clear landing nearby');
@@ -792,6 +852,7 @@ async function start(): Promise<void> {
         pushHud(0);
       },
       onSpawnTeleport: (id) => {
+        if (interiors.isInside) { interiors.exit(true); refreshIndoorUi(true); }
         const point = findSpawn(id);
         spawnId = id;
         ui.setSpawn(id);
@@ -840,6 +901,24 @@ async function start(): Promise<void> {
       onMapClose: () => closeMap(),
       onStyleChange: (next) => applyStyle(next),
       onInteract: () => doInteract(),
+      onRoomVisit: (code) => {
+        const found = interiors.travelToRoom(code);
+        if (!found) { ui.showToast(`Room “${code}” was not found in the directory`); return; }
+        if (mode === 'map') closeMap();
+        refreshIndoorUi(true);
+        refreshPlace(true);
+        pushHud(0);
+      },
+      onIndoorFloor: (level) => {
+        if (!interiors.isInside) return;
+        interiors.travelToFloor(level);
+        refreshIndoorUi(true);
+        pushHud(0);
+      },
+      onIndoorExit: () => {
+        leaveInterior();
+        if (mode === 'map') closeMap();
+      },
       onCreateInvite: async (name) => {
         localName = name.trim() || 'Student';
         clearRemote();
@@ -974,6 +1053,10 @@ async function start(): Promise<void> {
   applyQuality(quality, false);
   applyTime(hour, false);
   applyColors(colors, false);
+  interiors.onToast = (message: string) => {
+    ui.showToast(message);
+    refreshIndoorUi(true);
+  };
   ui.setSpawn(spawnId);
   ui.setPlace(null);
 
@@ -989,7 +1072,7 @@ async function start(): Promise<void> {
     if (mode === 'free') {
       controls.enabled = true;
       controls.update();
-      if (!insideLibrary) {
+      if (!interiors.isInside) {
         lighting.update(camera, controls.target);
         world.environment.update(camera, dt);
       }
@@ -1001,20 +1084,22 @@ async function start(): Promise<void> {
         camera.updateProjectionMatrix();
       }
       camera.lookAt(tmpTarget);
-      if (!insideLibrary) {
+      if (!interiors.isInside) {
         lighting.update(camera, tmpTarget);
         world.environment.update(camera, dt);
       }
     } else {
       controls.enabled = false;
       tmpTarget.set(player.x, player.y, player.z);
-      if (!insideLibrary) {
+      if (!interiors.isInside) {
         lighting.update(camera, tmpTarget);
         world.environment.update(camera, dt);
       }
     }
-    const peopleDt = (mode === 'title' || mode === 'explore') && !insideLibrary ? dt : 0;
-    people(peopleDt, camera, insideLibrary ? 0 : density.valueAsNumber / 100);
+    const insideNow = interiors.isInside;
+    if(interiors.current) interiors.current.materials.daylight.value = Math.min(1,Math.max(0,Math.min(hour-5.6,19-hour)*.72));
+    const peopleDt = (mode === 'title' || mode === 'explore') && !insideNow ? dt : 0;
+    people(peopleDt, camera, insideNow ? 0 : density.valueAsNumber / 100);
     updateRemote(dt);
     if (coarse) {
       // Keep input and camera at full rate. Refresh moving shadows more
@@ -1071,20 +1156,32 @@ async function start(): Promise<void> {
       drawScene(dt);
     } else if (mode === 'explore') {
       player.update(dt, input);
-      if (!insideLibrary && player.grounded && player.y === 0) {
+      interiors.update();
+      if (!interiors.isInside) {
+        // Walk into a building gate to enter; walls still block movement.
+        if (!player.flying && player.grounded) {
+          const gate = interiors.autoEnter();
+          if (gate) enterInterior(gate.id);
+        }
+      } else if (interiors.atExit()) {
+        leaveInterior();
+      }
+      if (interiors.isInside) {
+        refreshIndoorUi();
+      } else if (player.grounded && player.y === 0) {
         const index = world.environment.index;
         character.root.position.y = index.pathClearance(player.x,player.z,false) <= 0 ? .215
           : index.pathClearance(player.x,player.z,true) <= 0 ? .17 : .04;
       }
       player.updateCamera(dt);
       updateInteraction();
-      if (!insideLibrary && multiplayer.connected) {
+      if (!interiors.isInside && multiplayer.connected) {
         multiplayer.sendState({ name: localName, x: player.x, y: player.y, z: player.z,
           facing: player.facing, camYaw: player.camYaw, bike: player.bike, seated: player.seated, speed: player.speed,
           colors, style });
       }
       placeAccum += dt;
-      if (placeAccum > 0.18 && !insideLibrary) refreshPlace();
+      if (placeAccum > 0.18 && !interiors.isInside) refreshPlace();
       pushHud(dt);
       drawScene(dt);
     } else if (!coarse || mode === 'free' || now - lastMenuRender >= 80) {
@@ -1126,9 +1223,21 @@ async function start(): Promise<void> {
     onInteract: () => doInteract(),
     libraryEntrance: world.libraryEntrance,
     interior: {
-      get inside() { return insideLibrary; },
-      enter: () => enterInterior(),
+        get inside() { return interiors.isInside; },
+      enter: (id?: string) => enterInterior(id),
       exit: () => leaveInterior(),
+      buildings: () => buildingRegistry.map((b) => ({ id: b.id, name: b.name, entrance: b.entrance })),
+      current: () => interiors.indoorInfo(),
+      debug: () => interiors.current ? {
+        entry: interiors.current.entry, exit: interiors.current.exit, stats: interiors.current.stats,
+        doors: interiors.current.doors.length, seats: interiors.current.seats.length,
+        rooms: interiors.current.rooms.map((r) => ({ code: r.code, kind: r.kind, level: r.level, x: r.x, z: r.z, doorX: r.doorX, doorZ: r.doorZ })),
+        doorsList: interiors.current.doors.map((door) => ({ id: door.id, label: door.label, level: door.level, open: door.open, locked: door.locked })),
+        collision: interiors.current.collision,
+        toggleDoor: (id: number) => interiors.current?.toggleDoor(id),
+      } : null,
+      travelToFloor: (level: number) => interiors.travelToFloor(level),
+      travelToRoom: (code: string) => interiors.travelToRoom(code),
     },
     multiplayer: {
       host: (name: string) => { localName = name.trim() || 'Student'; return multiplayer.host(localName); },

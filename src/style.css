@@ -180,6 +180,43 @@ kbd {
   border: 1px solid #ffffff22; opacity: 0; transition: opacity .3s;
 }
 .place-banner.visible { opacity: 1; }
+/* ---------- Indoor HUD, floor chips and building panel ---------- */
+.indoor-bar {
+  position: absolute; top: calc(var(--top) + 48px); left: calc(var(--left) + 48px);
+  display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-radius: 7px;
+  background: #252b24e6; border: 1px solid #ffffff22; color: #fffaf2; pointer-events: auto;
+  max-width: min(360px, calc(100% - var(--right) - var(--left) - 158px));
+}
+.indoor-bar.hidden, .indoor-panel.hidden { display: none; }
+.indoor-bar-title { display: flex; align-items: baseline; gap: 8px; }
+.indoor-bar-title .eyebrow { color: #e5d5b7; }
+.indoor-bar-title strong { font: 17px/1.15 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.indoor-bar-title span:last-child { font-size: 11px; color: #d8d2c4; white-space: nowrap; }
+.indoor-floors { display: flex; flex-wrap: wrap; gap: 4px; }
+.indoor-floor {
+  padding: 5px 8px; border-radius: 4px; border: 1px solid #ffffff40; background: transparent;
+  color: #fffaf2; font: 600 10px/1 var(--sans); cursor: pointer;
+}
+.indoor-floor:hover { background: #ffffff22; }
+.indoor-floor.active { background: var(--crimson); border-color: var(--crimson); }
+.indoor-panel {
+  padding: 9px 10px; background: #fffdf8; border: 1px solid var(--line); border-left: 3px solid var(--crimson);
+  border-radius: 5px; display: grid; gap: 7px;
+}
+.indoor-panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.indoor-panel-head strong { font: 600 14px/1.2 var(--serif); }
+.indoor-panel-head span { font-size: 11px; color: var(--muted); }
+.indoor-panel .indoor-floor { border-color: var(--line); color: var(--ink); background: var(--paper); }
+.indoor-panel .indoor-floor.active { background: var(--ink); border-color: var(--ink); color: #fffaf2; }
+.indoor-rooms { display: grid; gap: 3px; max-height: 150px; overflow-y: auto; }
+.indoor-room {
+  display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 6px 7px; border: 1px solid transparent;
+  border-radius: 4px; background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+}
+.indoor-room:hover { background: var(--paper-2); border-color: var(--line); }
+.indoor-room strong { font: 600 11px/1.2 var(--sans); color: var(--crimson); min-width: 42px; }
+.indoor-room span { font-size: 11px; color: var(--muted); }
+.touch .indoor-bar { top: calc(var(--top) + 56px); }
 .place-mode { display: flex; gap: 8px; }
 .place-mode .eyebrow { font: 500 9px var(--sans); letter-spacing: 1.5px; color: #e5d5b7; }
 .place-banner strong { display: block; font: 23px/1.12 var(--serif); }
@@ -607,3 +644,19 @@ html, body, #app { overscroll-behavior: none; }
   top: var(--visible-offset, 0px);
   height: var(--visible-height, 100dvh);
 }
+
+/* Indoor wayfinding shares the campus map's pan and zoom controls. */
+.map-side:has(.indoor-panel:not(.hidden)) { overscroll-behavior: contain; }
+.map-side:has(.indoor-panel:not(.hidden)) :is(.map-chips,.guide-card) { display:none; }
+.map-side .indoor-panel { flex: none; }
+.indoor-panel .indoor-room { min-height: 36px; }
+.touch .indoor-bar { left: var(--left); max-width: min(330px, calc(100% - var(--left) - var(--right) - 54px)); padding: 6px 8px; }
+.touch .indoor-floor { min-width: 40px; min-height: 40px; }
+.touch .indoor-bar-title .eyebrow { display: none; }
+.touch .indoor-rooms { max-height: 132px; overscroll-behavior: contain; }
+.touch .indoor-panel .indoor-room { min-height: 44px; }
+@media (max-height: 510px) {
+  .touch .indoor-bar { top: calc(var(--top) + 44px); }
+  .touch .indoor-bar .indoor-floors { display:none; }
+}
+.hud .place-banner[hidden] { display: none; }

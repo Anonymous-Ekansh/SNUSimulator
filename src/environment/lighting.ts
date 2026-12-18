@@ -370,9 +370,9 @@ export function createLightingRig(
     sky.visible = !interior;
     if (interior) {
       // Warm, dim ambient so the interior point lights and fixtures read clearly.
-      hemisphere.intensity = 0.34;
-      hemisphere.color.setHex(0xffe8cf);
-      hemisphere.groundColor.setHex(0x5b4c40);
+      hemisphere.intensity = 1.54;
+      hemisphere.color.setHex(0xfff6ed);
+      hemisphere.groundColor.setHex(0xbab6ae);
       sun.intensity *= 0.05;
       renderer.toneMappingExposure = 1.05;
       (scene.fog as THREE.FogExp2).density = 0.00001;

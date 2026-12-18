@@ -27,7 +27,16 @@ export interface DevEnvironmentControls {
   openSheet?(name: SheetName): void;
   onInteract?(): void;
   libraryEntrance?: { x: number; z: number; yaw: number };
-  interior?: { enter(): void; exit(): void; readonly inside: boolean };
+  interior?: {
+    enter(id?: string): boolean | void;
+    exit(): void;
+    readonly inside: boolean;
+    buildings?(): { id: string; name: string; entrance: { x: number; z: number; yaw: number } }[];
+    current?(): import('../interiors/manager').IndoorInfo | null;
+    debug?(): unknown;
+    travelToFloor?(level: number): boolean;
+    travelToRoom?(code: string): import('../interiors/manager').RoomSearchResult | null;
+  };
   multiplayer?: {
     host(name: string): Promise<string>;
     join(code: string, name: string): Promise<string>;
@@ -86,8 +95,12 @@ export function installDevTools(
     openSheet(name: SheetName) { env?.openSheet?.(name); renderFrame(); },
     interact() { env?.onInteract?.(); renderFrame(); },
     libraryEntrance: env?.libraryEntrance ?? null,
-    interiorState() { return env?.interior ? { inside: env.interior.inside } : null; },
-    enterInterior() { env?.interior?.enter(); renderFrame(); return env?.interior?.inside ?? false; },
+    interiorState() { return env?.interior ? { inside: env.interior.inside, current: env.interior.current?.() ?? null } : null; },
+    interiorDebug() { return env?.interior?.debug?.() ?? null; },
+    interiorBuildings() { return env?.interior?.buildings?.() ?? []; },
+    enterInterior(id?: string) { env?.interior?.enter(id); renderFrame(); return env?.interior?.inside ?? false; },
+    travelToRoom(code: string) { const r = env?.interior?.travelToRoom?.(code); renderFrame(); return r ?? null; },
+    travelToFloor(level: number) { const r = env?.interior?.travelToFloor?.(level); renderFrame(); return r ?? false; },
     exitInterior() { env?.interior?.exit(); renderFrame(); return env?.interior?.inside ?? false; },
     multiplayer: env?.multiplayer ?? null,
     enterFreeCamera() {

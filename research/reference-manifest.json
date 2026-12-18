@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17",
+  "generated": "2026-12-18",
   "policy": "Reference photos, proprietary map imagery and videos are not shipped as game assets.",
   "sources": [
     {
@@ -179,6 +179,203 @@
       "sha256": "526263f2eba6f961997e165fc120c527ca5c7db87284a4d60c5bf08af5f4165d",
       "rights": "Reference only; redistribution rights not asserted",
       "inspected": true
+    },
+    {
+      "id": "local-hostel-corridor",
+      "type": "user_provided_photo",
+      "path": "research/photos/hostelcorridor.webp",
+      "sha256": "d3fe30173c0b5e0b40da8745607e65e158a51b9a5fa048189c6f27a9a54f62f5",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true,
+      "used_for": [
+        "interior architecture",
+        "materials and furniture"
+      ],
+      "observations": "Cream corridor with teal border bands, ceiling beams and recessed strip lights; door handles and number plates on room doors."
+    },
+    {
+      "id": "local-dining-hall",
+      "type": "user_provided_photo",
+      "path": "research/photos/dininghall.webp",
+      "sha256": "4906d946a1f5bfb3d59bfcefd90aef9ef6c3d4efdbf6429414613c82e6d6fba8",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true,
+      "used_for": [
+        "interior architecture",
+        "materials and furniture"
+      ],
+      "observations": "Dining hall with steel roof trusses, pendant lamps, long tables and blue chairs."
+    },
+    {
+      "id": "local-uac-canteen",
+      "type": "user_provided_photo",
+      "path": "research/photos/uacinsidecanteen.webp",
+      "sha256": "0d330cc6e3ba01dda2f1e493ef56d251d91bb6fc35146fb2f7f32ee2e6e19319",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true,
+      "used_for": [
+        "interior architecture",
+        "materials and furniture"
+      ],
+      "observations": "Food court with generic outlets, yellow chairs and round pendant lamps. Not used with real brand names."
+    },
+    {
+      "id": "local-academic-block",
+      "type": "user_provided_photo",
+      "path": "research/photos/AcademicBlock.png",
+      "sha256": "10be239cd26a3e036acc07d44e90070830b5dd8d6f990a12ab2e0f3a657294f5",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true,
+      "used_for": [
+        "interior architecture",
+        "materials and furniture"
+      ],
+      "observations": "Academic block atrium with white multi-storey walls, geometric metal railings, mural and stair landings."
+    },
+    {
+      "id": "local-academic-block-front",
+      "type": "user_provided_photo",
+      "path": "research/photos/AcademicBlockFront.png",
+      "sha256": "ac04952c2c4f0bee9ed7ea36b202ab0fecd85a9d41ad90768857e50320ba998a",
+      "rights": "Reference only; redistribution rights not asserted",
+      "inspected": true,
+      "used_for": [
+        "interior architecture",
+        "materials and furniture"
+      ],
+      "observations": "Academic block entrance frontage reference."
+    },
+    {
+      "id": "ref-lecture-hall",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Large tiered lecture hall: curved wooden desks with grey supports, black chairs, green chalkboard, podium, ceiling fans and panels.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-electronics-lab",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Teaching electronics lab: practical benches, PCs/monitors, oscilloscopes, blue stools, cabinets, exposed ceiling services.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-standard-classroom",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Standard classroom: white rectangular desks, grey chairs, wood wall panels, whiteboard/projector screen, ceiling cassette AC units.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-g-auditorium",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "G Block auditorium: raised wooden stage, central screen, black curtains, dark tiered seats, side aisles, truss lighting and speakers.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-research-lab",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Research laboratory: blue and white cabinets, black countertops, sinks, equipment shelves, glassware and white tiled floor.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-academic-atrium",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Academic corridor/atrium: white multi-storey walls, geometric metal railings, mural, notice boards and stair landings.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-gym",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Gym interior: timber floor, red ceiling panels with round lights, equipment racks, benches, exposed ducts.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-library-reading",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Library reading area: white tables with green dividers, green/black chairs, carpet tiles, columns, shelving and light-backed desks.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-hostel-door",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "interior reconstruction"
+      ],
+      "observations": "Hostel room door with metal pull handle, number plate 323, cream walls and dark skirting.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-g-exterior-front",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "exterior reconstruction"
+      ],
+      "observations": "G Block from the canopies / B Block side: beige stone cladding, open stair frame, blue curtain wall, ribbon windows, lamp posts and lawn.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
+    },
+    {
+      "id": "ref-g-exterior-rear",
+      "type": "chat_attachment_reference",
+      "path": ".cloud-attachments (chat attachment, not shipped)",
+      "rights": "Reference only; not redistributed",
+      "inspected": true,
+      "used_for": [
+        "exterior reconstruction"
+      ],
+      "observations": "G Block corner view: stone cladding joints, dark G letter high on the corner wall, tall paired windows, deep projecting roof slabs with slatted screens and stepped right wing.",
+      "confidence": "confirmed as user-supplied design reference; architectural details inferred"
     }
   ]
 }

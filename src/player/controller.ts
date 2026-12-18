@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BlockReason, CollisionWorld } from './collisionWorld';
 import type { InteriorCollision } from './interiorCollision';
+import type { OrientedMultiFloorCollision } from '../interiors/collision';
 import type { Seat } from '../environment/requests';
 import type { CharacterHandle } from './character';
 import { terrainHeight } from './terrain';
@@ -166,7 +167,7 @@ export class PlayerController {
   blocked: BlockReason = null;
 
   private readonly camera: THREE.PerspectiveCamera;
-  private collision: CollisionWorld | InteriorCollision;
+  private collision: CollisionWorld | InteriorCollision | OrientedMultiFloorCollision;
   private stepPhase = 0;
   sensitivity = 1;
   pace = 1;
@@ -174,7 +175,7 @@ export class PlayerController {
   private fov = THIRD_PERSON_FOV;
   private readonly lookTarget = new THREE.Vector3();
 
-  constructor(camera: THREE.PerspectiveCamera, collision: CollisionWorld | InteriorCollision, character: CharacterHandle) {
+  constructor(camera: THREE.PerspectiveCamera, collision: CollisionWorld | InteriorCollision | OrientedMultiFloorCollision, character: CharacterHandle) {
     this.rope.visible = false;
     this.rope.frustumCulled = false;
     this.camera = camera;
@@ -185,7 +186,7 @@ export class PlayerController {
   }
 
   /** Swap the active collision model, for example when entering an interior. */
-  setCollision(next: CollisionWorld | InteriorCollision): void {
+  setCollision(next: CollisionWorld | InteriorCollision | OrientedMultiFloorCollision): void {
     this.collision = next;
   }
 
@@ -443,7 +444,9 @@ export class PlayerController {
     let camX = this.x + backX * cosP * dist;
     let camZ = this.z + backZ * cosP * dist;
     let camY = targetY + sinP * dist;
-    const floor = this.collision.groundHeight(camX, camZ, terrainHeight(camX, camZ)) + 0.4;
+    // A camera behind the player may be on a different tread.
+    const floor = ('cameraGround' in this.collision ? this.collision.cameraGround(camX,camZ)
+      : this.collision.groundHeight(camX, camZ, terrainHeight(camX, camZ))) + 0.4;
     if (camY < floor) camY = floor;
     this.camera.position.set(camX, camY, camZ);
     this.lookTarget.set(this.x, targetY + 0.12, this.z);

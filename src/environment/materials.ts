@@ -329,6 +329,18 @@ export function createMaterialLibrary(): MaterialLibrary {
   const slabTile = slabPavingTexture();
   const roadTile = asphaltTexture();
   const waterTile = waterTexture();
+  // Reuse the animated ripple tile for relief. Sample the sky at a grazing
+  // angle without allocating a mirror camera or a reflection framebuffer.
+  const water = new THREE.MeshStandardMaterial({
+    color:0x406863,map:waterTile,bumpMap:waterTile,bumpScale:.09,roughness:.31,metalness:.03,
+  });
+  water.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.58,1.74,2.1),rim*.68);
+      #include <opaque_fragment>
+    `);
+  };
   const impostorTile = treeImpostorTexture();
 
   const tealGlass = new THREE.MeshStandardMaterial({
@@ -401,13 +413,7 @@ export function createMaterialLibrary(): MaterialLibrary {
     lawn: new THREE.MeshStandardMaterial({ color: 0x899958, map: lawnTile, roughness: 1 }),
     denseGreen: new THREE.MeshStandardMaterial({ color: 0x65774c, map: denseTile, roughness: 1 }),
     wetland: new THREE.MeshStandardMaterial({ color: 0x797a52, map: denseTile, roughness: 1 }),
-    water: new THREE.MeshStandardMaterial({
-      color: 0x3f727b,
-      map: waterTile,
-      roughness: 0.2,
-      metalness: 0.05,
-    }),
-
+    water,
     hedge: bushMaterial(),
     shrub: bushMaterial(),
     vertexVegetation: bushMaterial(),
