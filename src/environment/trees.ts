@@ -190,6 +190,40 @@ function palmSimple(): THREE.BufferGeometry {
   return mergeColored(parts);
 }
 
+/**
+ * Mid-distance broadleaf silhouettes use a handful of irregular leaf masses
+ * instead of intersecting flat cards. They retain gaps around the trunk and
+ * share one instanced draw per species, so this improves the campus skyline
+ * without adding per-tree objects or draw calls.
+ */
+function clusteredCanopy(tall: boolean): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [
+    limb([0, 0, 0], [0.008, 0.25, 0], 0.029),
+    limb([0.008, 0.24, 0], [-0.006, 0.51, 0.004], 0.019),
+    limb([-0.006, 0.49, 0.004], [0.004, 0.77, 0], 0.012),
+  ];
+  const clusters: [number, number, number, number][] = tall
+    ? [[0, 0.82, 0, 0.17], [-0.1, 0.65, 0.01, 0.16], [0.1, 0.61, -0.04, 0.16], [0, 0.46, 0.03, 0.13]]
+    : [[0, 0.72, 0, 0.24], [-0.16, 0.64, 0.02, 0.22], [0.16, 0.65, -0.04, 0.22], [-0.08, 0.53, -0.15, 0.2], [0.09, 0.52, 0.15, 0.2], [0, 0.49, 0, 0.19]];
+  const palette = tall
+    ? [0x4a6043, 0x536b49, 0x40563c, 0x5d704c]
+    : [0x4a603e, 0x566d46, 0x42583a, 0x60764b, 0x4e6640];
+  clusters.forEach(([x, y, z, radius], i) => {
+    const geometry = new THREE.IcosahedronGeometry(1, 1);
+    const position = geometry.attributes.position;
+    for (let vertex = 0; vertex < position.count; vertex += 1) {
+      const px = position.getX(vertex), py = position.getY(vertex), pz = position.getZ(vertex);
+      const ripple = 1 + 0.075 * Math.sin(px * 9 + py * 7 + pz * 5 + i * 2.3);
+      position.setXYZ(vertex, px * ripple, py * ripple, pz * ripple);
+    }
+    geometry.computeVertexNormals();
+    geometry.scale(radius * (tall ? 0.77 : 1.15), radius * (tall ? 1.65 : 0.9), radius * (tall ? 0.77 : 1.15));
+    geometry.translate(x, y, z);
+    parts.push(paintGeometry(geometry, palette[i % palette.length]));
+  });
+  return mergeColored(parts);
+}
+
 // Apply the same small lean to trunk and crown across all detail levels.
 function orientTree(dummy: THREE.Object3D, yaw:number){
   dummy.updateMatrix();
@@ -606,8 +640,8 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     palm: palmDetail(),
   };
   const simpleGeo: Record<TreeSpecies, THREE.BufferGeometry> = {
-    broadleaf: impostorGeometry(.98, true),
-    tall: impostorGeometry(.49, true),
+    broadleaf: clusteredCanopy(false),
+    tall: clusteredCanopy(true),
     palm: palmSimple(),
   };
   const counts: Record<TreeSpecies, number> = { broadleaf: 0, tall: 0, palm: 0 };
@@ -652,7 +686,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     near.frustumCulled = false;
     near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     near.setColorAt(0, white);
-    const far = new THREE.InstancedMesh(simpleGeo[species], species === 'palm' ? bark : materials.impostor, Math.max(1, max));
+    const far = new THREE.InstancedMesh(simpleGeo[species], bark, Math.max(1, max));
     far.name = `trees-${species}-simple`;
     far.castShadow = !view;
     far.receiveShadow = false;

@@ -1,6 +1,6 @@
 # Visual polish checkpoint — night readability
 
-This pass adjusts the shared nighttime fill light, window glow, and sky star contrast. It also raises the player sphere mesh resolution for close third-person views. It does not change campus placement, building geometry, interiors, controls, or collision.
+This visual checkpoint adjusts shared nighttime fill light, window glow, and sky star contrast; raises the player sphere mesh resolution for close third-person views; and replaces the middle-distance flat tree cards with clustered canopy meshes. Campus placement, building footprints, interiors, controls, and collision remain unchanged.
 
 ## Reproduction
 
@@ -10,13 +10,13 @@ Run `npx playwright test tests/visual-design.spec.ts`. The test writes the `desi
 
 | View | Before (ms) | After (ms) | Calls | Triangles | WebGL error |
 |---|---:|---:|---:|---:|---:|
-| Spawn | 11.22 | 4.44 | 57 | 695,885 | 0 |
-| Library | 12.06 | 5.90 | 60 | 706,393 | 0 |
-| Central Vista | 12.95 | 10.00 | 74 | 714,737 | 0 |
-| Lake | 8.18 | 7.28 | 47 | 532,579 | 0 |
-| Night | 15.70 | 11.20 | 90 | 712,417 | 0 |
+| Spawn | 11.22 | 4.75 | 57 | 968,535 | 0 |
+| Library | 12.06 | 6.64 | 60 | 965,693 | 0 |
+| Central Vista | 12.95 | 11.45 | 74 | 995,377 | 0 |
+| Lake | 8.18 | 7.08 | 47 | 751,389 | 0 |
+| Night | 15.70 | 9.95 | 90 | 992,367 | 0 |
 
-These are fixed render samples and are sensitive to shared host load; the per-view values are regression signals rather than a physical-device performance claim. The night capture shows more readable façade and ground detail, with a sparser star field. No material regressions were observed in the daylight or interior captures.
+These are fixed render samples and are sensitive to shared host load; the per-view values are regression signals rather than a physical-device performance claim. The revised campus captures use rounded, clustered tree silhouettes at mid distance and preserve the existing near/detail and far/impostor tiers. The scene remains below 100 draw calls and one million triangles in each captured view. The night capture shows more readable façade and ground detail, with a sparser star field. No material regressions were observed in interiors.
 
 ## Remaining visual discrepancy
 
