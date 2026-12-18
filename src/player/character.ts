@@ -135,7 +135,9 @@ function sphere(
   sy = 1,
   sz = 1,
 ): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(r, 9, 6);
+  // Smooth organic forms hold up in close third-person views without materially
+  // changing the character's small contribution to the scene triangle budget.
+  const g = new THREE.SphereGeometry(r, 18, 12);
   g.scale(sx, sy, sz);
   g.translate(x, y, z);
   return paintGeometry(g, hex);

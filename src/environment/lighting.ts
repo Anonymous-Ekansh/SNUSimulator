@@ -48,11 +48,12 @@ const NIGHT: SkyKey = {
   hour: 0,
   sunMul: 0,
   moonMul: 0.95,
-  hemi: 0.72,
+  // Keep campus elevations legible after the direct sun has gone below the horizon.
+  hemi: 1.48,
   sunColor: 0xfff0d8,
   moonColor: 0xa8c0ea,
-  hemiSky: 0x3a5182,
-  hemiGround: 0x161c26,
+  hemiSky: 0x7384a5,
+  hemiGround: 0x51515b,
   skyTop: 0x0a1836,
   skyMid: 0x1a315f,
   horizon: 0x2c4675,
@@ -118,9 +119,9 @@ const KEYFRAMES: SkyKey[] = [
     fogDensity: 0.00032, exposure: 1.07, night: 0.35, emissive: 0.55,
   },
   {
-    ...NIGHT, hour: 19.0, sunMul: 0, moonMul: 0.5, hemi: 0.58,
+    ...NIGHT, hour: 19.0, sunMul: 0, moonMul: 0.5, hemi: 1.42,
     moonColor: 0xa8c0ea,
-    hemiSky: 0x4b5c8f, hemiGround: 0x1f2029,
+    hemiSky: 0x7887a5, hemiGround: 0x50515b,
     skyTop: 0x172b58, skyMid: 0x3a4f86, horizon: 0x7d6f8b, glow: 0xa87a7a,
     fogDensity: 0.00032, exposure: 1.16, night: 0.82, emissive: 0.9,
   },
@@ -218,9 +219,10 @@ void main() {
   if (stars > 0.01 && d.y > 0.03) {
     vec2 sp = d.xz / (d.y + 0.4) * 170.0;
     vec2 cell = floor(sp);
-    float star = step(0.9978, hash21(cell));
-    float twinkle = 0.55 + 0.45 * hash21(cell + 7.3);
-    sky += vec3(0.72, 0.8, 1.0) * star * twinkle * stars * smoothstep(0.03, 0.3, d.y) * 0.85;
+    // Sparse, restrained points read as distant stars instead of pixel noise.
+    float star = step(0.9992, hash21(cell));
+    float twinkle = 0.72 + 0.18 * hash21(cell + 7.3);
+    sky += vec3(0.72, 0.8, 1.0) * star * twinkle * stars * smoothstep(0.03, 0.3, d.y) * 0.48;
   }
   gl_FragColor = vec4(sky, 1.0);
   #include <tonemapping_fragment>
@@ -371,8 +373,9 @@ export function createLightingRig(
     env.direction.copy(activeDir);
     env.day.value=1-night;
     env.lamps.value=emissive;
-    materials.darkGlass.emissiveIntensity = 0.13 * emissive;
-    materials.tealGlass.emissiveIntensity = 0.08 * emissive;
+    // Window glow reads as occupied campus interiors without adding per-window lights.
+    materials.darkGlass.emissiveIntensity = 0.21 * emissive;
+    materials.tealGlass.emissiveIntensity = 0.14 * emissive;
     materials.lampGlass.emissiveIntensity = 2.6 * emissive;
     materials.lampGlow.opacity = 0.5 * emissive;
     sky.visible = !interior;
