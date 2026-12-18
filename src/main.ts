@@ -1,3 +1,4 @@
+import { storefront } from './landmarks/storefronts';
 import { walkers } from './environment/walkers';
 import { bindAmbience } from './environment/ambience';
 import * as THREE from 'three';
@@ -239,6 +240,11 @@ async function start(): Promise<void> {
   // ---------------- Enterable interiors (data-driven, lazy built) ----------------
   const buildingRegistry = createBuildingRegistry(dataset, { libraryEntrance: world.libraryEntrance });
   connectEntrances(buildingRegistry,world.environment.index.buildings,world.entrances,collision);
+  for (const b of buildingRegistry) {
+    if (b.id !== 'shopping-arcade' && b.id !== 'auctus-supermarket') continue;
+    const shape = world.environment.index.buildings.find(s => s.id === b.footprintId);
+    if (shape) world.root.add(storefront(shape, b.entrance, b.floorHeight - 0.3, world.materials.vertexProps));
+  }
   const interiors = new InteriorManager(scene, world.root, collision, player, lighting, renderer, coarse ? 1 : 2);
   interiors.setRegistry(buildingRegistry);
   type InteractionMode = 'enter' | 'exit' | 'sit' | 'stand' | 'door' | 'locked' | null;

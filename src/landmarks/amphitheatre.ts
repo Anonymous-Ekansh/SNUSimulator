@@ -1,17 +1,25 @@
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
-import { footprintFrame, pointInPoly, type PolyShape } from '../environment/spatial';
+import {
+  bboxOfRings,
+  distToSegment,
+  footprintDistance,
+  footprintFrame,
+  type LandscapeIndex,
+  type PolyShape,
+} from '../environment/spatial';
 import type { LandscapeRequests } from '../environment/requests';
 import { flatPolygonGeometry } from '../world/geometry';
 import { PhotoModel } from './photoModel';
 
-// Photo estimates fitted to the D-shaped OSM way. Local +Z faces the
+// Retain the original stage centre and aisle orientation from the mapped
 // straight edge, with angles measured from the centre of the stair aisle.
-const FLOOR = 0.12;
+// Clear the existing 0.215 m pedestrian paving where it meets the aisles.
+const FLOOR = 0.23;
 const RISE = 0.39;
 const ROWS = 7;
 const AISLE = 0.116;
-const END = Math.PI * 0.57;
+
 const DECK = FLOOR + 0.34;
 
 export class Amphitheatre {
@@ -24,7 +32,10 @@ export class Amphitheatre {
   private readonly cos: number;
   private readonly sin: number;
 
-  constructor(readonly shape: PolyShape) {
+  readonly shape: PolyShape;
+  readonly sectors: [number, number][] = [];
+
+  constructor(shape: PolyShape, index: LandscapeIndex) {
     const frame = footprintFrame(shape.rings[0]);
     // Orient the inward normal using the average of the mapped vertices.
     const a = shape.rings[0][frame.longestEdge];
@@ -37,10 +48,57 @@ export class Amphitheatre {
     this.sin = Math.sin(this.yaw);
     const inset = frame.halfV * 0.48;
     this.centre = [x - inset * this.sin, z - inset * this.cos];
-    this.stage = inset * 0.85;
+    // User-confirmed full circle. Estimate the largest clear radius inside
+    // the surrounding road and buildings, leaving a pedestrian margin.
+    const [cx, cz] = this.centre;
+    let clearance = Math.min(...index.buildings.map((b) => footprintDistance(b, cx, cz)));
+    for (const seg of index.roadSegments) {
+      clearance = Math.min(clearance, distToSegment(cx, cz, seg.ax, seg.az, seg.bx, seg.bz) - seg.hw);
+    }
+    const parking = Math.min(...index.parking.map((p) => footprintDistance(p, cx, cz)));
+    this.outer = Math.min(clearance - 1.5, parking - 0.25);
+    this.stage = (this.outer * (0.48 * 0.85)) / (1.52 * 0.95);
     this.first = this.stage * 1.57;
-    this.outer = (frame.halfV * 2 - inset) * 0.95;
     this.tread = (this.outer - this.first) / ROWS;
+    const rim = Array.from({ length: 128 }, (_, i) => this.point((i * Math.PI) / 64, this.outer));
+    rim.push(rim[0]);
+    const rings = [rim];
+    this.shape = { ...shape, rings, bbox: bboxOfRings(rings), area: Math.PI * this.outer ** 2 };
+
+    // Intersect the path centreline with the rim. Both cuts lead through
+    // the tiers at plaza level so walkers can enter from either direction.
+    const gaps: [number, number][] = [];
+    for (const seg of index.pathSegments) {
+      const dx = seg.bx - seg.ax,
+        dz = seg.bz - seg.az;
+      const len = Math.hypot(dx, dz);
+      if (!len) continue;
+      const u = dx / len,
+        v = dz / len;
+      const along = (cx - seg.ax) * u + (cz - seg.az) * v;
+      const across = (cx - seg.ax) * v - (cz - seg.az) * u;
+      if (Math.abs(across) >= this.outer) continue;
+      const delta = Math.sqrt(this.outer ** 2 - across ** 2);
+      for (const t of [along - delta, along + delta]) {
+        if (t < 0 || t > len) continue;
+        const angle = this.angle(seg.ax + t * u - cx, seg.az + t * v - cz);
+        const half = Math.max(AISLE, Math.asin(seg.hw / this.outer));
+        gaps.push([angle - half, angle + half]);
+      }
+    }
+    let from = AISLE;
+    for (const [a, b] of gaps.sort((l, r) => l[0] - r[0])) {
+      if (a > from) this.sectors.push([from, a]);
+      from = Math.max(from, b);
+    }
+    this.sectors.push([from, 2 * Math.PI - AISLE]);
+  }
+
+  private angle(dx: number, dz: number) {
+    return (
+      (Math.atan2(dx * this.cos - dz * this.sin, -dx * this.sin - dz * this.cos) + 2 * Math.PI) %
+      (2 * Math.PI)
+    );
   }
 
   point(angle: number, radius: number): Position2 {
@@ -59,12 +117,13 @@ export class Amphitheatre {
     const dx = x - this.centre[0],
       dz = z - this.centre[1];
     const r = Math.hypot(dx, dz);
-    if (r > this.outer + 5 || !pointInPoly(this.shape, x, z)) return 0;
+    if (r > this.outer) return 0;
     if (r <= this.stage) return DECK;
-    const angle = Math.abs(Math.atan2(dx * this.cos - dz * this.sin, -dx * this.sin - dz * this.cos));
-    if (r < this.first || r >= this.outer || angle > END) return FLOOR;
-    const row = (r - this.first) / this.tread;
-    if (angle < AISLE) return FLOOR + ((Math.floor(row * 2) + 1) * RISE) / 2;
+    if (r < this.first) return FLOOR;
+    const angle = this.angle(dx, dz);
+    const row = Math.min(ROWS - 0.001, (r - this.first) / this.tread);
+    if (Math.min(angle, 2 * Math.PI - angle) < AISLE) return FLOOR + ((Math.floor(row * 2) + 1) * RISE) / 2;
+    if (!this.sectors.some(([a, b]) => angle >= a && angle <= b)) return FLOOR;
     return FLOOR + (Math.floor(row) + 1) * RISE + ((row % 1) * this.tread < 0.4 ? 0.055 : 0);
   }
 }
@@ -133,11 +192,13 @@ export function buildAmphitheatre(plan: Amphitheatre, material: THREE.Material, 
   const floor = flatPolygonGeometry(plan.shape.rings, FLOOR);
   floor.translate(-centre[0], 0, -centre[1]).rotateY(-yaw);
   model.add(floor, 0xc9bfb3);
+  // Close the plinth at the two walk-in cuts.
+  arcs.band(outer - 0.03, outer, 0, 2 * Math.PI, FLOOR - 0.001, shadow, 128, 0);
 
-  // Paving rings stop at the straight boundary behind the circular deck.
+  // Concentric joints around the enlarged deck.
   for (let i = 0; i < 9; i++) {
-    const r = stage + 0.1 + i * 0.22;
-    const angle = Math.acos(-Math.min(1, stage / 0.85 / r));
+    const r = stage + ((i + 1) * (first - stage)) / 10;
+    const angle = Math.PI;
     arcs.band(r, r + 0.016, -angle, angle, FLOOR + 0.008, 0x928981, 90);
   }
   const disc = (r: number, y: number, h: number, tint: number) => {
@@ -186,12 +247,11 @@ export function buildAmphitheatre(plan: Amphitheatre, material: THREE.Material, 
   for (let row = 0; row < ROWS; row++) {
     const r = first + row * tread,
       y = FLOOR + RISE * (row + 1);
-    for (const side of [-1, 1]) {
-      const from = side < 0 ? -END : AISLE,
-        to = side < 0 ? -AISLE : END;
-      arcs.band(r, r + tread, from, to, y, stone, 32, FLOOR, shadow);
+    for (const [from, to] of plan.sectors) {
+      const segments = Math.ceil((to - from) * 13);
+      arcs.band(r, r + tread, from, to, y, stone, segments, FLOOR, shadow);
       // Inset dark boards on the leading edge, split at the stair opening.
-      arcs.band(r - 0.015, r + 0.4, from, to, y + 0.042, 0x543f35, 32, y);
+      arcs.band(r - 0.015, r + 0.4, from, to, y + 0.042, 0x543f35, segments, y);
       for (let j = 0; j < 3; j++)
         arcs.band(
           r + j * 0.136,
@@ -200,14 +260,14 @@ export function buildAmphitheatre(plan: Amphitheatre, material: THREE.Material, 
           to,
           y + 0.055,
           [0x927968, 0x80685b, 0x947e6c][j],
-          32,
+          segments,
         );
       const count = Math.floor(((to - from) * r) / 1.35);
       for (let i = 0; i < count; i++) {
         const angle = from + ((to - from) * (i + 0.5)) / count;
         const [x, z] = plan.point(angle, r + 0.18);
         requests.seats.push({ x, z, height: y + 0.055, yaw: yaw - angle });
-        if (i % 2 === 0) {
+        if (i % 4 === 0) {
           const pos = polar(angle, r - 0.006, y - 0.17);
           model.add(
             new THREE.BoxGeometry(0.156, 0.065, 0.026).rotateY(-angle).translate(pos.x, pos.y, pos.z),
@@ -216,7 +276,10 @@ export function buildAmphitheatre(plan: Amphitheatre, material: THREE.Material, 
         }
       }
       // Keep players off the steep outer returns while leaving every tread accessible.
-      if (row > 0) for (let k = 0; k < 3; k++) obstacle(side * END, r + (tread * k) / 3, 0.1);
+      for (const edge of [from, to]) {
+        if (edge === AISLE || edge === 2 * Math.PI - AISLE) continue;
+        for (let k = 0; k < 3; k++) obstacle(edge, r + (tread * k) / 3, 0.1);
+      }
     }
     for (let half = 0; half < 2; half++) {
       const start = r + (tread * half) / 2;
@@ -234,15 +297,26 @@ export function buildAmphitheatre(plan: Amphitheatre, material: THREE.Material, 
     }
   }
   // Small dark posts follow the rim, within the outer collision line.
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const angle = side * (AISLE + (END - AISLE) * (i + 0.25) / 5);
+  for (const [from, to] of plan.sectors) {
+    const samples = Math.ceil(((to - from) * outer) / 0.72);
+    for (let i = 0; i <= samples; i++) obstacle(from + ((to - from) * i) / samples, outer, 0.095);
+    const posts = Math.ceil((to - from) * 2);
+    for (let i = 0; i < posts; i++) {
+      const angle = from + ((to - from) * (i + 0.5)) / posts;
       const pos = polar(angle, outer - 0.1, FLOOR + ROWS * RISE);
-      model.add(new THREE.CylinderGeometry(0.065, 0.07, 0.5, 8).translate(pos.x, pos.y + 0.25, pos.z), 0x36393a);
-      model.add(new THREE.CylinderGeometry(0.07, 0.07, 0.035, 8).translate(pos.x, pos.y + 0.44, pos.z), 0xb7aea1);
+      model.add(
+        new THREE.CylinderGeometry(0.065, 0.07, 0.5, 8).translate(pos.x, pos.y + 0.25, pos.z),
+        0x36393a,
+      );
+      model.add(
+        new THREE.CylinderGeometry(0.07, 0.07, 0.035, 8).translate(pos.x, pos.y + 0.44, pos.z),
+        0xb7aea1,
+      );
     }
   }
-  for (let i = 0; i <= 100; i++) obstacle((i / 50 - 1) * END, outer, 0.095);
+  // The raised stair crest is closed at the back like the rest of the rim.
+  const crest = Math.ceil((2 * AISLE * outer) / 0.72);
+  for (let i = 0; i <= crest; i++) obstacle(AISLE * ((2 * i) / crest - 1), outer, 0.095);
   model.parts.push(arcs.geometry());
   const mesh = model.mesh('dh1-amphitheatre', material);
   mesh.rotation.y = yaw;

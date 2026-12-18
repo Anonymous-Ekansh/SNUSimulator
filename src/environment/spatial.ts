@@ -93,7 +93,7 @@ function pointInRing(x: number, z: number, ring: Position2[]): boolean {
   return inside;
 }
 
-function distToSegment(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+export function distToSegment(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax;
   const dz = bz - az;
   const len2 = dx * dx + dz * dz || 1;

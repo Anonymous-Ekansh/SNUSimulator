@@ -167,16 +167,17 @@ function buildLobby(
     f.box(0.34, doorH + 0.12, 0.14, x0 + wt / 2, (doorH + 0.12) / 2, entranceW / 2 + 0.07, PAL.wallWoodDark);
     f.box(0.34, 0.14, entranceW + 0.28, x0 + wt / 2, doorH + 0.07, 0, PAL.wallWoodDark);
     f.box(0.5, 0.05, entranceW + 0.3, x0 + wt / 2 + 0.1, 0.025, 0, PAL.metalLight);
-    // Door leaf, open inward along the side wall so the opening stays clear.
-    f.box(
-      entranceW - 0.12,
-      doorH - 0.05,
-      0.07,
-      x0 + wt + (entranceW - 0.12) / 2,
-      (doorH - 0.05) / 2,
-      -entranceW / 2 + 0.07,
-      PAL.wallWood,
-    );
+    // Keep the hostel entrance leaf outside the reception sightline.
+    if (style !== 'hostel')
+      f.box(
+        entranceW - 0.12,
+        doorH - 0.05,
+        0.07,
+        x0 + wt + (entranceW - 0.12) / 2,
+        (doorH - 0.05) / 2,
+        -entranceW / 2 + 0.07,
+        PAL.wallWood,
+      );
     // Wall collisions around the opening.
     f.wall(x0 - 0.4, -D / 2, x0 + wt, -entranceW / 2);
     f.wall(x0 - 0.4, entranceW / 2, x0 + wt, D / 2);
@@ -246,6 +247,24 @@ function buildLobby(
       Math.PI / 2,
     );
   }
+  if (style === 'hostel' && f.level === 0) {
+    // Face the entry lane, keeping the route to the corridor clear.
+    f.box(2.24, 0.54, 0.07, deskX, 2.38, deskZ - 1.45, PAL.wallWoodDark);
+    f.sign(
+      ['HOSTEL RECEPTION'],
+      { bg: '#204b48', fg: '#fff3d8', cellW: 360, cellH: 76, font: 32 },
+      2.16,
+      0.46,
+      deskX,
+      2.38,
+      deskZ - 1.4,
+    );
+    f.box(0.09, 1.0, 0.09, deskX, 1.67, deskZ - 1.45, PAL.metal);
+    f.box(0.37, 0.025, 0.25, deskX, 1.19, deskZ + 0.72, PAL.white);
+    f.box(0.08, 0.19, 0.08, deskX, 1.25, deskZ, PAL.dark);
+    f.box(0.58, 0.35, 0.065, deskX, 1.5, deskZ, PAL.dark);
+    f.box(0.52, 0.29, 0.02, deskX, 1.5, deskZ + 0.04, 0x48636c);
+  }
   // Notice boards, seating bench, plants, extinguisher.
   noticeBoard(f, x0 + wt + 0.06, 1.7, D / 2 - 3.2, 2.2, 1.2, Math.PI / 2, spec.seed + 5);
   f.sign(
@@ -278,7 +297,7 @@ function buildLobby(
   });
   f.light(cx, 0, H - 0.5, 0xfff0d8, 30, Math.max(lobbyDepth, D) + 4);
   if (D > 18) f.light(cx, D / 3, H - 0.5, 0xfff0d8, 20, 18);
-  if (floorSpec.corridorLabel) {
+  if (floorSpec.corridorLabel && style !== 'hostel') {
     f.sign(
       [floorSpec.corridorLabel],
       { bg: '#f4f0e4', fg: '#22303c', cellW: 340, cellH: 56, font: 30 },
@@ -517,9 +536,9 @@ export function buildLinearBuilding(spec: LinearBuildingSpec): LinearBuildResult
       // Continuous support across the lobby and both sides of the aisle.
       f.walkRect(x0 - 0.5, -D / 2, x1, D / 2);
       for (const side of [-1, 1]) {
-        const z = side * (D / 2 + sH) / 2;
+        const z = (side * (D / 2 + sH)) / 2;
         f.box(0.16, H, D / 2 - sH, x1 - 0.08, H / 2, z, PAL.wallCream);
-        f.wall(x1 - 0.16, Math.min(side*sH,side*D/2), x1, Math.max(side*sH,side*D/2));
+        f.wall(x1 - 0.16, Math.min(side * sH, (side * D) / 2), x1, Math.max(side * sH, (side * D) / 2));
       }
     }
     // Rooms or open furniture zones on both sides of the aisle.

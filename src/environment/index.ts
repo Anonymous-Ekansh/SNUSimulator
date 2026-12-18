@@ -70,8 +70,11 @@ export function buildEnvironment(
   const ground = buildGround(dataset, index, materials, requests);
 
   const venue = index.amphitheatres.find((shape) => shape.id === 'way/1444743649');
-  const amphitheatre = venue && new Amphitheatre(venue);
-  if (amphitheatre) group.add(buildAmphitheatre(amphitheatre, materials.vertexProps, requests));
+  const amphitheatre = venue && new Amphitheatre(venue, index);
+  if (amphitheatre && venue) {
+    index.amphitheatres[index.amphitheatres.indexOf(venue)] = amphitheatre.shape;
+    group.add(buildAmphitheatre(amphitheatre, materials.vertexProps, requests));
+  }
 
   // Courtyard shade trees, set just outside each paved courtyard walkway.
   for (const courtyard of options.courtyards) {

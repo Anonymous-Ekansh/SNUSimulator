@@ -25,8 +25,17 @@ test('DH1 amphitheatre travel, stair access and seating', async ({ page }) => {
       const [sx, sz] = plan.point(0, plan.first + ((i + 0.5) * plan.tread) / 2);
       return c.groundHeight(sx, sz, 0);
     });
+    const entries = plan.sectors.slice(1).map(([from], i) => {
+      const angle = (from + plan.sectors[i][1]) / 2;
+      const [a, b] = plan.point(angle, plan.outer + 0.5);
+      const [u, v] = plan.point(angle, plan.first - 0.5);
+      const walk = c.moveCircle(a, b, u - a, v - b, 0.36);
+      return Math.hypot(walk.x - u, walk.z - v);
+    });
     const mesh = d.scene.getObjectByName('dh1-amphitheatre') as Mesh;
     return {
+      entries,
+      radius: plan.outer,
       offset: Math.hypot(p.x - plan.approach.x, p.z - plan.approach.z),
       miss: Math.hypot(end.x - x, end.z - z),
       steps,
@@ -35,6 +44,9 @@ test('DH1 amphitheatre travel, stair access and seating', async ({ page }) => {
     };
   });
   console.log(result);
+  expect(result.entries).toHaveLength(2);
+  expect(Math.max(...result.entries)).toBeLessThan(0.1);
+  expect(result.radius).toBeGreaterThan(18);
   expect(result.offset).toBeLessThan(0.1);
   expect(result.miss).toBeLessThan(0.1);
   expect(result.stage).toBeGreaterThan(0.3);
@@ -61,7 +73,8 @@ test('DH1 amphitheatre travel, stair access and seating', async ({ page }) => {
   const metrics = await page.evaluate(async () => {
     const d = window.__SNU_DEV__!;
     const [x, z] = d.environment.amphitheatre!.centre;
-    d.setView([x - 10, 4.6, z + 6], [x - 0.7, 2.1, z - 0.8], 43);
+    const r = d.environment.amphitheatre!.outer;
+    d.setView([x - r, 2.1 * r, z + r], [x, 1, z], 52);
     await d.bench(10);
     return d.bench(30);
   });

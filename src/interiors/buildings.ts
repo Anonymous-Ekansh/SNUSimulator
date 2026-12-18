@@ -294,7 +294,12 @@ function makeLinearBuilding(opts: LinearOptions): EnterableBuilding {
   const directory = opts.kind === 'library' ? [] : opts.plans.flatMap(([left, right], level) =>
     [...left, ...right].map(({ def }) => ({ code: def.code, name: def.name, level })),
   );
-  const entryLocal = { x: -W / 2 + opts.lobbyDepth - 1.6, z: 0, yaw: -Math.PI / 2 };
+  // Arrive before the counter, looking toward reception.
+  const hostel = opts.kind === 'hostel';
+  const entryLocal = {
+    x: -W / 2 + (hostel ? opts.lobbyDepth / 2 : opts.lobbyDepth - 1.6), z: 0,
+    yaw: hostel ? -Math.atan2(opts.lobbyDepth / 2 - 1.6, D / 4) : -Math.PI / 2,
+  };
   const exitLocal = { x: -W / 2 + 1.0, z: 0 };
 
   return {
@@ -500,7 +505,7 @@ const wetLab = (code: string) => room(code, 'Research laboratory', 'researchLab'
 const computing = (code: string) => room(code, 'Computing lab', 'computerLab', computerLab, 11);
 const seminar = (code: string) => room(code, 'Seminar room', 'seminarHall', seminarHall);
 const faculty = (code: string) => room(code, 'Faculty office', 'facultyOffice', facultyOffice, 6);
-const study = (code: string) => room(code, 'Study lounge', 'commonRoom', meetingRoom, 6);
+const study = (code: string) => room(code, 'Study lounge', 'readingRoom', meetingRoom, 6);
 
 export interface BuildingRegistryOptions {
   libraryEntrance?: { x: number; z: number; yaw: number };
@@ -831,7 +836,7 @@ export function createBuildingRegistry(
             [
               room('101', 'Single room', 'hostelRoom', hostelRoom, 4),
               room('103', 'Shared room', 'hostelRoom', hostelRoom, 5, 'shared'),
-              room('105', 'Single room', 'hostelRoom', hostelRoom, 4),
+              room('105', 'Common room', 'commonRoom', commonRoom, 7),
             ],
             [study('102'), room('104', 'Washroom', 'washroom', washroom, 5)],
           ],
