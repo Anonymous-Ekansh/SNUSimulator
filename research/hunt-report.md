@@ -23,7 +23,7 @@ Each named destination below has **three riddles**. There are 30 easy observatio
 
 **R Block** — It worked on my machine. Better try it in the labs between two towers. The letter you need starts both report and results.
 
-**B Block** — Second letter, tall ambitions. A big hall, wet labs and a computer room. Where do lab partners mysteriously vanish before submission?
+**B Block** — My wet lab has sinks. My computing lab has bugs. They share a floor, so please think twice before trying to wash one away. Which wing has the big lecture hall on top?
 
 ### FOOD TRAIL
 
@@ -71,11 +71,11 @@ Run `npm run hunt:build`, `npm run hunt:validate`, `node --test tests/hunt-tools
 |---|---:|---:|
 | Main JS, minified | 975.53 kB | 979.88 kB |
 | Main JS, gzip | 292.50 kB | 293.86 kB |
-| Lazy hunt JS, gzip | — | 22.15 kB |
+| Lazy hunt JS, gzip | — | 21.89 kB |
 | Lazy hunt CSS, gzip | — | 2.37 kB |
-| Library forecourt, High DPR 2 | 13.62 ms | 12.73 ms |
+| Library forecourt, High DPR 2 | 13.62 ms | 11.11 ms |
 
-The compact riddle file is 89,917 bytes raw. The first play loads the hunt chunk. Vite still warns about the main JS chunk exceeding 500 kB. The existing amphitheatre test supplied the historical baseline. Both samples used 1280×720 desktop Chrome, 10 warmups and 60 fixed renders. The last run used 81 calls and 700,185 triangles with zero WebGL errors. These are noisy fixed-view samples, not evidence of a speedup. The 10 ms target is still unmet. No real phone or live peer session was benchmarked. DOM celebrations add zero WebGL calls. An enabled flight trail adds one Points batch while flying.
+The compact riddle file is 91,763 bytes raw. The first play loads the hunt chunk. Vite still warns about the main JS chunk exceeding 500 kB. The existing amphitheatre test supplied the historical baseline. Both samples used 1280×720 desktop Chrome, 10 warmups and 60 fixed renders. The last run used 81 calls and 700,185 triangles with zero WebGL errors. These are noisy fixed-view samples, not evidence of a speedup. The 10 ms target is still unmet. No real phone or live peer session was benchmarked. DOM celebrations add zero WebGL calls. An enabled flight trail adds one Points batch while flying.
 
 ## Changes
 

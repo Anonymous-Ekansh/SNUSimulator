@@ -141,7 +141,7 @@ export const THEMES = [
     id: 'stem', label: 'STEM LAB RUN', flavour: '"Eureka!"', icon: '🧪',
     clueIdeas: [
       'The teal curtain wall, two towers, cream walls and AC units under the top-row windows.',
-      'Four storeys of labs, classrooms, PhD workspace and offices around the academic courts.',
+      'A’s Research Scholars desks, B’s lecture hall 315, C’s pendulums and D’s ground-floor Academic Office.',
       'Late-night debugging, a lab report due at midnight, it worked on my machine, one lab partner who vanishes.',
     ],
   },
