@@ -52,7 +52,7 @@ export interface TreeSystem {
 // and unit crown scale, then instanced with (crown, height, crown).
 // ---------------------------------------------------------------------------
 
-const BARK = 0x6b5744;
+const BARK = 0x765e49;
 
 function limb(from: [number, number, number], to: [number, number, number], r: number, hex = BARK): THREE.BufferGeometry {
   const dir = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
@@ -71,25 +71,41 @@ function cylinder(rTop: number, rBottom: number, height: number, bottomY: number
   return paintGeometry(g, hex);
 }
 
-function frond(angle: number, length: number, droop: number, hex: number, crown: [number, number, number]): THREE.BufferGeometry {
-  const steps = 12;
+function frond(
+  angle: number,
+  length: number,
+  droop: number,
+  hex: number,
+  crown: [number, number, number],
+  detailed = false,
+): THREE.BufferGeometry {
+  const steps = detailed ? 22 : 8;
   const pts: { x: number; y: number; w: number }[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     pts.push({
       x: length * t,
       y: 0.26 * t - droop * 1.3 * t * t,
-      w: (i % 2 ? .054 : .018) * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) + 0.006,
+      w:
+        (detailed ? 0.004 : 0.033) * Math.pow(Math.sin(Math.PI * Math.min(0.98, 0.04 + t * 0.94)), 0.55) +
+        0.002,
     });
   }
   const pos: number[] = [];
   for (let i = 0; i < steps; i += 1) {
     const a = pts[i];
     const b = pts[i + 1];
-    pos.push(
-      a.x, a.y, -a.w, a.x, a.y, a.w, b.x, b.y, b.w,
-      a.x, a.y, -a.w, b.x, b.y, b.w, b.x, b.y, -b.w,
-    );
+    pos.push(a.x, a.y, -a.w, a.x, a.y, a.w, b.x, b.y, b.w, a.x, a.y, -a.w, b.x, b.y, b.w, b.x, b.y, -b.w);
+    if (detailed) {
+      // Alternating pinnae follow the downward arc of each central rib.
+      const t = (i + 0.5) / steps;
+      const span = 0.068 * Math.sin(Math.PI * t) ** 0.58;
+      for (const side of [-1, 1]) {
+        const sweep = span * (0.55 + 0.13 * Math.cos(i * 19 + side));
+        const drop = (sweep * (0.26 - droop * 2.6 * t)) / length;
+        pos.push(a.x, a.y, 0, b.x, b.y, side * 0.003, a.x + sweep, a.y + drop - span * 0.43, side * span);
+      }
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -105,55 +121,66 @@ function branchingTree(tall: boolean) {
   const rng = mulberry32(tall ? 451 : 927);
   const tips: BranchTip[] = [];
   const parts = [
-    limb([0,0,0],[-.012,.16,.006],.037),
-    limb([-.012,.15,.006],[.009,.36,-.004],.025),
-    limb([.009,.35,-.004],[-.016,.57,.016],.018),
-    limb([-.016,.56,.016],[.01,.85,0],.012),
+    limb([0, 0, 0], [-0.012, 0.16, 0.006], 0.037),
+    limb([-0.012, 0.15, 0.006], [0.009, 0.36, -0.004], 0.025),
+    limb([0.009, 0.35, -0.004], [-0.016, 0.57, 0.016], 0.018),
+    limb([-0.016, 0.56, 0.016], [0.01, 0.85, 0], 0.012),
   ];
   // Stagger the scaffold branches. Open gaps in the lower crown reveal
   // the structure, with smaller angled shoots at the perimeter.
   for (let i = 0; i < 12; i++) {
-    const angle = i*2.4 + rng()*.48;
-    const reach = (tall ? .115 : .32) * (.76 + .24*rng()) * (1 - .68*(i/12)**2);
-    const h = .50 + .032*i + rng()*.06;
-    const fork: BranchTip = [Math.cos(angle)*reach*.52,h-.105,Math.sin(angle)*reach*.52];
-    const start = .3 + i*.033;
-    const stem: BranchTip = start < .36 ? [.004,start,0] : start < .57
-      ? [.009 - .025*(start-.35)/.22, start, -.004 + .02*(start-.35)/.22]
-      : [-.016 + .026*(start-.56)/.29,start,.016 - .016*(start-.56)/.29];
-    parts.push(limb(stem,fork,.012));
-    for (const side of [-1,1]) {
-      const a = angle + side * (.16 + .34*rng());
-      const tip: BranchTip = [Math.cos(a)*reach,h+.041*side,Math.sin(a)*reach];
-      parts.push(limb(fork,tip,.006));
+    const angle = i * 2.4 + rng() * 0.48;
+    const reach = (tall ? 0.115 : 0.32) * (0.76 + 0.24 * rng()) * (1 - 0.68 * (i / 12) ** 2);
+    const h = 0.5 + 0.032 * i + rng() * 0.06;
+    const fork: BranchTip = [Math.cos(angle) * reach * 0.52, h - 0.105, Math.sin(angle) * reach * 0.52];
+    const start = 0.3 + i * 0.033;
+    const stem: BranchTip =
+      start < 0.36
+        ? [0.004, start, 0]
+        : start < 0.57
+          ? [0.009 - (0.025 * (start - 0.35)) / 0.22, start, -0.004 + (0.02 * (start - 0.35)) / 0.22]
+          : [-0.016 + (0.026 * (start - 0.56)) / 0.29, start, 0.016 - (0.016 * (start - 0.56)) / 0.29];
+    parts.push(limb(stem, fork, 0.012));
+    for (const side of [-1, 1]) {
+      const a = angle + side * (0.16 + 0.34 * rng());
+      const tip: BranchTip = [Math.cos(a) * reach, h + 0.041 * side, Math.sin(a) * reach];
+      parts.push(limb(fork, tip, 0.006));
       tips.push(tip);
     }
-    tips.push([fork[0],h-.025,fork[2]]);
+    if (i % 3 === 0) tips.push([fork[0], h - 0.025, fork[2]]);
   }
-  return {wood: mergeColored(parts), tips};
+  // Smaller lateral clusters interrupt the silhouette below the canopy.
+  const tipCount = tips.length;
+  for (let i = 0; i < tipCount; i += 6) {
+    const [x, y, z] = tips[i];
+    tips.push([x * 1.08, y - 0.052, z * 0.84]);
+  }
+  return { wood: mergeColored(parts), tips };
 }
 
 function palmDetail(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const trunkHex = 0x8a7a62;
-  parts.push(limb([0,0,0],[.018,.31,0],.031,trunkHex));
-  parts.push(limb([.018,.3,0],[.061,.62,0],.023,trunkHex));
-  parts.push(limb([.061,.61,0],[.075,.82,0],.018,trunkHex));
+  const trunkHex = 0x88745e;
+  parts.push(limb([0, 0, 0], [0.018, 0.31, 0], 0.031, trunkHex));
+  parts.push(limb([0.018, 0.3, 0], [0.061, 0.62, 0], 0.023, trunkHex));
+  parts.push(limb([0.061, 0.61, 0], [0.075, 0.82, 0], 0.018, trunkHex));
   const crown: [number, number, number] = [0.075, 0.81, 0];
-  const tones = [0x4e7b3d, 0x568443, 0x4a753a, 0x63904b];
+  const tones = [0x536339, 0x667346, 0x4b603c, 0x768155];
   for (let i = 0; i < 15; i += 1) {
     const angle = (i / 15) * Math.PI * 2 + (i % 2) * 0.22;
-    parts.push(frond(angle, 0.4 + (i % 3) * 0.025, 0.18 + (i % 4) * 0.105, tones[i % tones.length], crown));
+    parts.push(
+      frond(angle, 0.4 + (i % 3) * 0.025, 0.18 + (i % 4) * 0.105, tones[i % tones.length], crown, true),
+    );
   }
   return mergeColored(parts);
 }
 
 function palmSimple(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(cylinder(0.024, 0.034, 0.8, 0, 4, 0x8a7a62, 0.03, 0));
+  parts.push(cylinder(0.024, 0.034, 0.8, 0, 4, 0x88745e, 0.03, 0));
   const crown: [number, number, number] = [0.03, 0.8, 0];
   for (let i = 0; i < 5; i += 1) {
-    parts.push(frond((i / 5) * Math.PI * 2, 0.42, 0.34, i % 2 ? 0x4f7b3d : 0x5c8a48, crown));
+    parts.push(frond((i / 5) * Math.PI * 2, 0.42, 0.34, i % 2 ? 0x53633c : 0x6b7847, crown));
   }
   return mergeColored(parts);
 }
@@ -224,8 +251,8 @@ class SpacingGrid {
 function tintFor(rand: () => number, flowering: boolean): THREE.Color {
   if (flowering) {
     return rand() < 0.6
-      ? new THREE.Color(2.05, 0.86, 0.44) // Gulmohar-like orange
-      : new THREE.Color(1.5, 1.28, 0.46); // Amaltas-like yellow
+      ? new THREE.Color(1.49, 0.88, 0.65) // Gulmohar-like orange
+      : new THREE.Color(1.22, 1.09, 0.68); // Amaltas-like yellow
   }
   const v = 0.82 + rand() * 0.28;
   return new THREE.Color(v * (0.93 + rand() * 0.13), v, v * (0.88 + rand() * 0.12));
@@ -538,7 +565,7 @@ export function planTrees(
 // Instanced LOD renderer: detailed near mesh, simplified far mesh, billboard impostor.
 // ---------------------------------------------------------------------------
 
-export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLibrary): TreeSystem {
+export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLibrary, shadeRoots: (trees: TreeDescriptor[]) => void): TreeSystem {
   const group = new THREE.Group();
   group.name = 'environment-trees';
 
@@ -567,9 +594,12 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
       '#include <begin_vertex>', '#include <begin_vertex>\n vWood = position;');
     shader.fragmentShader = 'varying vec3 vWood;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
+      float visibility = 1. - smoothstep(.001, .009, fwidth(vWood.x)+fwidth(vWood.z));
       if (vColor.r > vColor.g) {
         float grain = sin(vWood.x*960. + vWood.z*560. + 2.*sin(vWood.y*29.));
-        diffuseColor.rgb *= .9 + .14*grain + .08*sin(vWood.y*120. + grain);
+        float ridge = sin(410. * vWood.z - vWood.x*740. + sin(vWood.y*61.));
+        diffuseColor.rgb *= (.75+.25*smoothstep(0.,.12,vWood.y)) *
+          (1.+visibility*(.16*grain+.13*ridge));
       }`);
   };
   const crowns = {
@@ -589,7 +619,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     const near = new THREE.InstancedMesh(detailGeo[species], bark, Math.max(1, max));
     near.name = `trees-${species}-detail`;
     near.castShadow = true;
-    near.receiveShadow = false;
+    near.receiveShadow = true;
     near.frustumCulled = false;
     near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     near.setColorAt(0, white);
@@ -659,7 +689,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
             leaves.setMatrixAt(leaves.count++, nearDummy.matrix);
           }
           buf.near.setMatrixAt(n, nearDummy.matrix);
-          buf.near.setColorAt(n, t.tint);
+          buf.near.setColorAt(n, species === 'palm' ? t.tint : white);
           n += 1;
         } else if (useImpostor && species !== 'palm' && d2 > impR2) {
           impDummy.position.set(t.x, 0.04, t.z);
@@ -713,10 +743,12 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   }
 
   function setQuality(next: QualityPreset): void {
+    if (preset === next) return;
     preset = next;
     for (const species of ['broadleaf', 'tall', 'palm'] as TreeSpecies[]) {
       buffers[species].densityCount = Math.max(1, Math.ceil(buffers[species].list.length * next.treeDensity));
     }
+    shadeRoots(Object.values(buffers).flatMap(buf => buf.list.slice(0, buf.densityCount)));
     dirty = true;
     if (latestCamera) rebuild(latestCamera);
   }

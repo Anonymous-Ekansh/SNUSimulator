@@ -115,17 +115,20 @@ function groundDetailTexture(seed: number, repeatMetres: number, lumaSpread = 0.
     image.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  return canvasTexture(canvas, repeatMetres);
+  const texture = canvasTexture(canvas, repeatMetres);
+  // Broad colour fields sampled twice per lawn fragment need only trilinear filtering.
+  texture.anisotropy = 1;
+  return texture;
 }
 
 /** Running-bond brick paving tile (2.4 m square, 0.30 x 0.15 m bricks). */
 function brickPavingTexture(): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size);
   const image = ctx.createImageData(size, size);
   const rng = mulberry32(771);
   const brickTone = new Float32Array(256);
-  for (let i = 0; i < brickTone.length; i += 1) brickTone[i] = 0.9 + rng() * 0.13;
+  for (let i = 0; i < brickTone.length; i += 1) brickTone[i] = 0.94 + rng() * 0.07;
   const cols = 8;
   const rows = 16;
   const bw = size / cols;
@@ -137,9 +140,9 @@ function brickPavingTexture(): THREE.CanvasTexture {
       const shifted = x + (row % 2) * (bw / 2);
       const col = Math.floor(shifted / bw) % cols;
       const lx = shifted - Math.floor(shifted / bw) * bw;
-      const joint = ly < 1.2 || lx < 1.1;
-      const tone = joint ? 0.62 : brickTone[(row * 13 + col * 7) % 256];
-      const grain = 0.96 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1 + 1) * 0.02;
+      const joint = ly < 1 || lx < 1;
+      const tone = joint ? 0.78 : brickTone[(row * 13 + col * 7) % 256];
+      const grain = 0.93 + rng() * 0.12;
       const i = (y * size + x) * 4;
       const v = Math.min(255, 236 * tone * grain);
       image.data[i] = v;
@@ -154,13 +157,14 @@ function brickPavingTexture(): THREE.CanvasTexture {
 
 /** Large pale stone slab paving (4 m tile, 1 m slabs with thin joints). */
 function slabPavingTexture(): THREE.CanvasTexture {
-  const size = 128;
+  const size = 256;
   const [canvas, ctx] = makeCanvas(size);
   const image = ctx.createImageData(size, size);
   const rng = mulberry32(4421);
   const slabTone: number[] = [];
   for (let i = 0; i < 16; i += 1) slabTone.push(0.93 + rng() * 0.07);
   const slab = size / 4;
+  const aggregate = tileNoise(size, 38, 131);
   for (let y = 0; y < size; y += 1) {
     const sy = Math.floor(y / slab);
     const ly = y - sy * slab;
@@ -168,8 +172,8 @@ function slabPavingTexture(): THREE.CanvasTexture {
       const sx = Math.floor(x / slab);
       const lx = x - sx * slab;
       const joint = ly < 1.1 || lx < 1.1;
-      const tone = joint ? 0.74 : slabTone[(sy * 4 + sx) % 16];
-      const grain = 0.97 + 0.03 * Math.sin(x * 0.61 + y * 0.43) ** 2;
+      const tone = joint ? 0.81 : slabTone[(sy * 4 + sx) % 16];
+      const grain = 0.9 + 0.09 * rng() + 0.09 * aggregate[y*size+x];
       const v = Math.min(255, 244 * tone * grain);
       const i = (y * size + x) * 4;
       image.data[i] = v;
@@ -291,6 +295,33 @@ export function createMaterialLibrary(): MaterialLibrary {
   const std = (color: number, roughness = 0.95, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
+  // A single mipmapped leaf pattern shared by all clipped and rounded shrubs.
+  const [bush, brush] = makeCanvas(256);
+  const random = mulberry32(331);
+  brush.fillStyle = '#86867c';
+  brush.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 3900; ++i) {
+    const value = Math.floor(112 + 143 * random());
+    brush.fillStyle = `rgb(${value},${value},${value - 10})`;
+    brush.beginPath();
+    brush.ellipse(
+      random() * 256,
+      random() * 256,
+      3 + random() * 5,
+      1 + random() * 2,
+      random() * Math.PI,
+      0,
+      2 * Math.PI,
+    );
+    brush.fill();
+  }
+  const hedgeTile = canvasTexture(bush, 0.85);
+  const bushMaterial = () =>
+    new THREE.MeshStandardMaterial({
+      map: hedgeTile,
+      vertexColors: true,
+      roughness: 0.93,
+    });
   const grassTile = groundDetailTexture(11, 11, 0.24);
   const lawnTile = groundDetailTexture(23, 6.5, 0.2);
   const denseTile = groundDetailTexture(37, 14, 0.24);
@@ -301,31 +332,51 @@ export function createMaterialLibrary(): MaterialLibrary {
   const impostorTile = treeImpostorTexture();
 
   const tealGlass = new THREE.MeshStandardMaterial({
-    color: 0x2f6570, roughness: 0.26, metalness: 0.1, emissive: 0xffb668, emissiveIntensity: 0,
+    color: 0x2f6570,
+    roughness: 0.26,
+    metalness: 0.1,
+    emissive: 0xffb668,
+    emissiveIntensity: 0,
   });
   const darkGlass = new THREE.MeshStandardMaterial({
-    color: 0x242b29, roughness: 0.3, metalness: 0.08, emissive: 0xffc27a, emissiveIntensity: 0,
+    color: 0x242b29,
+    roughness: 0.3,
+    metalness: 0.08,
+    emissive: 0xffc27a,
+    emissiveIntensity: 0,
   });
   // Sky and ground reflection gradient, attenuated by the same daylight
   // that controls the warm night windows. Shared by all landmark panes.
   for (const glass of [tealGlass, darkGlass]) {
-    glass.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    glass.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
         vec3 reflected = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
         float above = smoothstep(-.08,.15,reflected.y);
         vec3 tint = mix(vec3(.048,.061,.044),vec3(.19,.33,.42),above);
         float rim = pow(1.0-clamp(dot(normalize(vViewPosition),normal),0.0,1.0),3.0);
         outgoingLight += tint * (.23 + .54*rim) * max(0.0, 1.0 - emissive.r*3.0);
         #include <opaque_fragment>
-      `);
+      `,
+      );
     };
   }
   const lampGlass = new THREE.MeshStandardMaterial({
-    color: 0xfff1d6, roughness: 0.4, metalness: 0, emissive: 0xffbd6a, emissiveIntensity: 0,
+    color: 0xfff1d6,
+    roughness: 0.4,
+    metalness: 0,
+    emissive: 0xffbd6a,
+    emissiveIntensity: 0,
   });
   const lampGlow = new THREE.MeshBasicMaterial({
-    map: lampGlowTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
-    depthWrite: false, side: THREE.DoubleSide, fog: false,
+    map: lampGlowTexture(),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
   });
 
   return {
@@ -342,25 +393,35 @@ export function createMaterialLibrary(): MaterialLibrary {
     buildingWall: std(0xe8dec8, 0.95),
     buildingWallWarm: std(0xe2d5bd, 0.95),
 
-    brickPaving: new THREE.MeshStandardMaterial({ color: 0xcfbca7, map: brickTile, roughness: 0.95 }),
-    paving: new THREE.MeshStandardMaterial({ color: 0xd6cfc2, map: slabTile, roughness: 0.94 }),
+    brickPaving: new THREE.MeshStandardMaterial({ color: 0xc9bdac, map: brickTile, roughness: 0.93 }),
+    paving: new THREE.MeshStandardMaterial({ color: 0xc8c2b6, map: slabTile, roughness: 0.92 }),
     asphalt: new THREE.MeshStandardMaterial({ color: 0x686c69, map: roadTile, roughness: 0.95 }),
     parking: new THREE.MeshStandardMaterial({ color: 0x8a8f8f, map: roadTile, roughness: 0.96 }),
-    groundGrass: new THREE.MeshStandardMaterial({ color: 0xa0ad8a, map: grassTile, roughness: 1 }),
-    lawn: new THREE.MeshStandardMaterial({ color: 0x88a86a, map: lawnTile, roughness: 1 }),
-    denseGreen: new THREE.MeshStandardMaterial({ color: 0x6a8760, map: denseTile, roughness: 1 }),
-    wetland: new THREE.MeshStandardMaterial({ color: 0x77805a, map: denseTile, roughness: 1 }),
-    water: new THREE.MeshStandardMaterial({ color: 0x3f727b, map: waterTile, roughness: 0.2, metalness: 0.05 }),
+    groundGrass: new THREE.MeshStandardMaterial({ color: 0x989e71, map: grassTile, roughness: 1 }),
+    lawn: new THREE.MeshStandardMaterial({ color: 0x899958, map: lawnTile, roughness: 1 }),
+    denseGreen: new THREE.MeshStandardMaterial({ color: 0x65774c, map: denseTile, roughness: 1 }),
+    wetland: new THREE.MeshStandardMaterial({ color: 0x797a52, map: denseTile, roughness: 1 }),
+    water: new THREE.MeshStandardMaterial({
+      color: 0x3f727b,
+      map: waterTile,
+      roughness: 0.2,
+      metalness: 0.05,
+    }),
 
-    hedge: std(0x456f41, 1),
-    shrub: std(0x557f48, 1),
-    vertexVegetation: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95 }),
+    hedge: bushMaterial(),
+    shrub: bushMaterial(),
+    vertexVegetation: bushMaterial(),
     vertexProps: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.86 }),
     grassBlades: new THREE.MeshStandardMaterial({
-      color: 0xffffff, vertexColors: true, roughness: 1, side: THREE.DoubleSide,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 1,
+      side: THREE.DoubleSide,
     }),
     impostor: new THREE.MeshLambertMaterial({
-      map: impostorTile, alphaTest: 0.34, side: THREE.DoubleSide,
+      map: impostorTile,
+      alphaTest: 0.34,
+      side: THREE.DoubleSide,
     }),
     lampGlass,
     lampGlow,

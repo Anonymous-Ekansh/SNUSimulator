@@ -284,7 +284,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
     }
     crown.computeVertexNormals();
     crown.translate(u, base + 0.35, v).applyMatrix4(frame);
-    add(crown, 0x709134, (y, i) =>
+    add(crown, 0x687842, (y, i) =>
       (0.33 + 0.85 * THREE.MathUtils.clamp((y - base) / 0.7, 0, 1)) * (1 + 0.13 * Math.sin(i * 43)));
   };
   // Flanking stair planters leave the centre of the approach clear.

@@ -9,34 +9,45 @@ export function leafMaterial() {
   const ctx = canvas.getContext('2d')!;
   const rng = mulberry32(742);
   ctx.translate(128, 242);
-  for (let i = 0; i < 24; i++) {
+  ctx.scale(0.91, 1);
+  for (let i = 0; i < 20; i++) {
     ctx.save();
     const angle = (rng() - 0.5) * 1.95;
-    const length = (202 - 92 * Math.abs(angle)) * (0.65 + 0.35 * rng());
+    const length = (185 - 68 * angle ** 2) * (0.65 + 0.35 * rng());
     ctx.rotate(angle);
-    ctx.strokeStyle = '#765946';
+    ctx.strokeStyle = '#866c51';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(8, -length * 0.6, 0, -length);
     ctx.stroke();
-    for (let j = 0; j < 10; j++) {
-      const x = (rng() - 0.5) * 40;
-      const y = -length * (0.24 + 0.76 * rng());
-      for (let n = 0; n < 8; n++) {
-        const v = Math.floor(115 + 90 * rng() - y * 0.24);
-        ctx.fillStyle = `rgb(${v},${v},${Math.round(v * 0.87)})`;
+    // Smaller opposing leaflets follow secondary stems. The split midrib
+    // highlight stays in the shared mask and disappears into the mip chain.
+    for (let j = 0; j < 12; j++) {
+      const side = j % 2 ? -1 : 1;
+      const y = -length * (0.19 + 0.069 * j);
+      const reach = side * (13 + rng() * 21);
+      ctx.beginPath();
+      ctx.moveTo(2, y);
+      ctx.lineTo(reach, y - 19);
+      ctx.stroke();
+      for (let n = 0; n < 9; n++) {
+        const t = (n + rng()) / 9;
+        const v = Math.floor(114 + 76 * rng() - y * 0.25);
+        ctx.save();
+        ctx.translate(reach * t, y - 19 * t);
+        ctx.rotate(-Math.PI / 2 + side * (n % 2 ? 1.25 : -0.25) + rng() * 0.55);
+        const blade = 9 + rng() * 10,
+          w = 3 + rng() * 3;
+        ctx.fillStyle = `rgb(${v},${v},${v * 0.91})`;
         ctx.beginPath();
-        ctx.ellipse(
-          x + (rng() - 0.5) * 38,
-          y + (rng() - 0.5) * 42,
-          4 + rng() * 6,
-          2 + rng() * 2,
-          rng() * Math.PI,
-          0,
-          2 * Math.PI,
-        );
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(blade * 0.48, w, blade, 0);
+        ctx.quadraticCurveTo(blade * 0.42, -w, 0, 0);
         ctx.fill();
+        ctx.fillStyle = 'rgba(255,249,215,.26)';
+        ctx.fillRect(0, 0, blade * 0.78, 0.72);
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -50,15 +61,19 @@ export function leafMaterial() {
   // The two sides of a leafy volume share a curved outward normal. Allow
   // transmitted sunlight through backlit sprays without changing campus lighting.
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <normal_fragment_begin>',
-        '#include <normal_fragment_begin>\n normal *= faceDirection;',
-      )
-      .replace(
-        '#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * irradiance * 0.065;',
-      );
+    // A single depth comparison on overlapping leaf cutouts keeps foliage
+    // shadows affordable. The ground still uses the scene's full soft filter.
+    shader.fragmentShader =
+      '#undef SHADOWMAP_TYPE_PCF_SOFT\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <normal_fragment_begin>',
+          '#include <normal_fragment_begin>\n normal *= faceDirection;',
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse += diffuseColor.rgb * irradiance * 0.065;',
+        );
   };
   return material;
 }
@@ -79,14 +94,14 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
       const a = phase + (j * Math.PI) / 2,
         c = Math.cos(a),
         s = Math.sin(a);
-      const width = (tall ? 0.123 : 0.19) * (0.8 + rng() * 0.32);
+      const width = (tall ? 0.12 : 0.18) * (0.8 + rng() * 0.32);
       const rise = 0.114 + rng() * 0.047,
-        tilt = (rng() - 0.5) * 1.6;
+        tilt = (rng() - 0.5) * 1.1;
       const base = points.length / 3;
       const tint = new THREE.Color().setHSL(
-        0.193 + rng() * 0.085,
-        0.28 + rng() * 0.13,
-        0.35 + 0.18 * (y - 0.45) + rng() * 0.07,
+        0.201 + rng() * 0.062,
+        0.21 + rng() * 0.115,
+        0.33 + 0.19 * (y - 0.45) + rng() * 0.085,
         THREE.SRGBColorSpace,
       );
       for (let v = -1; v <= 1; v++)
@@ -94,10 +109,10 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
           const bend = (v * tilt + 0.46 * (1 - u * u)) * rise;
           const px = x + width * u * c - bend * s,
             pz = z + width * u * s + bend * c;
-          const py = y + rise * (v - 0.22 * u * u);
+          const py = y + rise * (v - 0.18 * u * u + u * tilt * 0.27);
           points.push(px, py, pz);
           uv.push((u + 1) / 2, (v + 1) / 2);
-          const light = 0.9 + 0.24 * v;
+          const light = 0.91 + 0.18 * v;
           colors.push(tint.r * light, tint.g * light, tint.b * light);
           const n = new THREE.Vector3(px + x * 0.3, py - 0.58, pz + z * 0.3).normalize();
           normals.push(n.x, n.y, n.z);
@@ -115,8 +130,9 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   const mesh = new THREE.InstancedMesh(geometry, material, Math.max(1, capacity));
+  mesh.name = tall ? 'canopy-tall' : 'canopy-broadleaf';
   mesh.frustumCulled = false;
-  mesh.castShadow = true;
+  mesh.castShadow = mesh.receiveShadow = true;
   mesh.count = 0;
   return mesh;
 }

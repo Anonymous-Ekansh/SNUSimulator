@@ -94,7 +94,7 @@ function hedgeModule() {
     const f = Math.sin(x * 147 + y * 41 + z * 77) * 0.5 + 0.5;
     const edge = Math.max(0, Math.abs(x) - 0.37) + Math.max(0, Math.abs(z) - 0.3);
     pos.setXYZ(i, x * (1 + 0.045 * f), y * (1 - 0.48 * edge) + 0.06 * f, z * (1 + 0.09 * f));
-    const tint = new THREE.Color(0x607e33).multiplyScalar((y + 0.84) * (0.52 + f * 0.62));
+    const tint = new THREE.Color(0x81945c).multiplyScalar((y + 0.84) * (0.52 + f * 0.62));
     color.setXYZ(i, tint.r, tint.g, tint.b);
   }
   g.computeVertexNormals();

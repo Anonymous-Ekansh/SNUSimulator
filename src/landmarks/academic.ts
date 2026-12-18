@@ -151,14 +151,14 @@ function planting(s: Skin, ring: Position2[], dataset: CampusDataset) {
       const t = (i+.5)/count;
       centre.set(w.ax + w.dx*t*w.length + w.nx*.9, 0, w.az + w.dz*t*w.length + w.nz*.9);
       if (crossings.some(line => line.closestPointToPoint(centre, true, closest).distanceToSquared(centre) < 4)) continue;
-      s.frame.push(paintGeometry(wallBox(w, t*w.length, .24, .72, w.length/count, .47, .54), 0x516128));
+      s.frame.push(paintGeometry(wallBox(w, t*w.length, .24, .72, w.length/count, .47, .54), 0x514832));
       for (let j = 0; j < 3; j++) {
         const g = new THREE.IcosahedronGeometry(1, 0);
         g.scale(.39,.29+.055*Math.sin(3*i+j),.52);
         g.rotateY(w.yaw);
         const along = t*w.length + (j-1)*.4;
         g.translate(w.ax + w.dx*along + w.nx*.9,.44,w.az + w.dz*along + w.nz*.9);
-        s.frame.push(paintGeometry(g, [0x788931, 0x8d9a3c, 0x637c2a][(i+j)%3]));
+        s.frame.push(paintGeometry(g, [0x717e47, 0x7f8b54, 0x596937][(i+j)%3]));
       }
     }
   }

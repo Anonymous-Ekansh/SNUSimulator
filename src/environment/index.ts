@@ -1,3 +1,4 @@
+import { prepareLawns } from './planting';
 import { Amphitheatre, buildAmphitheatre } from '../landmarks/amphitheatre';
 import { BOX_CRICKET } from '../data/estimatedPlaces';
 import * as THREE from 'three';
@@ -123,7 +124,7 @@ export function buildEnvironment(
     return Math.abs(dx * dir[0] + dz * dir[1]) > halfWidth + 1 ||
       Math.abs(dz * dir[0] - dx * dir[1]) > halfDepth + 1;
   });
-  const trees = createTreeSystem(treePlan, materials);
+  const trees = createTreeSystem(treePlan, materials, prepareLawns(materials, index.bounds));
   const props = buildProps(index, materials, requests, options.courtyards);
 
   const obstacles: ObstacleCircle[] = [...props.obstacles, ...requests.solids];

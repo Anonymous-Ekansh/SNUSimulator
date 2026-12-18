@@ -1,3 +1,4 @@
+import { clippedPlant } from '../environment/planting';
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
 import type { LandscapeRequests } from '../environment/requests';
@@ -93,7 +94,7 @@ export function gBlock(ring: Position2[], material: THREE.Material, requests: La
     p.add(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 8).translate(10.76, 4.27, z), 0x333533);
   }
   p.box(9, 0.39, -12, 3, 0.6, 17, slab);
-  p.box(9, 0.9, -12, 2.88, 0.68, 16.9, 0x788236);
+  p.parts.push(clippedPlant(2.88, 0.68, 16.9, 0x737b49).translate(9, 0.9, -12));
   const mesh = frontage(a, c, material, p, 'g-block');
   const back = rear.mesh('g-block-rear', material);
   back.rotation.y = Math.PI;

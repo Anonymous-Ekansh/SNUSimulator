@@ -1,3 +1,4 @@
+import { clippedPlant } from './planting';
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
 import { mergeColored, paintGeometry, type MaterialLibrary } from './materials';
@@ -81,35 +82,46 @@ function cylinder(rTop: number, rBottom: number, h: number, y: number, radial: n
   return paintGeometry(g, hex);
 }
 
-/** Crossed leaf blades at unit height, vertex-coloured dark at root to lighter at tip. */
-function bladeGeometry(blades: number, width: number, height: number, bottomHex: number, topHex: number, lean = 0.5): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const colors: number[] = [];
-  const normals: number[] = [];
-  const bottom = new THREE.Color(bottomHex);
-  const top = new THREE.Color(topHex);
-  for (let b = 0; b < blades; b += 1) {
-    const angle = (b / blades) * Math.PI;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    const jitter = 0.9 + (hash2(b, blades, 4) - 0.5) * 0.3;
-    const w = width * jitter;
-    const h = height * (0.86 + hash2(b, blades, 9) * 0.26);
-    const quad: [number, number][] = [
-      [-w, 0], [w, 0], [w * lean, h],
-      [-w, 0], [w * lean, h], [-w * lean, h],
-    ];
-    for (const [x, y] of quad) {
-      positions.push(x * c, y, -x * s);
-      const col = bottom.clone().lerp(top, y / h);
-      colors.push(col.r, col.g, col.b);
-      normals.push(-s, 0.35, c);
+// Rooted ribbons with individual bends and tapered tips, in a single instance.
+function bladeGeometry(blades:number, width:number, height:number, bottomHex:number, topHex:number) {
+  const positions:number[] = [], colors:number[] = [];
+  const base = new THREE.Color(bottomHex), tip = new THREE.Color(topHex);
+  for(let i=0; i<blades; i++){
+    const a=i*2.4, s=Math.sin(a), c=Math.cos(a);
+    const h=height*(.52+hash2(i,blades,8)*.56);
+    const spread=width*(.35+hash2(i,blades,19)*2);
+    const lean=h*(.2+hash2(i,blades,9)*.62);
+    const bladeWidth=width*(.16+hash2(i,blades,3)*.2);
+    for(const [t,side] of [[0,-1],[0,1],[.56,-1],[.56,-1],[0,1],[.56,1],[.56,-1],[.56,1],[1,0]]){
+      const r=spread+lean*t*t, w=side*bladeWidth*(1-.7*t);
+      positions.push(c*r-s*w,h*t,s*r+c*w);
+      const color=base.clone().lerp(tip,t);
+      colors.push(color.r,color.g,color.b);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function shrubCrown() {
+  const g = new THREE.SphereGeometry(1, 12, 8);
+  const pos = g.attributes.position;
+  const colors = new THREE.BufferAttribute(new Float32Array(pos.count*3), 3);
+  const dark = new THREE.Color(0x38472c), light = new THREE.Color(0xa6ad6d);
+  for (let i=0; i<pos.count; i++) {
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const cluster=Math.sin(9*x+6*y)*Math.cos(9*z-5*y);
+    const r=.9+.1*cluster;
+    pos.setXYZ(i,x*r,y*r,z*r);
+    const color=dark.clone().lerp(light,.5+.38*y+.12*cluster);
+    colors.setXYZ(i,color.r,color.g,color.b);
+    g.attributes.uv.setXY(i,g.attributes.uv.getX(i)*4,g.attributes.uv.getY(i)*2);
+  }
+  g.setAttribute('color',colors);
+  g.computeVertexNormals();
   return g;
 }
 
@@ -253,13 +265,15 @@ export function buildProps(
       hedgeItems.push({ matrix: compose(hx, 0.55, hz, yaw, 6.4, 0.82, 0.95) });
     }
   }
-  const hedgeGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const hedgeGeometry = clippedPlant(6.4, 0.82, 0.95, 0x89975e).scale(1 / 6.4, 1 / 0.82, 1 / 0.95);
+  const uv = hedgeGeometry.attributes.uv;
+  for (let i = 0; i < uv.count; ++i) uv.setX(i, uv.getX(i) * 5);
   const hedgeMesh = buildInstanced('environment-hedges', hedgeGeometry, materials.hedge, hedgeItems);
   if (hedgeMesh) group.add(hedgeMesh);
 
   // ---------------- Shrubs around building corners ----------------
   const shrubItems: InstanceItem[] = [];
-  const shrubGeometry = new THREE.IcosahedronGeometry(1, 1);
+  const shrubGeometry = shrubCrown();
   for (const building of index.buildings) {
     const ring = building.rings[0];
     const count = ring.length - 1;
@@ -297,7 +311,7 @@ export function buildProps(
 
   // ---------------- Lake and pond reeds ----------------
   const reedItems: InstanceItem[] = [];
-  const reedGeometry = bladeGeometry(8, 0.14, 0.95, 0x55673b, 0xb0a56e, 0.4);
+  const reedGeometry = bladeGeometry(11, 0.085, 0.95, 0x494831, 0xa09761);
   for (const water of index.water) {
     const ring = water.rings[0];
     let cx = 0; let cz = 0;
@@ -551,7 +565,7 @@ export function buildProps(
   // ---------------- Distance-based instanced grass tufts ----------------
   // Keep lawn detail as a soft, sparse texture-like accent. Tall isolated
   // spikes read as weeds in the walking camera and overwhelm the architecture.
-  const grassGeometry = bladeGeometry(3, 0.12, 0.19, 0x6f8d56, 0xa0b97c, 0.22);
+  const grassGeometry = bladeGeometry(9, 0.021, 0.079, 0x666e40, 0xb0b778);
   const grassCapacity = 2800;
   const grassMesh = new THREE.InstancedMesh(grassGeometry, materials.grassBlades, grassCapacity);
   grassMesh.name = 'environment-grass-tufts';
@@ -570,12 +584,14 @@ export function buildProps(
   let grassPreset: QualityPreset | null = null;
   let grassLastX = Infinity; let grassLastZ = Infinity;
   let grassStats = 0;
+  let grassInRange = false;
   let grassStatsCapacity = grassCapacity;
 
   function rebuildGrass(camera: THREE.PerspectiveCamera): void {
     const camX = camera.position.x;
     const camZ = camera.position.z;
-    if (!grassPreset || grassPreset.grassRadius <= 0 || camera.position.y > 80) {
+    grassInRange = camera.position.y < 24;
+    if (!grassPreset || grassPreset.grassRadius <= 0 || !grassInRange) {
       grassMesh.count = 0;
       grassMesh.visible = false;
       grassStats = 0;
@@ -584,7 +600,7 @@ export function buildProps(
     }
     const radius = grassPreset.grassRadius;
     const r2 = radius * radius;
-    const step = 1.2;
+    const step = .86;
     const density = grassPreset.grassDensity;
     let count = 0;
     for (const poly of tuftPolys) {
@@ -637,7 +653,7 @@ export function buildProps(
   function update(camera: THREE.PerspectiveCamera): void {
     const dx = camera.position.x - grassLastX;
     const dz = camera.position.z - grassLastZ;
-    if (dx * dx + dz * dz > 25) rebuildGrass(camera);
+    if (dx * dx + dz * dz > 25 || grassInRange !== (camera.position.y < 24)) rebuildGrass(camera);
   }
 
   function setQuality(preset: QualityPreset): void {

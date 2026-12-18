@@ -1,3 +1,4 @@
+import { clippedPlant } from '../environment/planting';
 import type { LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import type { BlockSpec } from './archetypes';
@@ -32,7 +33,7 @@ export function diningHall(spec: BlockSpec, material: THREE.Material, requests: 
     p.box(s * w * 0.39, 1.6, 1.7, w * 0.22, 3.2, 1.1, stone);
     p.box(s * w * 0.343, 3.26, 2.3, 0.21, 0.27, 0.13, 0x292727);
     p.box(s * width * 0.56, 2.91, 0.32, width * 0.13, 5.82, 1.45, 0x874638);
-    p.box(s * w * 0.45, 0.51, 2.95, w * 0.29, 0.95, 1.1, 0x66792d);
+    p.parts.push(clippedPlant(w * 0.29, 0.95, 1.1, 0x657343).translate(s * w * 0.45, 0.51, 2.95));
   }
   p.box(0, 4.57, 1.7, w, 2.74, 1.1, stone);
   p.box(0, 5.98, 1.7, w + 0.15, 0.13, 1.34, 0xab926f);

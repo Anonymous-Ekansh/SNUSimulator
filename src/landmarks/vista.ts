@@ -1,3 +1,4 @@
+import { clippedPlant } from '../environment/planting';
 import * as THREE from 'three';
 import type { CampusDataset, Position2 } from '../data/types';
 import type { LandscapeRequests } from '../environment/requests';
@@ -29,7 +30,7 @@ function pergola() {
       const r = 0.22 + random() * 0.27;
       p.add(
         new THREE.IcosahedronGeometry(r).scale(1, 0.82, 1.25).rotateY(i).translate(x, y, z),
-        [0x455e22, 0x63772a, 0x859536, 0x364d20, 0x798d32][i % 5],
+        [0x47592e, 0x5b683c, 0x73804f, 0x39472e, 0x647843][i % 5],
       );
     }
   }
@@ -82,8 +83,8 @@ export function buildVista(dataset: CampusDataset, material: THREE.Material, req
     const lamp = local(width + 2, -3);
     requests.lamps.push({ x: lamp.x, z: lamp.z });
     for (const [u, color] of [
-      [width - 3.4, 0x5c7525],
-      [width + 4, 0x9aab34],
+      [width - 3.4, 0x58663c],
+      [width + 4, 0x7d894d],
     ]) {
       const start = i % 2 === 0 && u < width ? 5.6 : 1.8;
       const end = i === paths.length - 1 ? 6 : 10.35;
@@ -92,10 +93,8 @@ export function buildVista(dataset: CampusDataset, material: THREE.Material, req
         requests.solids.push({ x: point.x, z: point.z, r: 1.15 });
       }
       const pos = local(u, -(start + end) / 2);
-      beds.add(
-        new THREE.BoxGeometry(2.4, 0.63, end - start).rotateY(yaw).translate(pos.x, 0.315, pos.z),
-        color,
-      );
+      beds.parts.push(clippedPlant(2.4, 0.63, end - start, color)
+        .rotateY(yaw).translate(pos.x, 0.315, pos.z));
     }
   }
   const group = new THREE.Group();
