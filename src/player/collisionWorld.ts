@@ -1,3 +1,4 @@
+import { courts, galleryClearance } from '../data/foodCourts';
 import type { Amphitheatre } from '../landmarks/amphitheatre';
 import type { Position2 } from '../data/types';
 import type { ObstacleCircle } from '../environment/props';
@@ -116,7 +117,7 @@ export class CollisionWorld {
   private solidAt(x: number, z: number, radius: number): BlockReason {
     // Buildings: circle edge may not overlap the footprint.
     for (const shape of this.buildings) {
-      if (!inBBox(shape, x, z, radius)) continue;
+      if (!inBBox(shape, x, z, radius) || courts.has(shape.id)) continue;
       if (footprintDistance(shape, x, z) <= radius) return 'building';
     }
 
@@ -195,10 +196,11 @@ export class CollisionWorld {
   }
 
   /** Highest building at (x, z), or 0 when in the open. */
-  buildingHeightAt(x: number, z: number): number {
+  buildingHeightAt(x: number, z: number, cameraY = Infinity): number {
     let height = 0;
     for (const shape of this.buildings) {
       if (!inBBox(shape, x, z, 0)) continue;
+      if (cameraY < galleryClearance - .15 && courts.has(shape.id)) continue;
       if (pointInPoly(shape, x, z)) height = Math.max(height, buildingHeightFromShape(shape));
     }
     return height;
@@ -219,7 +221,7 @@ export class CollisionWorld {
       const x = ax + dx * t;
       const z = az + dz * t;
       const y = ay + dy * t;
-      if (this.buildingHeightAt(x, z) > y + 0.12) return Math.max(0, (i - 1) / steps);
+      if (this.buildingHeightAt(x, z, y) > y + 0.12) return Math.max(0, (i - 1) / steps);
     }
     return 1;
   }

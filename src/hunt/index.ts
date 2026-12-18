@@ -1,3 +1,4 @@
+import { courts } from '../data/foodCourts';
 import { footprintDistance } from '../environment/spatial';
 import { trail } from './trail';
 import { Vector3, type Scene, type PerspectiveCamera } from 'three';
@@ -83,6 +84,7 @@ export function mount(host: Host) {
   const tab = $('#hunt-tab');
   const flight = trail(host.scene, player);
   const projected = new Vector3();
+  const courtShapes = map.places.filter((p) => courts.has(p.id));
   const shore = map.places.find((p) => p.id === 'way/369162950')?.poly;
   const mapTitle = $('.map-head h2'),
     originalTitle = mapTitle.textContent;
@@ -144,7 +146,7 @@ export function mount(host: Host) {
       .join('');
     const clueBody = `<div class="hunt-line"><small>${themes.find((t) => t.id === place.theme)!.label}</small><small>${clue.difficulty}</small></div>
   <p class="hunt-prose">${clue.text}</p>
-  <small>${place.roomCode ? 'Walk into the auditorium' : place.theme === 'hostel' ? 'Stop at reception' : place.kind === 'indoor' ? 'Enter the building' : 'Find it outdoors'}${timed ? ' · At dusk, 18–19h' : ''}</small>
+  <small>${place.roomCode ? 'Walk into the auditorium' : place.theme === 'hostel' ? 'Stop at reception' : courts.has(place.mapId) ? 'Walk under the gallery' : place.kind === 'indoor' ? 'Enter the building' : 'Find it outdoors'}${timed ? ' · At dusk, 18–19h' : ''}</small>
   ${hints}<div class="hunt-actions">${r.hints < 3 ? button('hint', 'Hint', 'disabled aria-live="off"') : ''}${button('check', 'Check I’m here')}${timed ? button('skip', 'Skip time') : ''}</div>`;
     const code = done && completion(r.seed, r.route, rewards.realWorld);
     const spot = rewards.finale.spots.find((s) => s.placeId === place.id);
@@ -279,6 +281,12 @@ export function mount(host: Host) {
     const p = engine.current.place;
     if (p.kind === 'outdoor') {
       if (interiors.isInside) return false;
+      if (courts.has(p.mapId)) {
+        for (const shape of courtShapes)
+          if (shape.id === p.mapId && shape.poly)
+            return footprintDistance(shape.poly, player.x, player.z) === 0;
+        return false;
+      }
       if (p.id === 'central-vista' && host.canopies.length) {
         for (const roof of host.canopies)
           if (Math.hypot(player.x - roof.x, player.z - roof.z) <= roof.r) return true;

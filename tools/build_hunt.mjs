@@ -71,6 +71,8 @@ for (const r of registry.locations.filter((r) => r.category === 'hostel' && r.ge
 }
 const sources = {
   food: 'src/interiors/templatesFacilities.ts',
+  cnd: 'src/data/foodCourts.ts',
+  anb: 'src/data/foodCourts.ts',
   curtain: 'src/interiors/buildings.ts',
   hostel: 'src/interiors/structures.ts',
   sports: 'src/interiors/templatesFacilities.ts',
@@ -132,8 +134,9 @@ for (const p of candidates) {
     if (p.theme === 'hostel') facts.push(IM('Residence names and codes', 'data/campus-registry.json'));
     if (p.id === 'anb' || p.id === 'cnd')
       facts.push(
-        IM('Neighbouring academic room assignments and small food court locations', 'src/interiors/buildings.ts'),
+        IM('Neighbouring academic room assignments', 'src/interiors/buildings.ts'),
         IM('Physics bench pendulums and lecture rooms', 'src/interiors/templatesAcademic.ts'),
+        IM('Round tables and bench seating', 'src/landmarks/foodCourts.ts'),
         { source: 'repo-research', file: 'research/academic.md', note: 'Mapped courtyard links between paired wings' },
       );
     if (p.id === 'g-block')

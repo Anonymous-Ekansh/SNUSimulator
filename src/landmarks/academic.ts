@@ -1,3 +1,5 @@
+import { academicFloor, courts } from '../data/foodCourts';
+import { foodCourt } from './foodCourts';
 import { wallApproach, type LandscapeRequests } from '../environment/requests';
 import * as THREE from 'three';
 import { paintGeometry, mergeColored } from '../environment/materials';
@@ -100,7 +102,7 @@ function forecourt(s: Skin, w: WallSegment, road: Position2[]) {
 
 // Slabs follow each vertex of the mapped arc. OSM end walls meeting the
 // neighbouring blocks are left clear. No spans are generated from centroids.
-function link(s: Skin, ring: Position2[], floor: number, count: number) {
+function link(s: Skin, ring: Position2[], floor: number, count: number, open: boolean) {
   const n = Math.ceil((ring.length-1)/2);
   const top = (count + 1) * floor;
   for (let level = 1; level <= count; level++) {
@@ -117,7 +119,7 @@ function link(s: Skin, ring: Position2[], floor: number, count: number) {
     const b = ring[left].map((v,k) => v + (j-left) * (ring[right][k]-v));
     const yaw = Math.atan2(b[0]-a[0], b[1]-a[1]);
     const depth = Math.hypot(b[0]-a[0], b[1]-a[1]);
-    const base = Math.abs(i - (n-1)/2) < 1 ? floor : 0;
+    const base = open || Math.abs(i - (n-1)/2) < 1 ? floor : 0;
     const g = new THREE.BoxGeometry(.88, top-base, depth);
     g.rotateY(yaw);
     g.translate((a[0]+b[0])/2, (top+base)/2, (a[1]+b[1])/2);
@@ -261,7 +263,7 @@ export function buildAcademicBlocks(specs: BlockSpec[], materials: LandmarkMater
   dataset: CampusDataset, vertexProps: THREE.MeshStandardMaterial, requests: LandscapeRequests) {
   const skin: Skin = { stone: [], glass: [], frame: [] };
   const placed = new Set<string>();
-  const floor = 4.35;
+  const floor = academicFloor;
   const road = dataset.features.find(f => f.id === 'way/369151490')?.properties.local_geometry.coordinates as Position2[] | undefined;
   const bridges = new Set([393954586, 393954587, 454615134]);
   for (const feature of dataset.features) {
@@ -269,7 +271,9 @@ export function buildAcademicBlocks(specs: BlockSpec[], materials: LandmarkMater
     if (p.local_geometry.type !== 'Polygon') continue;
     const ring = (p.local_geometry.coordinates as Position2[][])[0];
     if (bridges.has(p.osm_id)) {
-      link(skin, ring, floor, 3);
+      const open = courts.has(feature.id);
+      link(skin, ring, floor, 3, open);
+      if (open) group.add(foodCourt(feature.id, ring, p.centroid_local_xz_m ?? centroidOf(ring), vertexProps, requests));
       placed.add(feature.id);
     }
     if (p.osm_id === 547899239 || p.osm_id === 547899265) planting(skin, ring, dataset);

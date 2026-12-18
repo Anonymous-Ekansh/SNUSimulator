@@ -50,14 +50,14 @@ export const PLACES = [
     evidence: 'estimated', interiorNote: 'large food court, colourful outlets, yellow chairs, round pendant lamps',
   },
   {
-    id: 'cnd', name: 'CnD', theme: 'food', kind: 'indoor', radius: 22,
+    id: 'cnd', name: 'CnD', theme: 'food', kind: 'outdoor', radius: 0,
     directoryId: 'cnd', aliases: ['cnd', 'c n d', 'c and d'],
-    evidence: 'estimated', interiorNote: 'small food court, colourful outlets, yellow chairs, round pendant lamps',
+    evidence: 'estimated', interiorNote: 'walk-through counters with round tables and long bench seats',
   },
   {
-    id: 'anb', name: 'AnB', theme: 'food', kind: 'indoor', radius: 22,
+    id: 'anb', name: 'AnB', theme: 'food', kind: 'outdoor', radius: 0,
     directoryId: 'anb', aliases: ['anb', 'a n b', 'a and b'],
-    evidence: 'estimated', interiorNote: 'small food court, colourful outlets, yellow chairs, round pendant lamps',
+    evidence: 'estimated', interiorNote: 'walk-through counters with round tables and long bench seats',
   },
   {
     id: 'auctus-supermarket', name: 'Auctus Supermarket', theme: 'food', kind: 'indoor', radius: 22,
@@ -149,7 +149,7 @@ export const THEMES = [
     id: 'food', label: 'FOOD TRAIL', flavour: '"Hungry Hunter"', icon: '🍽️',
     clueIdeas: [
       'Steel trusses and pendant lamps in the dining halls, long tables and blue chairs.',
-      'Colourful outlets, yellow chairs and round pendant lamps in the food courts.',
+      'Yellow chairs at UAC and round tables between named cafés at AnB and CnD.',
       'The black-and-gold storefront at Auctus and the shop windows by the health centre.',
       'Queue strategy, just one snack, bills that never split evenly, the mess-versus-outside debate.',
     ],
