@@ -1,3 +1,4 @@
+import { mobileGPU } from './quality';
 import * as THREE from 'three';
 import { mulberry32, type BBox } from './spatial';
 import type { TreeDescriptor } from './trees';
@@ -50,7 +51,7 @@ function fibreTexture() {
 // The single-channel mask affects planted ground only, never paving or buildings.
 export function prepareLawns(materials: MaterialLibrary, bounds: BBox) {
   const [west, north, east, south] = bounds;
-  const size = 2048;
+  const size = mobileGPU() ? 1024 : 2048;
   const data = new Uint8Array(size * size);
   const mask = new THREE.DataTexture(data, size, size, THREE.RedFormat);
   mask.magFilter = THREE.LinearFilter;

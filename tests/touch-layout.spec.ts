@@ -82,9 +82,14 @@ test('touch layouts, gestures, swing, flight and seating', async ({ browser }) =
     await page.tap('#btn-resume');
   }
   await page.setViewportSize({ width: 844, height: 390 });
-  await page.tap('#touch-swing');
-  await expect(page.locator('#touch-swing')).toHaveText('Release');
-  await page.tap('#touch-swing');
+  await page.tap('#touch-web');
+  await expect(page.locator('#touch-swing')).toHaveText('Hold Web');
+  const web = (await page.locator('#touch-swing').boundingBox())!;
+  await page.mouse.move(web.x + 12, web.y + 12);
+  await page.mouse.down();
+  await expect(page.locator('#touch-swing')).toHaveAttribute('aria-pressed','true');
+  await page.mouse.up();
+  await expect(page.locator('#touch-swing')).toHaveAttribute('aria-pressed','false');
   await page.tap('#touch-fly');
   await expect(page.locator('#touch-fly')).toHaveText('Land');
   await fit('.hud-btn,.touch-btn,.minimap-canvas-btn,.joystick,.place-banner');

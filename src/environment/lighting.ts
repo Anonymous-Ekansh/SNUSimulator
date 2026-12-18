@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from './materials';
-import { QUALITY_PRESETS, type QualityLevel } from './quality';
+import { mobileGPU, QUALITY_PRESETS, type QualityLevel } from './quality';
 
 export interface LightingState {
   hour: number;
@@ -381,9 +381,11 @@ export function createLightingRig(
 
   function setQuality(quality: QualityLevel): void {
     const preset = QUALITY_PRESETS[quality];
-    shadowRadius = preset.shadowRadius;
-    if (sun.shadow.mapSize.x !== preset.shadowMapSize) {
-      sun.shadow.mapSize.set(preset.shadowMapSize, preset.shadowMapSize);
+    const mobile=mobileGPU();
+    const size=mobile ? 1024 : preset.shadowMapSize;
+    shadowRadius = mobile ? Math.min(110,preset.shadowRadius) : preset.shadowRadius;
+    if (sun.shadow.mapSize.x !== size) {
+      sun.shadow.mapSize.set(size,size);
       if (sun.shadow.map) {
         sun.shadow.map.dispose();
         sun.shadow.map = null;

@@ -63,7 +63,15 @@ export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
   },
 };
 
+export function mobileGPU() {
+  return (
+    typeof matchMedia === 'function' &&
+    (matchMedia('(pointer: coarse)').matches ||
+      (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches))
+  );
+}
+
 export function defaultQuality(): QualityLevel {
-  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return 'medium';
+  if (mobileGPU()) return 'medium';
   return 'high';
 }

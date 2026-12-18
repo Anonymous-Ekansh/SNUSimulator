@@ -1,3 +1,4 @@
+import { MobileView } from './mobileView';
 import { prepareLawns } from './planting';
 import { Amphitheatre, buildAmphitheatre } from '../landmarks/amphitheatre';
 import { BOX_CRICKET } from '../data/estimatedPlaces';
@@ -6,7 +7,7 @@ import type { CampusDataset } from '../data/types';
 import type { MaterialLibrary } from './materials';
 import { buildGround, type GroundSystem } from './ground';
 import { buildProps, type CourtyardAnchor, type ObstacleCircle, type PropsSystem } from './props';
-import { QUALITY_PRESETS, type QualityLevel } from './quality';
+import { mobileGPU, QUALITY_PRESETS, type QualityLevel } from './quality';
 import type { LandscapeRequests } from './requests';
 import { LandscapeIndex, mulberry32 } from './spatial';
 import { createTreeSystem, planTrees, type ExclusionZone, type TreeSystem } from './trees';
@@ -124,7 +125,8 @@ export function buildEnvironment(
     return Math.abs(dx * dir[0] + dz * dir[1]) > halfWidth + 1 ||
       Math.abs(dz * dir[0] - dx * dir[1]) > halfDepth + 1;
   });
-  const trees = createTreeSystem(treePlan, materials, prepareLawns(materials, index.bounds));
+  const view = mobileGPU() ? new MobileView() : undefined;
+  const trees = createTreeSystem(treePlan, materials, prepareLawns(materials, index.bounds),view);
   const props = buildProps(index, materials, requests, options.courtyards);
 
   const obstacles: ObstacleCircle[] = [...props.obstacles, ...requests.solids];
@@ -163,9 +165,10 @@ export function buildEnvironment(
   }
 
   function update(camera: THREE.PerspectiveCamera, dt: number): void {
+    view?.update(camera);
     ground.update(dt);
     trees.update(camera);
-    props.update(camera);
+    props.update(camera,view);
   }
 
   setQuality(options.quality);

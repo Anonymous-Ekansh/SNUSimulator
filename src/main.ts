@@ -7,7 +7,7 @@ import { loadCampus } from './data/loadCampus';
 import { buildWorld } from './world/buildWorld';
 import { installDevTools } from './debug/devTools';
 import { createLightingRig } from './environment/lighting';
-import { QUALITY_PRESETS, defaultQuality, type QualityLevel } from './environment/quality';
+import { mobileGPU, QUALITY_PRESETS, defaultQuality, type QualityLevel } from './environment/quality';
 import { CollisionWorld } from './player/collisionWorld';
 import {
   CHARACTER_OPTIONS,
@@ -178,19 +178,20 @@ function titleCamera(t: number, position: THREE.Vector3, target: THREE.Vector3):
 async function start(): Promise<void> {
   const devMode = new URLSearchParams(location.search).get('dev') === '1';
   const canvas = document.createElement('canvas');
-  const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+  const coarse=mobileGPU();
+  const context = canvas.getContext('webgl2', {antialias: !coarse, powerPreference: coarse ? 'default':'high-performance'});
   if (!context) {
     throw new Error('WebGL 2 is required to explore the campus. Try a current browser with hardware acceleration enabled.');
   }
   app.append(canvas);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight,false);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.25, 6_000);
@@ -215,7 +216,6 @@ async function start(): Promise<void> {
   setProgress('Preparing walkable ground, collision and map…', 0.78);
 
   const saved = loadSavedSettings();
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   let quality: QualityLevel = saved.quality ?? defaultQuality();
   let hour = saved.hour ?? 15.5;
   const shared = new URLSearchParams(location.search).get('start');
@@ -285,6 +285,14 @@ async function start(): Promise<void> {
   function clearRemote(): void {
     if (remoteState.character) {
       scene.remove(remoteState.character.root);
+      // Each remote avatar owns its meshes and one shared material.
+      const materials = new Set<THREE.Material>();
+      remoteState.character.root.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        node.geometry.dispose();
+        for (const m of [node.material].flat()) materials.add(m);
+      });
+      materials.forEach((m) => m.dispose());
       remoteState.character = null;
     }
     remoteState.target = null;
@@ -448,6 +456,7 @@ async function start(): Promise<void> {
   let placeAccum = 0;
   let lockWasHeld = false;
 
+  let cost=0, samples=0;
   function resolutionLimit(): number {
     const preset = QUALITY_PRESETS[quality];
     if (!coarse) return Math.min(devicePixelRatio || 1, preset.maxPixelRatio);
@@ -461,8 +470,9 @@ async function start(): Promise<void> {
     quality = level;
     world.environment.setQuality(level);
     lighting.setQuality(level);
-    renderer.setPixelRatio(resolutionLimit());
-    renderer.setSize(innerWidth, innerHeight);
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,resolutionLimit());
+    renderer.shadowMap.needsUpdate=true;
+    cost=samples=0;
     envQualityButtons.forEach((button) => button.classList.toggle('active', button.dataset.quality === level));
     ui?.setSettings(quality, hour);
     if (persist) saveSettings({ quality });
@@ -471,6 +481,7 @@ async function start(): Promise<void> {
   function applyTime(hours: number, persist = true): void {
     hour = ((hours % 24) + 24) % 24;
     lighting.setTimeOfDay(hour);
+    renderer.shadowMap.needsUpdate=true;
     if (envTimeSlider && document.activeElement !== envTimeSlider) envTimeSlider.value = String(hour);
     if (envTimeOutput) envTimeOutput.textContent = formatHour(hour);
     ui?.setSettings(quality, hour);
@@ -589,7 +600,7 @@ async function start(): Promise<void> {
     input.resetTransient();
     refreshPlace(true);
     pushHud(0);
-    input.requestPointerLock();
+    if (!ui.coarsePointer) input.requestPointerLock();
   }
 
   function pause(): void {
@@ -607,7 +618,7 @@ async function start(): Promise<void> {
     ui.setMode('explore');
     input.setEnabled(true);
     input.resetTransient();
-    input.requestPointerLock();
+    if (!ui.coarsePointer) input.requestPointerLock();
   }
 
   function resetInterior(): void {
@@ -662,7 +673,7 @@ async function start(): Promise<void> {
     ui.setInteraction(null);
     ui.showToast('Central Library · ground floor');
     input.resetTransient();
-    input.requestPointerLock();
+    if (!ui.coarsePointer) input.requestPointerLock();
   }
 
   function leaveInterior(): void {
@@ -677,7 +688,7 @@ async function start(): Promise<void> {
     ui.setInteraction(null);
     ui.showToast('Back on the library forecourt');
     input.resetTransient();
-    input.requestPointerLock();
+    if (!ui.coarsePointer) input.requestPointerLock();
   }
 
   function doInteract(): void {
@@ -720,7 +731,7 @@ async function start(): Promise<void> {
     ui.setMode('explore');
     input.setEnabled(true);
     input.resetTransient();
-    input.requestPointerLock();
+    if (!ui.coarsePointer) input.requestPointerLock();
   }
 
   function enterFreeCamera(): void {
@@ -794,7 +805,7 @@ async function start(): Promise<void> {
           input.setEnabled(true);
           input.resetTransient();
           refreshPlace(true);
-          input.requestPointerLock();
+          if (!ui.coarsePointer) input.requestPointerLock();
         } else if (mode === 'paused') {
           resume();
           refreshPlace(true);
@@ -804,10 +815,20 @@ async function start(): Promise<void> {
       onTimeChange: (value) => { clock.checked = false; applyTime(value); },
       onColorsChange: (next) => applyColors(next),
       onFullscreen: () => toggleFullscreen(),
-      onBikeToggle: () => {
-        if (mode !== 'explore') return;
-        const riding = player.toggleBike();
-        ui.showToast(riding ? 'Bicycle mounted · Tap Run to pedal faster' : 'On foot');
+      onGroundMode: () => {
+        if (mode!=='explore') return false;
+        if(player.flying){
+          const message=player.toggleFlight();
+          if(player.flying){ ui.showToast(message); return false; }
+        }
+        if(player.rope.visible) player.toggleRope();
+        if(player.bike) player.setBike(false);
+        return true;
+      },
+      onWebHold: held => {
+        if(held===player.rope.visible) return;
+        const message=player.toggleRope();
+        if(held && !player.rope.visible) ui.showToast(message);
       },
       onFrontToggle: () => player.toggleFrontView(),
       onViewToggle: () => {
@@ -873,7 +894,7 @@ async function start(): Promise<void> {
     else if (action === 'fullscreen') toggleFullscreen();
     else if (action === 'bike') {
       const riding = player.toggleBike();
-      ui.showToast(riding ? 'Bicycle mounted · Shift to pedal faster' : 'On foot');
+      ui.showToast(riding ? (ui.coarsePointer ? 'Tap Run to pedal faster' : 'Bicycle mounted · Shift to pedal faster') : 'On foot');
     } else if (action === 'view') {
       const firstPerson = player.toggleView();
       ui.showToast(firstPerson ? 'First-person view' : 'Third-person view');
@@ -950,7 +971,6 @@ async function start(): Promise<void> {
     try { localStorage.setItem('snu.auto', String(auto.checked)); } catch { /* session only */ }
     applyQuality(quality, false);
   };
-  let cost = 0, samples = 0;
   applyQuality(quality, false);
   applyTime(hour, false);
   applyColors(colors, false);
@@ -997,11 +1017,12 @@ async function start(): Promise<void> {
     people(peopleDt, camera, insideLibrary ? 0 : density.valueAsNumber / 100);
     updateRemote(dt);
     if (coarse) {
-      // Keep full-rate camera input while sharing the last shadow pass between
-      // adjacent frames. Always refresh after a teleport or a requested still.
+      // Keep input and camera at full rate. Refresh moving shadows more
+      // frequently than idle shadows and immediately after large jumps.
       const now = performance.now();
       renderer.shadowMap.autoUpdate = false;
-      if (!dt || now - lastShadow >= 32 || camera.position.distanceToSquared(shadowCamera) > 100) {
+      const interval = player.speed > .1 || player.flying || player.rope.visible ? 50 : 180;
+      if (!dt || now - lastShadow >= interval || camera.position.distanceToSquared(shadowCamera) > 100) {
         renderer.shadowMap.needsUpdate = true;
         shadowCamera.copy(camera.position);
         lastShadow = now;
@@ -1022,18 +1043,30 @@ async function start(): Promise<void> {
       animationFrame = requestAnimationFrame(tick);
       return;
     }
-    if (auto.checked && (mode === 'title' || mode === 'explore')) {
+    if (coarse && mode === 'title' && now - lastMenuRender < 30) {
+      titleClock += dt;
+      animationFrame = requestAnimationFrame(tick);
+      return;
+    }
+    if (auto.checked && (mode === 'explore' || (!coarse && mode === 'title'))) {
       cost += dt;
-      if (++samples >= 75) {
+      samples++;
+      // Respond to sustained pressure quickly, but wait before increasing resolution.
+      if (samples >= 90 || (coarse && samples >= 24 && cost / samples > 0.022)) {
         const max = resolutionLimit();
         const ratio = renderer.getPixelRatio();
-        const next = cost / samples > .023 ? Math.min(max, Math.max(.65, ratio * .84))
-          : cost / samples < .0175 ? Math.min(max, ratio + .08) : ratio;
-        if (next !== ratio) renderer.setPixelRatio(next);
+        const next =
+          cost / samples > (coarse ? 0.021 : 0.023)
+            ? Math.min(max, Math.max(0.65, ratio * 0.84))
+            : cost / samples < 0.0175
+              ? Math.min(max, ratio + 0.08)
+              : ratio;
+        if (Math.abs(next - ratio) > 0.01) renderer.setDrawingBufferSize(innerWidth, innerHeight, next);
         cost = samples = 0;
       }
     }
     if (mode === 'title') {
+      lastMenuRender=now;
       titleClock += dt;
       drawScene(dt);
     } else if (mode === 'explore') {
@@ -1115,19 +1148,71 @@ async function start(): Promise<void> {
     spawns: SPAWN_POINTS,
   });
 
-  addEventListener('resize', () => {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    if (coarse) renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), resolutionLimit()));
-    renderer.setSize(innerWidth, innerHeight);
-    ui.redrawOpenMap();
-    if (ui.isMapOpen()) requestAnimationFrame(() => ui.redrawOpenMap());
+  let resizeFrame = 0;
+  function resize() {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      // The visual viewport can shrink independently when the keyboard opens.
+      const viewport = window.visualViewport;
+      if (viewport && viewport.scale === 1) {
+        document.documentElement.style.setProperty('--visible-height', viewport.height + 'px');
+        document.documentElement.style.setProperty('--visible-offset', viewport.offsetTop + 'px');
+      }
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      const ratio = Math.min(renderer.getPixelRatio(), resolutionLimit());
+      if (
+        canvas.width !== Math.floor(innerWidth * ratio) ||
+        canvas.height !== Math.floor(innerHeight * ratio)
+      ) {
+        renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
+      }
+      ui.redrawOpenMap();
+    });
+  }
+  addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('scroll', resize);
+  document.addEventListener('visibilitychange', () => {
+    lastTime = performance.now();
+    cost = samples = 0;
+    if (!document.hidden) resize();
   });
 
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return; // Preserve the live scene in the back-forward cache.
+    cancelAnimationFrame(animationFrame);
+    cancelAnimationFrame(resizeFrame);
+    controls.dispose();
+    lighting.sun.shadow.dispose();
+    renderer.dispose();
+  });
+
+  let recovery = 0;
   rendererCanvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
+    input.resetTransient();
     cancelAnimationFrame(animationFrame);
-    fail(new Error('The graphics context was lost. Select Reload to restart in a fresh context.'));
+    loading.classList.remove('hidden');
+    loadingStatus.textContent = 'Restoring campus graphics…';
+    // Release the old target while its context is lost. Its GPU handles
+    // cannot be passed to the replacement context after restoration.
+    lighting.sun.shadow.map?.dispose();
+    lighting.sun.shadow.map = null;
+    recovery = window.setTimeout(
+      () => fail(new Error('The graphics context was lost. Reload to retry.')),
+      6500,
+    );
+  });
+  rendererCanvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(recovery);
+    errorBox.style.display = 'none';
+    progress.parentElement?.classList.remove('error');
+    loading.classList.add('hidden');
+    applyQuality(quality, false);
+    lastTime = performance.now();
+    animationFrame = requestAnimationFrame(tick);
   });
 
   lastTime = performance.now();

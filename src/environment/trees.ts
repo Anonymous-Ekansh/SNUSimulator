@@ -1,3 +1,4 @@
+import type { MobileView } from './mobileView';
 import { leafMaterial, sprays, type BranchTip } from './leaves';
 import * as THREE from 'three';
 import { mergeColored, paintGeometry, type MaterialLibrary } from './materials';
@@ -565,7 +566,7 @@ export function planTrees(
 // Instanced LOD renderer: detailed near mesh, simplified far mesh, billboard impostor.
 // ---------------------------------------------------------------------------
 
-export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLibrary, shadeRoots: (trees: TreeDescriptor[]) => void): TreeSystem {
+export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLibrary, shadeRoots: (trees: TreeDescriptor[]) => void, view?:MobileView): TreeSystem {
   const group = new THREE.Group();
   group.name = 'environment-trees';
 
@@ -625,7 +626,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     near.setColorAt(0, white);
     const far = new THREE.InstancedMesh(simpleGeo[species], species === 'palm' ? bark : materials.impostor, Math.max(1, max));
     far.name = `trees-${species}-simple`;
-    far.castShadow = true;
+    far.castShadow = !view;
     far.receiveShadow = false;
     far.frustumCulled = false;
     far.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -656,6 +657,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
   let preset: QualityPreset | null = null;
   let lastX = Infinity; let lastY = Infinity; let lastZ = Infinity;
   let dirty = true;
+  let revision=0;
 
   function rebuild(camera: THREE.PerspectiveCamera): void {
     if (!preset) return;
@@ -676,6 +678,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
       for (let idx = 0; idx < buf.densityCount; idx += 1) {
         const t = list[idx];
         if (!t) break;
+        if(view && !view.includes(t.x,t.height*.5,t.z)) continue;
         const dx = t.x - camX;
         const dz = t.z - camZ;
         const d2 = dx * dx + dz * dz;
@@ -739,7 +742,10 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     const dx = camera.position.x - lastX;
     const dy = camera.position.y - lastY;
     const dz = camera.position.z - lastZ;
-    if (dirty || dx * dx + dz * dz > 144 || Math.abs(dy) > 6) rebuild(camera);
+    if (dirty || (view && view.revision!==revision) || dx * dx + dz * dz > 144 || Math.abs(dy) > 6) {
+      revision=view?.revision??0;
+      rebuild(camera);
+    }
   }
 
   function setQuality(next: QualityPreset): void {

@@ -1,3 +1,4 @@
+import type { MobileView } from './mobileView';
 import { clippedPlant } from './planting';
 import * as THREE from 'three';
 import type { Position2 } from '../data/types';
@@ -26,7 +27,7 @@ export interface PropsSystem {
   group: THREE.Group;
   stats: PropsStats;
   obstacles: ObstacleCircle[];
-  update(camera: THREE.PerspectiveCamera): void;
+  update(camera: THREE.PerspectiveCamera,view?:MobileView): void;
   setQuality(preset: QualityPreset): void;
 }
 
@@ -650,10 +651,43 @@ export function buildProps(
     grassLastX = camX; grassLastZ = camZ;
   }
 
-  function update(camera: THREE.PerspectiveCamera): void {
+  // Preserve the source transforms for collision, seats and the next view.
+  // Only compact GPU instance buffers, without allocating new geometry.
+  const batches: [THREE.InstancedMesh | null, InstanceItem[], number][] = [
+    [hedgeMesh, hedgeItems, 350],
+    [shrubMesh, shrubItems, 240],
+    [reedMesh, reedItems, 180],
+    [benchMesh, benchItems, 220],
+    [lampMesh, lampItems, 350],
+    [lampGlassMesh, lampGlassItems, 350],
+    [lampGlowMesh, lampGlowItems, 350],
+    [signMesh, signItems, 180],
+    [group.getObjectByName('environment-sign-text') as THREE.InstancedMesh, signItems, 100],
+  ];
+  let revision = 0;
+  function update(camera: THREE.PerspectiveCamera, view?: MobileView): void {
+    if (view && revision !== view.revision) {
+      revision = view.revision;
+      const altitude = Math.max(0, camera.position.y);
+      for (const [mesh, items, range] of batches) {
+        if (!mesh) continue;
+        let count = 0;
+        for (const item of items) {
+          const m = item.matrix.elements;
+          if (!view.includes(m[12], m[13], m[14], range + altitude * 0.6)) continue;
+          mesh.setMatrixAt(count, item.matrix);
+          if (item.color) mesh.setColorAt(count, item.color);
+          count++;
+        }
+        mesh.count = count;
+        mesh.visible = count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      }
+    }
     const dx = camera.position.x - grassLastX;
     const dz = camera.position.z - grassLastZ;
-    if (dx * dx + dz * dz > 25 || grassInRange !== (camera.position.y < 24)) rebuildGrass(camera);
+    if (dx * dx + dz * dz > 25 || grassInRange !== camera.position.y < 24) rebuildGrass(camera);
   }
 
   function setQuality(preset: QualityPreset): void {

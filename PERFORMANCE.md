@@ -107,3 +107,17 @@ Same Playwright/Chrome headless setup, High quality, DPR 1, explicit `dev.bench(
 - One set of samples taken while the machine was busy showed 7.5–9.6 ms in explore. In headless Chrome the requestAnimationFrame interval was capped near 33 ms (30 Hz), so rAF deltas were not used as a frame-cost measure.
 - Production bundle after the playable phase: JS 712.7 kB minified / 197.4 kB gzip (was 642.5 kB / 177.5 kB gzip in the environment phase), CSS 19.2 kB / 4.9 kB gzip, plus the GeoJSON dataset. The Vite chunk-size warning above 500 kB remains non-blocking.
 - Mobile performance: not measured. Only functional touch checks ran in 390 × 844 DPR 2 emulation.
+
+## Mobile controls and rendering checkpoint
+
+The mobile path keeps the desktop scene and collision inventory. It uses a 1024 × 1024 sun shadow target, a 1024 × 1024 single-channel root mask, no WebGL MSAA and a drawing-buffer limit of 1 million pixels on Low or Medium and 1.5 million on High. DPR ceilings are 1.0, 1.2 and 1.4 respectively. Adaptive resolution responds to slow frames after 24 samples and waits 90 samples before increasing detail. The title renders at most around 30 Hz. Gameplay uses the browser animation loop.
+
+Near shadow casters stay active behind the camera. A padded frustum filters the remaining tree and prop instances, with shorter ranges for small objects such as sign lettering. Distant trees skip the shadow pass on mobile. Detail changes can be visible in flight.
+
+| Headless Chrome library view | Fixed render mean | Calls | Triangles |
+|---|---:|---:|---:|
+| Emulated touch, 390 × 844, Medium, DPR 3 capped at 1.2 | 2.24 ms | 66 | 567,553 |
+| Emulated touch, 844 × 390, Medium, DPR 3 capped at 1.2 | 2.12 ms | 77 | 549,531 |
+| Desktop, 1280 × 720, High, DPR 2 | 15.87 ms | 78 | 690,238 |
+
+Fixed samples use 45 renders on mobile and 60 on desktop. In a separate 60-interval portrait sample the animation loop averaged 60 FPS. The desktop High sample averaged 40.9 FPS and exceeded the approximate 10 ms fixed render target. The previous landscape Medium sample was 6.39 ms in the same test. Headless results vary with host load. Physical device performance, long-session thermal behaviour and Safari memory pressure remain unverified.

@@ -1,4 +1,5 @@
-export type InputAction = 'pause' | 'map' | 'front' | 'view' | 'bike' | 'fly' | 'rope' | 'fullscreen' | 'interact';
+export type InputAction =
+  'pause' | 'map' | 'front' | 'view' | 'bike' | 'fly' | 'rope' | 'fullscreen' | 'interact';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -15,6 +16,9 @@ export class InputManager {
   private keys = new Set<string>();
   private enabled = false;
   private dragging = false;
+  private stick: { id: number; x: number; y: number } | null = null;
+  onStick: (x: number, y: number, dx: number, dy: number, active: boolean) => void = () => {};
+  onReset: () => void = () => {};
   private touchLookId: number | null = null;
   private lastTouchX = 0;
   private lastTouchY = 0;
@@ -33,33 +37,39 @@ export class InputManager {
     this.canvas = canvas;
     addEventListener('keydown', this.handleKeyDown);
     addEventListener('keyup', this.handleKeyUp);
-    addEventListener('blur', this.handleBlur);
+    for (const name of ['blur', 'pagehide', 'orientationchange'])
+      window.addEventListener(name, this.resetTransient);
+    document.addEventListener('visibilitychange', this.resetTransient);
+    window.screen.orientation?.addEventListener('change', this.resetTransient);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
     canvas.addEventListener('mousedown', this.handleMouseDown);
     addEventListener('mousemove', this.handleMouseMove);
     addEventListener('mouseup', this.handleMouseUp);
     canvas.addEventListener('contextmenu', this.handleContextMenu);
-    canvas.addEventListener('pointerdown', this.handleTouchDown);
-    canvas.addEventListener('pointermove', this.handleTouchMove);
-    canvas.addEventListener('pointerup', this.handleTouchUp);
-    canvas.addEventListener('pointercancel', this.handleTouchUp);
-    canvas.addEventListener('lostpointercapture', this.handleTouchUp);
+    this.bindSurface(canvas);
+    // Global fallback if a browser drops capture as a finger exits the viewport.
+    window.addEventListener('pointermove', this.handleTouchMove, true);
+    window.addEventListener('pointerup', this.handleTouchUp, true);
+    window.addEventListener('pointercancel', this.handleTouchUp, true);
+    for (const name of ['touchstart', 'touchmove', 'gesturestart']) {
+      canvas.addEventListener(
+        name,
+        (e) => {
+          if (this.enabled && e.cancelable) e.preventDefault();
+        },
+        { passive: false },
+      );
+    }
+  }
+
+  bindSurface(surface: HTMLElement) {
+    surface.addEventListener('pointerdown', this.handleTouchDown);
+    surface.addEventListener('lostpointercapture', this.handleTouchUp);
   }
 
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
-    if (!enabled) {
-      this.keys.clear();
-      this.joyX = 0;
-      this.joyY = 0;
-      this.touchSprint = false;
-      this.dragging = false;
-      this.lookDx = 0;
-      this.lookDy = 0;
-      this.jumpQueued = false;
-      this.touchLift = 0;
-      this.touchLookId = null;
-    }
+    if (!enabled) this.resetTransient();
   }
 
   isEnabled(): boolean {
@@ -70,7 +80,15 @@ export class InputManager {
     if (isTypingTarget(event.target)) return;
     const code = event.code;
     const isAction =
-      code === 'KeyC' || code === 'KeyP' || code === 'KeyM' || code === 'KeyV' || code === 'KeyB' || code === 'KeyF' || code === 'KeyG' || code === 'KeyR' || code === 'KeyE';
+      code === 'KeyC' ||
+      code === 'KeyP' ||
+      code === 'KeyM' ||
+      code === 'KeyV' ||
+      code === 'KeyB' ||
+      code === 'KeyF' ||
+      code === 'KeyG' ||
+      code === 'KeyR' ||
+      code === 'KeyE';
     // Pause key also works while paused so the player can resume with the keyboard.
     if (this.enabled || code === 'KeyP') {
       if (isAction && !event.repeat) {
@@ -97,16 +115,6 @@ export class InputManager {
     this.keys.delete(event.code);
   };
 
-  private handleBlur = (): void => {
-    this.keys.clear();
-    this.dragging = false;
-    this.joyX = 0;
-    this.joyY = 0;
-    this.touchSprint = false;
-    this.touchLookId = null;
-    this.touchLift = 0;
-  };
-
   private handlePointerLockChange = (): void => {
     this.onPointerLock(document.pointerLockElement === this.canvas);
   };
@@ -125,7 +133,11 @@ export class InputManager {
 
   releasePointerLock(): void {
     if (document.pointerLockElement === this.canvas) {
-      try { document.exitPointerLock?.(); } catch { /* ignore */ }
+      try {
+        document.exitPointerLock?.();
+      } catch {
+        /* ignore */
+      }
     }
     this.dragging = false;
   }
@@ -152,35 +164,56 @@ export class InputManager {
     event.preventDefault();
   };
 
-  private handleTouchDown = (event: PointerEvent): void => {
+  private handleTouchDown = (event: PointerEvent) => {
     if (!this.enabled || event.pointerType !== 'touch') return;
     event.preventDefault();
-    if (this.touchLookId !== null) return;
-    this.touchLookId = event.pointerId;
-    this.lastTouchX = event.clientX;
-    this.lastTouchY = event.clientY;
-    try { this.canvas.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+    const { pointerId: id, clientX: x, clientY: y } = event;
+    const bounds = this.canvas.getBoundingClientRect();
+    // Pointer Events give each active touch its own stable identifier. Never
+    // reassign roles when crossing the midpoint or when another finger lifts.
+    if (x < bounds.left + bounds.width / 2) {
+      if (this.stick) return;
+      this.stick = { id, x, y };
+      this.onStick(x, y, 0, 0, true);
+    } else {
+      if (this.touchLookId !== null) return;
+      this.touchLookId = id;
+      this.lastTouchX = x;
+      this.lastTouchY = y;
+    }
+    const surface = event.currentTarget as HTMLElement;
+    if (event.isTrusted) surface.setPointerCapture(id);
   };
 
-  private handleTouchMove = (event: PointerEvent): void => {
-    if (!this.enabled || event.pointerId !== this.touchLookId) return;
-    const dx = event.clientX - this.lastTouchX;
-    const dy = event.clientY - this.lastTouchY;
-    this.lastTouchX = event.clientX;
-    this.lastTouchY = event.clientY;
-    // Touch drags need a little more travel than a mouse for the same turn.
-    this.lookDx += dx * 1.45;
-    this.lookDy += dy * 1.45;
+  private handleTouchMove = (event: PointerEvent) => {
+    const { pointerId: id, clientX: x, clientY: y } = event;
+    if (!this.enabled || (id !== this.stick?.id && id !== this.touchLookId)) return;
+    if (event.cancelable) event.preventDefault();
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return this.handleTouchUp(event);
+    if (this.stick?.id === id) {
+      const dx = x - this.stick.x,
+        dy = y - this.stick.y;
+      const length = Math.hypot(dx, dy);
+      const gain = length <= 3 ? 0 : Math.min(1, (length - 3) / 35) / length;
+      this.joyX = dx * gain;
+      this.joyY = -dy * gain;
+      this.onStick(this.stick.x, this.stick.y, this.joyX, -this.joyY, true);
+    } else {
+      this.addLook((x - this.lastTouchX) * 1.45, (y - this.lastTouchY) * 1.45);
+      this.lastTouchX = x;
+      this.lastTouchY = y;
+    }
   };
 
   private handleTouchUp = (event: PointerEvent): void => {
+    if (event.pointerId === this.stick?.id) this.releaseStick();
     if (event.pointerId === this.touchLookId) this.touchLookId = null;
   };
 
-  // ---- Touch UI hooks ----
-  setJoystick(x: number, y: number): void {
-    this.joyX = Math.max(-1, Math.min(1, x));
-    this.joyY = Math.max(-1, Math.min(1, y));
+  private releaseStick() {
+    this.stick = null;
+    this.joyX = this.joyY = 0;
+    this.onStick(0, 0, 0, 0, false);
   }
 
   setTouchSprint(active: boolean): void {
@@ -210,7 +243,10 @@ export class InputManager {
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) y += 1;
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) y -= 1;
     const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
+    if (len > 1) {
+      x /= len;
+      y /= len;
+    }
     return { x, y };
   }
 
@@ -240,13 +276,16 @@ export class InputManager {
     return { dx, dy };
   }
 
-  resetTransient(): void {
+  resetTransient = (): void => {
+    this.releaseStick();
+    this.dragging = false;
+    this.touchLookId = null;
+    this.touchLift = 0;
+    this.onReset();
     this.keys.clear();
     this.lookDx = 0;
     this.lookDy = 0;
     this.jumpQueued = false;
-    this.joyX = 0;
-    this.joyY = 0;
     this.touchSprint = false;
-  }
+  };
 }
