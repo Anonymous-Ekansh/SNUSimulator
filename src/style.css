@@ -180,6 +180,17 @@ kbd {
   border: 1px solid #ffffff22; opacity: 0; transition: opacity .3s;
 }
 .place-banner.visible { opacity: 1; }
+.gameplay-tip {
+  position: absolute; top: calc(var(--top) + 55px); left: var(--left); z-index: 1;
+  display: grid; gap: 5px; width: min(326px, calc(100vw - var(--left) - var(--right)));
+  padding: 9px 11px; border: 1px solid #ffffff2b; border-left: 2px solid #d1ad73; border-radius: 6px;
+  color: #fffaf2; background: #252b24e8; box-shadow: 0 5px 16px #11150f2b;
+  backdrop-filter: blur(8px); font: 500 11px/1.4 var(--sans); pointer-events: none;
+}
+.gameplay-tip-key { display: flex; align-items: center; gap: 7px; color: #dfd2b9; font: 700 8px/1 var(--sans); letter-spacing: .16em; }
+.gameplay-tip-key kbd { padding: 3px 6px; border-color: #ffffff50; color: #fffaf2; background: #ffffff14; font-size: 9px; letter-spacing: .02em; }
+.tip-touch { display: none; }
+.hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 132px); left: var(--left); }
 /* ---------- Indoor HUD, floor chips and building panel ---------- */
 .indoor-bar {
   position: absolute; top: calc(var(--top) + 48px); left: calc(var(--left) + 48px);
@@ -660,3 +671,13 @@ html, body, #app { overscroll-behavior: none; }
   .touch .indoor-bar .indoor-floors { display:none; }
 }
 .hud .place-banner[hidden] { display: none; }
+.touch .gameplay-tip { top: calc(var(--top) + 55px); width: min(300px, calc(100vw - var(--left) - var(--right))); padding: 7px 9px; font-size: 10px; }
+.touch .gameplay-tip-key { display: none; }
+.touch .tip-keyboard, .touch .tip-desktop { display: none; }
+.touch .tip-touch { display: inline; }
+.touch .hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 116px); left: var(--left); }
+@media (max-height: 500px) and (min-width: 500px) {
+  .gameplay-tip { top: calc(var(--top) + 52px); width: min(290px, calc(100vw - var(--left) - var(--right))); padding: 6px 8px; font-size: 10px; }
+  .gameplay-tip-key { display: none; }
+  .hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 94px); }
+}

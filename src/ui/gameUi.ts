@@ -310,6 +310,11 @@ export class GameUi {
           <span class="place-mode"><span class="eyebrow" id="mode-label">Walk</span> <span class="eyebrow" id="place-category"></span></span>
           <strong id="place-name"></strong>
         </div>
+        <aside class="gameplay-tip" aria-label="Gameplay controls tip">
+          <span class="gameplay-tip-key"><kbd class="tip-keyboard">ESC</kbd><span>QUICK TIP</span></span>
+          <span class="tip-desktop">Press ESC to unlock your cursor and open the menu. Switch modes with Run, Bike, and Fly; change your character, controls, or settings there.</span>
+          <span class="tip-touch">Use the on-screen buttons to switch modes. Open the menu for your character, controls, and settings.</span>
+        </aside>
         <button type="button" id="interact-prompt" class="interact-prompt hidden" aria-live="polite">
           <kbd>E</kbd> <span id="interact-label"></span>
         </button>
