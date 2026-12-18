@@ -130,6 +130,16 @@ for (const p of candidates) {
       facts.push(OS('The lake inspired the newsletter name Whistling Teal.',
         'https://snu.edu.in/site/assets/files/3875/bd_brcohure_10_march_2023_-_low_res.pdf#page=5'));
     if (p.theme === 'hostel') facts.push(IM('Residence names and codes', 'data/campus-registry.json'));
+    if (p.id === 'anb' || p.id === 'cnd')
+      facts.push(
+        IM('Neighbouring academic room assignments and small food court locations', 'src/interiors/buildings.ts'),
+        IM('Physics bench pendulums and lecture rooms', 'src/interiors/templatesAcademic.ts'),
+        { source: 'repo-research', file: 'research/academic.md', note: 'Mapped courtyard links between paired wings' },
+      );
+    if (p.id === 'g-block')
+      facts.push(IM('Navy seats, aisle lights, stage speakers and curtains', 'src/interiors/templatesFacilities.ts'));
+    if (p.id === 'isc')
+      facts.push(IM('Badminton nets and weight benches', 'src/interiors/templatesFacilities.ts'));
     if (p.id === 'central-library' || p.id === 'gym')
       facts.push(IM('Interior furnishings', 'src/interiors/templatesFacilities.ts'));
     if (p.theme === 'hostel' || p.theme === 'food' || p.theme === 'curtain' || p.id === 'central-library')
