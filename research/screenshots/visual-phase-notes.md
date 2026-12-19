@@ -46,3 +46,13 @@ The detailed campus views stay below the 1–2 million triangle and 100–150 ca
 ### Discrepancies and next visual work
 
 The refreshed Central Vista and avatar captures improve canopy shading and close-view contour smoothness, while the overall character remains visibly stylized and distant trees still simplify to small silhouettes. The environment is still procedural rather than photorealistic; the sky, broad lawns, road/path surfaces, and ordinary building blocks remain visually simpler than the custom landmarks. This pass did not alter any unverified footprint, floor count, entrance, roof, or placement. A broader art pass should use verified reference-backed landmark builders and shared procedural surface materials, with a measured frame-time comparison before increasing geometry further.
+
+## Follow-up checkpoint — campus-scale ground texture mapping
+
+Review of the Central Vista capture exposed a texture-coordinate mismatch: polygon-based ground meshes carried ShapeGeometry's normalized 0–1 UVs while shared lawn, asphalt, stone and brick textures were configured to repeat per metre. That stretched each procedural tile over large polygons. `mergeGroundWithWorldUv` now projects horizontal ground vertices onto world X/Z in metres. It is applied to the campus base, lawns, parks, woodland, parking, wetlands, water, sports turf, road/path polygons and transport edging. Building meshes keep their existing geometry UV handling. The change reuses current textures/materials and adds no draw calls or texture allocations.
+
+### Verification
+
+`npm run build` passed (hunt validation and TypeScript included). `npx playwright test tests/visual-design.spec.ts --workers=1 --reporter=line` passed and refreshed fixed views. No WebGL errors appeared; the test's interior HUD clearance remained 15.03 px. Fixed-view samples were spawn 12.2 ms / 57 calls / 1,280,271 triangles; library 10.39 / 60 / 1,261,473; Vista 13.88 / 74 / 1,317,825; lake 10.9 / 47 / 997,545; night 13.93 / 90 / 1,314,971. One interior sample ranged from 7.26 to 14.13 ms, reinforcing that headless timing is noisy. Draw calls and geometry are unchanged by UV projection. Lawn and paving pattern scale now follows shared material repeat values in metres. On the fixed captures, the ground response is deliberately restrained; physical-device timing remains unmeasured.
+
+The remaining limitations listed above still apply. This work materially corrects campus-scale procedural texture mapping, but does not make ordinary buildings or the avatar photorealistic. A full transformation remains a sequence of evidence-backed art passes, and further shader or mesh complexity should be justified against the roughly 10 ms High-quality target.

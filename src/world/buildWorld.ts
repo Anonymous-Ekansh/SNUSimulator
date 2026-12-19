@@ -5,7 +5,7 @@ import { CHUNK_SIZE_METRES } from './constants';
 import { buildLandmarks } from '../landmarks';
 import { createLandscapeRequests } from '../environment/requests';
 import { buildEnvironment, type EnvironmentHandle } from '../environment';
-import { createMaterialLibrary, mergeWithUv, type MaterialLibrary } from '../environment/materials';
+import { createMaterialLibrary, mergeGroundWithWorldUv, mergeWithUv, type MaterialLibrary } from '../environment/materials';
 import { defaultQuality } from '../environment/quality';
 import {
   extrudedPolygonGeometry,
@@ -141,19 +141,19 @@ function addTransport(
     (isRoad ? roadParts : pathParts).push(...geometries);
   }
   if (edges.length) {
-    const edging = new THREE.Mesh(mergeWithUv(edges), materials.paving);
+    const edging = new THREE.Mesh(mergeGroundWithWorldUv(edges), materials.paving);
     edging.name = 'transport-edging';
     edging.receiveShadow = true;
     layer.add(edging);
   }
   if (roadParts.length > 0) {
-    const roadMesh = new THREE.Mesh(mergeWithUv(roadParts), materials.asphalt);
+    const roadMesh = new THREE.Mesh(mergeGroundWithWorldUv(roadParts), materials.asphalt);
     roadMesh.name = 'roads-asphalt';
     roadMesh.receiveShadow = true;
     layer.add(roadMesh);
   }
   if (pathParts.length > 0) {
-    const pathMesh = new THREE.Mesh(mergeWithUv(pathParts), materials.brickPaving);
+    const pathMesh = new THREE.Mesh(mergeGroundWithWorldUv(pathParts), materials.brickPaving);
     pathMesh.name = 'paths-brick-paving';
     pathMesh.receiveShadow = true;
     layer.add(pathMesh);

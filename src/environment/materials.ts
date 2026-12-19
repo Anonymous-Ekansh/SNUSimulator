@@ -440,3 +440,28 @@ export function mergeWithUv(parts: THREE.BufferGeometry[]): THREE.BufferGeometry
   });
   return mergeGeometries(prepared, false) ?? prepared[0];
 }
+
+/**
+ * Merge campus-scale horizontal surfaces with metre-based UVs. ShapeGeometry
+ * emits normalized polygon UVs, which stretched each procedural ground tile
+ * across an entire lawn or road. The shared materials set repeat in metres, so
+ * horizontal surfaces need world X/Z coordinates for a consistent tile scale.
+ */
+export function mergeGroundWithWorldUv(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const prepared = parts.map((part) => {
+    const g = part.index ? part.toNonIndexed() : part.clone();
+    for (const name of Object.keys(g.attributes)) {
+      if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const position = g.attributes.position;
+    const uv = new Float32Array(position.count * 2);
+    for (let i = 0; i < position.count; i += 1) {
+      uv[i * 2] = position.getX(i);
+      uv[i * 2 + 1] = position.getZ(i);
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return g;
+  });
+  return mergeGeometries(prepared, false) ?? prepared[0];
+}

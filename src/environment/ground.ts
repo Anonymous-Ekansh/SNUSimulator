@@ -2,7 +2,7 @@ import { chessSet } from '../landmarks/chess';
 import * as THREE from 'three';
 import type { CampusDataset, Position2 } from '../data/types';
 import { flatPolygonGeometry } from '../world/geometry';
-import { mergeColored, mergeWithUv, paintGeometry, type MaterialLibrary } from './materials';
+import { mergeColored, mergeGroundWithWorldUv, paintGeometry, type MaterialLibrary } from './materials';
 import type { LandscapeRequests } from './requests';
 import {
   LandscapeIndex,
@@ -389,7 +389,7 @@ export function buildGround(
   const boundaryFeature = dataset.features.find((f) => f.properties.class === 'campus_boundary');
   if (boundaryFeature) {
     const baseParts = polygonsOf(boundaryFeature).map((rings) => flatPolygonGeometry(rings, 0));
-    const baseMesh = new THREE.Mesh(mergeWithUv(baseParts), materials.groundGrass);
+    const baseMesh = new THREE.Mesh(mergeGroundWithWorldUv(baseParts), materials.groundGrass);
     baseMesh.name = 'ground-campus-base';
     baseMesh.receiveShadow = true;
     group.add(baseMesh);
@@ -397,7 +397,7 @@ export function buildGround(
 
   const lawnParts = index.lawns.map((p, i) => flatPolygonGeometry(p.rings, 0.055 + i * 0.0003));
   if (lawnParts.length > 0) {
-    const lawnMesh = new THREE.Mesh(mergeWithUv(lawnParts), materials.lawn);
+    const lawnMesh = new THREE.Mesh(mergeGroundWithWorldUv(lawnParts), materials.lawn);
     lawnMesh.name = 'ground-lawns';
     lawnMesh.receiveShadow = true;
     group.add(lawnMesh);
@@ -405,7 +405,7 @@ export function buildGround(
 
   const parkParts = index.parks.map((p, i) => flatPolygonGeometry(p.rings, 0.062 + i * 0.0003));
   if (parkParts.length > 0) {
-    const parkMesh = new THREE.Mesh(mergeWithUv(parkParts), materials.lawn);
+    const parkMesh = new THREE.Mesh(mergeGroundWithWorldUv(parkParts), materials.lawn);
     parkMesh.name = 'ground-parks';
     parkMesh.receiveShadow = true;
     group.add(parkMesh);
@@ -415,7 +415,7 @@ export function buildGround(
     .filter((p) => p.kind === 'forest' || p.kind === 'scrub')
     .map((p, i) => flatPolygonGeometry(p.rings, 0.07 + i * 0.0003));
   if (woodlandParts.length > 0) {
-    const woodlandMesh = new THREE.Mesh(mergeWithUv(woodlandParts), materials.denseGreen);
+    const woodlandMesh = new THREE.Mesh(mergeGroundWithWorldUv(woodlandParts), materials.denseGreen);
     woodlandMesh.name = 'ground-woodland';
     woodlandMesh.receiveShadow = true;
     group.add(woodlandMesh);
@@ -423,7 +423,7 @@ export function buildGround(
 
   const parkingParts = index.parking.map((p) => flatPolygonGeometry(p.rings, 0.1));
   if (parkingParts.length > 0) {
-    const parkingMesh = new THREE.Mesh(mergeWithUv(parkingParts), materials.parking);
+    const parkingMesh = new THREE.Mesh(mergeGroundWithWorldUv(parkingParts), materials.parking);
     parkingMesh.name = 'ground-parking';
     parkingMesh.receiveShadow = true;
     group.add(parkingMesh);
@@ -444,14 +444,14 @@ export function buildGround(
     waterParts.push(flatPolygonGeometry(poly.rings, 0.125 + i * 0.0003));
   });
   if (wetlandParts.length > 0) {
-    const wetlandMesh = new THREE.Mesh(mergeWithUv(wetlandParts), materials.wetland);
+    const wetlandMesh = new THREE.Mesh(mergeGroundWithWorldUv(wetlandParts), materials.wetland);
     wetlandMesh.name = 'ground-wetlands';
     wetlandMesh.receiveShadow = true;
     group.add(wetlandMesh);
   }
   let waterMesh: THREE.Mesh | null = null;
   if (waterParts.length > 0) {
-    waterMesh = new THREE.Mesh(mergeWithUv(waterParts), materials.water);
+    waterMesh = new THREE.Mesh(mergeGroundWithWorldUv(waterParts), materials.water);
     waterMesh.name = 'ground-water';
     waterMesh.receiveShadow = true;
     waterMesh.renderOrder = 1;
@@ -485,7 +485,7 @@ export function buildGround(
     buildSportSurface(sportParts, turfParts, sport, requests, SPORT_Y + i * 0.0005);
   });
   if (turfParts.length > 0) {
-    const turfMesh = new THREE.Mesh(mergeWithUv(turfParts), materials.lawn);
+    const turfMesh = new THREE.Mesh(mergeGroundWithWorldUv(turfParts), materials.lawn);
     turfMesh.name = 'ground-sports-turf';
     turfMesh.receiveShadow = true;
     group.add(turfMesh);
