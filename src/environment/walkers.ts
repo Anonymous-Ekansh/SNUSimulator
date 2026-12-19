@@ -56,7 +56,7 @@ export function walkers(scene: THREE.Scene, index: LandscapeIndex, collision: Co
     scene.add(mesh);
     return mesh;
   }
-  const body = batch(buildBodyGeometry(colors), 80),
+  const body = batch(buildBodyGeometry(colors, undefined, false), 80),
     arms = batch(buildArmGeometry(colors), 160),
     legs = batch(buildLegGeometry(colors), 160);
   const pose = new THREE.Object3D(),
@@ -81,12 +81,12 @@ export function walkers(scene: THREE.Scene, index: LandscapeIndex, collision: Co
       const step = Math.sin(phase * 4.3);
       function part(mesh: THREE.InstancedMesh, offset: number, height: number, angle: number) {
         joint.position.set(offset, height, 0);
-        joint.rotation.x = angle;
+        joint.rotation.set(angle, mesh === body ? .078*step : 0, mesh === body ? .022*Math.cos(phase*4.3) : 0);
         joint.updateMatrix();
         mesh.setMatrixAt(mesh.count++, matrix.multiplyMatrices(pose.matrix, joint.matrix));
         if (mesh !== legs) mesh.setColorAt(mesh.count - 1, r.hue);
       }
-      part(body, 0, 0.925 + 0.025 * step * step, 0.035);
+      part(body, 0, 0.924 - 0.023 * step * step, 0.035);
       for (const side of [-1, 1]) {
         part(arms, 0.224 * side, 1.43, side * step * 0.28);
         part(legs, 0.097 * side, 0.92, -side * step * 0.42);

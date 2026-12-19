@@ -163,10 +163,11 @@ export function createInteriorMaterials(
   solid.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, field.uniforms, { uWeave: { value: grainTile() }, daylight });
     shader.vertexShader =
-      'varying vec3 vSurface;\n' +
+      'varying vec3 vSurface; varying vec2 vPlanAxis;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
+      vPlanAxis=modelMatrix[0].xz;
       vSurface = transformed;
       #ifdef USE_INSTANCING
         vSurface = (instanceMatrix * vec4(transformed,1.)).xyz;
@@ -174,7 +175,7 @@ export function createInteriorMaterials(
       #include <project_vertex>`,
       );
     shader.fragmentShader =
-      `varying vec3 vSurface;
+      `varying vec3 vSurface; varying vec2 vPlanAxis;
        uniform sampler2D uWeave,uField;
        uniform vec4 uPlan;
        uniform vec2 uLevel;
@@ -190,7 +191,9 @@ export function createInteriorMaterials(
       float h=p.y-level*uLevel.x;
       vec2 lookup=clamp(p.xz*uPlan.zw+uPlan.xy,.002,.998);
       lookup.y=(lookup.y+level)/uLevel.y;
-      vec3 field=texture2D(uField,lookup).rgb;
+      vec4 field=texture2D(uField,lookup);
+      // The alpha field encodes the footprint of raised work surfaces.
+      float underDesk=field.a*(1.-smoothstep(.02,.52,h));
       float floorShade=(1.-smoothstep(.04,.98,h))*field.r;
       float edge=1.-smoothstep(.0,.42,min(h,uLevel.x-.25-h));
       vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
@@ -198,9 +201,9 @@ export function createInteriorMaterials(
       vec4 detail=texture2D(uWeave,st*vec2(.58,1.35));
       float wood=smoothstep(.085,.22,diffuseColor.r-diffuseColor.b);
       float cloth=1.-smoothstep(.05,.27,diffuseColor.g);
-      float relief=(detail.r-.5)*.18+(detail.g-.5)*(.12+cloth*.31)+(detail.b-.5)*wood*.32;
-      diffuseColor.rgb*=(1.+relief)*(1.-.17*edge*(1.-N.y))*(1.-.62*floorShade);
-      diffuseColor.rgb*=vec3(.92,.91,.90)+field.b*vec3(.21,.184,.152)+field.g*daylight*vec3(.31,.42,.56);
+      float relief=(detail.r-.5)*.18+(detail.g-.5)*(.15+cloth*.37)+(detail.b-.5)*wood*.22;
+      diffuseColor.rgb*=(1.+relief)*(1.-.17*edge*(1.-N.y))*((1.-.73*floorShade)*(1.-.48*underDesk));
+      diffuseColor.rgb*=vec3(.78,.78,.79)+field.b*vec3(.37,.304,.225)+field.g*daylight*vec3(.49,.64,.78);
       roughnessFactor=clamp(.79+cloth*.15-.23*wood-.28*N.y*(1.-cloth)+.15*(detail.r-.5),.32,1.);
       `,
         )
@@ -208,6 +211,14 @@ export function createInteriorMaterials(
           '#include <opaque_fragment>',
           `
         // A soft image of the fixture footprint in polished flooring.
+        vec3 bounce=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        vec2 localBounce=vec2(dot(vPlanAxis,bounce.xz),dot(vec2(-vPlanAxis.y,vPlanAxis.x),bounce.xz));
+        vec2 reflected=lookup+vec2(1.,1./uLevel.y)*uPlan.zw*localBounce*uLevel.x/max(.22,bounce.y);
+        reflected=clamp(reflected,vec2(.002,(level+.002)/uLevel.y),vec2(.998,(level+.998)/uLevel.y));
+        vec4 reflectedField=texture2D(uField,reflected);
+        float polish=N.y*(1.-smoothstep(.04,.15,abs(h)))*(1.-floorShade);
+        outgoingLight+=polish*(.03+.16*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.))*
+          (daylight*vec3(.68,.84,1.)*reflectedField.g+vec3(.9,.76,.58)*reflectedField.b);
         float sheen=pow(field.b,5.)*(1.-smoothstep(.01,.1,abs(h)))*N.y;
         outgoingLight+=vec3(.062,.051,.042)*sheen*(1.-field.r);
         #include <opaque_fragment>
@@ -443,6 +454,9 @@ export class GeometryBucket {
           x = data[i + 3],
           y = data[i + 4] - base,
           z = data[i + 5];
+        if (y > .3 && y < 1.15 && w > .28 && d > .28 && h < .15) {
+          field.stamp(3, x, z, w, d, level, .3 + y*.48, .86);
+        }
         if (h < 0.12 || y - h / 2 > 0.14 || y < 0.02 || (w > 4 && d > 4)) continue;
         const structural = h > height * 0.66;
         const cos = Math.abs(Math.cos(data[i + 7])),

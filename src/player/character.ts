@@ -185,7 +185,45 @@ function contour(hex: number, rings: [number, number, number, number?][], sides 
   return paintGeometry(g, hex);
 }
 
-export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DEFAULT_CHARACTER_STYLE) {
+// Single continuous skin surface from chin to brow. The crowd uses a
+// coarser sampling of the same profile without a separate facial draw.
+function sculptFace(skin: number, portrait: boolean) {
+  const rings = [
+    [.657,0,0,.068],[.663,.033,.043,.062],[.676,.056,.067,.044],
+    [.701,.079,.09,.022],[.742,.093,.103,.009],[.768,.102,.111,.003],
+    [.787,.103,.109,0],[.812,.104,.116,0],[.857,.099,.106,0],
+    [.905,.068,.075,0],[.92,0,0,0],
+  ];
+  const profile: [number,number,number,number][] = [];
+  for(let j=1;j<rings.length;j++){
+    const steps=portrait && j<9 ? 6 : 1;
+    for(let k=0;k<steps;k++){
+      const lerp=(i:number)=>THREE.MathUtils.lerp(rings[j-1][i],rings[j][i],k/steps);
+      profile.push([lerp(0),lerp(1),lerp(2),lerp(3)]);
+    }
+  }
+  profile.push([.92,0,0,0]);
+  const head=contour(skin,profile,portrait?80:24);
+  const {position,color}=head.attributes;
+  for(let i=0;i<position.count;i++){
+    const x=Math.abs(position.getX(i)),y=position.getY(i),z=position.getZ(i);
+    if(z<.043) continue;
+    const falloff=(cx:number,cy:number,w:number,h:number)=>Math.exp(-(((x-cx)/w)**2+((y-cy)/h)**2));
+    const socket=falloff(.041,.787,.023,.014);
+    const cheek=falloff(.052,.761,.03,.022);
+    const tip=falloff(0,.751,.013,.011);
+    const lip=falloff(0,.715,.023,.006);
+    const wing=falloff(.012,.748,.007,.006);
+    const bridge=falloff(0,.772,.011,.029);
+    position.setZ(i,z+.007*cheek-.003*socket+.018*tip+.013*bridge+.009*wing+.003*lip);
+    const tone=1-.31*socket-.38*falloff(.009,.743,.006,.003)-.18*falloff(0,.698,.019,.006);
+    color.setXYZ(i,color.getX(i)*tone*(1+.08*cheek),color.getY(i)*tone*(1-.42*lip-.1*cheek),color.getZ(i)*tone*(1-.3*lip));
+  }
+  head.computeVertexNormals();
+  return head;
+}
+
+export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DEFAULT_CHARACTER_STYLE, portrait = true) {
   const trim = new THREE.Color(c.shirt).multiplyScalar(0.66).getHex();
   const parts = [
     contour(c.trousers, [
@@ -217,32 +255,7 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
       [0.641, 0.064, 0.068],
       [0.742, 0.068, 0.076],
     ]),
-    contour(
-      c.skin,
-      [
-        [0.657, 0, 0, 0.068],
-        [0.665, 0.044, 0.054, 0.052],
-        [0.69, 0.075, 0.085, 0.025],
-        [0.746, 0.098, 0.106, 0.006],
-        [0.768, 0.104, 0.111, 0.003],
-        [0.787, 0.104, 0.109],
-        [0.812, 0.106, 0.116],
-        [0.857, 0.099, 0.106],
-        [0.905, 0.068, 0.075],
-        [0.92, 0, 0],
-      ],
-      32,
-    ),
-    contour(
-      c.skin,
-      [
-        [0.738, 0, 0, 0.11],
-        [0.748, 0.017, 0.014, 0.119],
-        [0.76, 0.012, 0.016, 0.115],
-        [0.81, 0.008, 0.009, 0.105],
-      ],
-      12,
-    ),
+    sculptFace(c.skin, portrait),
   ];
   // Offset the parting and comb the crown back in shallow ridges.
   const hair = contour(
@@ -276,7 +289,7 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
       y + crest * (0.008 * ridge - 0.08 * x) + hairline * (0.07 * Math.sin(45 * x) - 0.12),
       z + 0.006 * ridge * crest,
     );
-    const shade = 0.88 + crest * (0.21 + 0.93 * ridge);
+    const shade = 0.82 + crest * (0.16 + 1.25 * ridge);
     color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade);
   }
   hair.computeVertexNormals();
@@ -284,18 +297,19 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
   for (const side of [-1, 1]) {
     parts.push(
       sphere(0.019, 0.101 * side, 0.768, -0.006, c.skin, 0.66, 1.57, 0.87),
-      sphere(0.012, 0, 0, 0, 0xd7bfa6, 1.5, 0.62, 0.54)
+      sphere(0.0115, 0, 0, 0, 0xd4bfa8, 1.36, 0.48, 0.5)
         .rotateY(0.43 * side)
         .translate(0.042 * side, 0.785, 0.1),
-      sphere(0.0066, 0.042 * side, 0.785, 0.106, 0x382820, 1, 0.99, 0.55),
-      sphere(0.0016, 0.042 * side - 0.002, 0.787, 0.109, 0xe6cfb6),
+      sphere(0.0058, 0.042 * side, 0.785, 0.105, 0x41301f, 1, 0.96, 0.5),
+      sphere(0.0014, 0.042 * side - 0.0018, 0.7865, 0.108, 0xe6cfb6),
+      tube(0.028 * side, 0.7935, 0.105, 0.056 * side, 0.795, 0.098, 0.0024, c.skin),
       tube(0.025 * side, 0.784, 0.109, 0.042 * side, 0.792, 0.105, 0.0018, c.hair),
       tube(0.042 * side, 0.792, 0.105, 0.061 * side, 0.786, 0.092, 0.0017, c.hair),
-      tube(0.023 * side, 0.806, 0.114, 0.049 * side, 0.81, 0.104, 0.0036, c.hair),
-      tube(0.049 * side, 0.81, 0.104, 0.061 * side, 0.808, 0.097, 0.0033, c.hair),
+      tube(0.023 * side, 0.806, 0.114, 0.049 * side, 0.81, 0.104, 0.0026, c.hair),
+      tube(0.049 * side, 0.81, 0.104, 0.061 * side, 0.808, 0.097, 0.0022, c.hair),
       tube(0.061 * side, 0.808, 0.097, 0.074 * side, 0.802, 0.085, 0.0023, c.hair),
-      tube(0, 0.714, 0.114, 0.017 * side, 0.715, 0.112, 0.0031, 0x884e40),
-      tube(0.017 * side, 0.715, 0.112, 0.028 * side, 0.719, 0.108, 0.0022, 0x693733),
+      tube(0, 0.714, 0.114, 0.017 * side, 0.715, 0.113, 0.0014, 0x733e38),
+      tube(0.017 * side, 0.715, 0.113, 0.025 * side, 0.717, 0.109, 0.0011, 0x693733),
     );
     if (style.backpack)
       parts.push(
@@ -458,16 +472,16 @@ export function buildLegGeometry(c: CharacterColors) {
 }
 
 function buildWheelGeometry(): THREE.BufferGeometry {
-  const tyre = new THREE.TorusGeometry(0.3, 0.036, 6, 20);
+  const tyre = new THREE.TorusGeometry(0.3, 0.029, 8, 40);
   tyre.rotateY(Math.PI / 2);
   paintGeometry(tyre, 0x23272a);
   const hub = new THREE.CylinderGeometry(0.045, 0.045, 0.09, 8);
   hub.rotateZ(Math.PI / 2);
   paintGeometry(hub, 0x9aa2a4);
   const parts: THREE.BufferGeometry[] = [tyre, hub];
-  for (let i = 0; i < 4; i += 1) {
-    const spoke = new THREE.BoxGeometry(0.02, 0.58, 0.022);
-    spoke.rotateX((i / 4) * Math.PI);
+  for (let i = 0; i < 12; i += 1) {
+    const spoke = new THREE.BoxGeometry(0.005, 0.58, 0.005);
+    spoke.rotateX((i / 12) * Math.PI);
     paintGeometry(spoke, i % 2 === 0 ? 0x9aa2a4 : 0x6d7476);
     parts.push(spoke);
   }
@@ -547,6 +561,21 @@ export function createCharacter(
   root.add(human, bike);
 
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.0 });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader='varying vec3 vTailor;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vTailor=position;');
+    shader.fragmentShader='varying vec3 vTailor;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      vec2 seam=vec2(vTailor.x+vTailor.z,vTailor.y);
+      float cloth=1.-smoothstep(.006,.022,fwidth(seam.y));
+      float fold=sin(138.*seam.y+sin(seam.x*28.)*2.2);
+      float weave=sin(970.*seam.x)*cos(1230.*seam.y);
+      float fabric=1.-smoothstep(.04,.13,diffuseColor.r-diffuseColor.b);
+      diffuseColor.rgb*=1.+fabric*cloth*(.065*fold+.09*weave*(1.-smoothstep(.001,.003,fwidth(seam.x))));
+      float skin=step(.12,diffuseColor.r-diffuseColor.b)*step(.3,diffuseColor.r);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(1.015,.985,.972),skin);
+      roughnessFactor=mix(mix(.6,.93,fabric),.8,skin);`);
+  };
   material.name = 'character-vertex-colour';
 
   // A soft foot shadow also works in interiors with no live shadow map.
@@ -660,6 +689,7 @@ export function createCharacter(
     const k = 1 - Math.exp(-15 * step);
     let bodyX = 0.015 + Math.sin(elapsed * 1.6) * 0.012;
     let bodyZ = 0;
+    let twist = 0;
     let bodyBob = 0;
     let armLX = 0.04;
     let armRX = 0.04;
@@ -721,9 +751,14 @@ export function createCharacter(
       armLZ = 0.085;
       armRZ = -0.085;
       bodyX = 0.03 + 0.14 * run;
+      twist = s * (.052 + .093 * run);
+      bodyZ = -.034 * Math.cos(pose.phase) * (1 - .4 * run);
+      armLX -= .14 * run;
+      armRX -= .14 * run;
       bodyBob = Math.abs(Math.cos(pose.phase)) * 0.045 * Math.min(1, pose.speed / 3.4);
     }
 
+    bodyMesh.rotation.y += (twist - bodyMesh.rotation.y) * k;
     bodyMesh.rotation.x += (bodyX - bodyMesh.rotation.x) * k;
     bodyMesh.rotation.z += (bodyZ - bodyMesh.rotation.z) * k;
     bodyMesh.position.y += (0.92 + bodyBob - bodyMesh.position.y) * k;

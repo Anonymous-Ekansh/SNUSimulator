@@ -84,31 +84,31 @@ const KEYFRAMES: SkyKey[] = [
     fogDensity: 0.0004, exposure: 1.06, night: 0.3, emissive: 0.4,
   },
   {
-    ...NIGHT, hour: 7.75, sunMul: 2.9, moonMul: 0, hemi: 0.98,
+    ...NIGHT, hour: 7.75, sunMul: 2.9, moonMul: 0, hemi: 0.78,
     sunColor: 0xffe2ba, moonColor: 0xa8c0ea,
     hemiSky: 0xbcd3e8, hemiGround: 0x6a6753,
     skyTop: 0x3574bd, skyMid: 0x8cbbe2, horizon: 0xdfe8ea, glow: 0xffe7c4,
     fogDensity: 0.00028, exposure: 1.03, night: 0, emissive: 0,
   },
   {
-    ...NIGHT, hour: 12, sunMul: 3.3, moonMul: 0, hemi: 1.18,
+    ...NIGHT, hour: 12, sunMul: 3.35, moonMul: 0, hemi: 0.82,
     sunColor: 0xfff3e0, moonColor: 0xa8c0ea,
     hemiSky: 0xc4daf0, hemiGround: 0x998b75,
     skyTop: 0x2c6dbd, skyMid: 0x7eb3e3, horizon: 0xd5e6f2, glow: 0xf5f2e6,
     fogDensity: 0.00023, exposure: 1.01, night: 0, emissive: 0,
   },
   {
-    ...NIGHT, hour: 15.5, sunMul: 3.2, moonMul: 0, hemi: 1.1,
+    ...NIGHT, hour: 15.5, sunMul: 3.3, moonMul: 0, hemi: 0.8,
     sunColor: 0xffeed2, moonColor: 0xa8c0ea,
     hemiSky: 0xc0d7ee, hemiGround: 0x99856a,
     skyTop: 0x2f6fb8, skyMid: 0x82b3df, horizon: 0xdbe7ee, glow: 0xf7ecd8,
     fogDensity: 0.00024, exposure: 1.02, night: 0, emissive: 0,
   },
   {
-    ...NIGHT, hour: 16.75, sunMul: 2.95, moonMul: 0, hemi: 1.05,
+    ...NIGHT, hour: 16.75, sunMul: 3.0, moonMul: 0, hemi: 0.84,
     sunColor: 0xffc487, moonColor: 0xa8c0ea,
     hemiSky: 0xd8c9b6, hemiGround: 0x6e6252,
-    skyTop: 0x3f6ca4, skyMid: 0xcca07e, horizon: 0xf3c999, glow: 0xffb066,
+    skyTop: 0x3f6ca4, skyMid: 0xb6a7a2, horizon: 0xf0d1ae, glow: 0xffb066,
     fogDensity: 0.00024, exposure: 1.1, night: 0.06, emissive: 0.14,
   },
   {
@@ -191,7 +191,7 @@ void main() {
   vec2 dxz = normalize(d.xz + vec2(1e-4));
   vec2 sxz = normalize(uSunDir.xz + vec2(1e-4));
   float toSun = pow(max(dot(dxz, sxz), 0.0), 3.0);
-  vec3 hor = mix(uHorizon, uGlow, toSun * 0.65);
+  vec3 hor = mix(uHorizon, uGlow, toSun * 0.48);
   vec3 sky = h < 0.16
     ? mix(hor, uSkyMid, smoothstep(-0.02, 0.16, h))
     : mix(uSkyMid, uSkyTop, smoothstep(0.16, 0.82, h));
@@ -210,9 +210,10 @@ void main() {
       uv = mat2(1.7,1.2,-1.2,1.7) * uv + .17;
       weight *= .52;
     }
-    float cover = smoothstep(.49,.78,n) * smoothstep(.01,.23,h);
+    float cover = smoothstep(.52,.80,n) * smoothstep(.01,.23,h);
     vec3 cloud = mix(hor, vec3(1.22,1.23,1.26), .62 * (1.0-uNight));
-    cloud *= 1.08 - .43 * smoothstep(.64,.88,n);
+    cloud *= 1.12 - .55 * smoothstep(.6,.88,n);
+    cloud = mix(cloud, uSunColor*1.45, uSunVisible*pow(c,6.)*(1.-cover));
     sky = mix(sky,cloud, cover * (.91 - .64*uNight));
   }
   float stars = smoothstep(0.35, 0.75, uNight);
@@ -334,13 +335,13 @@ export function createLightingRig(
     if (useSun) {
       activeDir.copy(sunDir);
       lerpHex(a.sunColor, b.sunColor, blend, sun.color);
-      sun.intensity = sunIntensity * .94;
+      sun.intensity = sunIntensity * 1.06;
     } else {
       activeDir.copy(MOON_DIR);
       lerpHex(a.moonColor, b.moonColor, blend, sun.color);
       sun.intensity = moonIntensity;
     }
-    hemisphere.intensity = (a.hemi + (b.hemi - a.hemi) * blend) * (1 + .47 * dayFactor);
+    hemisphere.intensity = (a.hemi + (b.hemi - a.hemi) * blend) * (1 + .12 * dayFactor);
     lerpHex(a.hemiSky, b.hemiSky, blend, hemisphere.color);
     lerpHex(a.hemiGround, b.hemiGround, blend, hemisphere.groundColor);
 
@@ -348,7 +349,8 @@ export function createLightingRig(
     lerpHex(a.skyMid, b.skyMid, blend, uniform('uSkyMid').value as THREE.Color);
     lerpHex(a.horizon, b.horizon, blend, uniform('uHorizon').value as THREE.Color);
     lerpHex(a.glow, b.glow, blend, uniform('uGlow').value as THREE.Color);
-    lerpHex(a.horizon, b.horizon, blend, fogColour).lerp(lerpHex(a.glow, b.glow, blend, tmpColour), 0.16);
+    lerpHex(a.horizon, b.horizon, blend, fogColour).lerp(lerpHex(a.glow, b.glow, blend, tmpColour), 0.12);
+    fogColour.lerp(lerpHex(a.skyMid, b.skyMid, blend, tmpColour), 0.24);
     (uniform('uSunDir').value as THREE.Vector3).copy(useSun ? sunDir : MOON_DIR);
     uniform('uSunVisible').value = useSun ? smoothstep(-0.02, 0.06, sunElevationSin) : 0;
     uniform('uNight').value = night;
@@ -360,7 +362,7 @@ export function createLightingRig(
 
     const fog = scene.fog as THREE.FogExp2;
     fog.color.copy(fogColour);
-    airDensity = (a.fogDensity + (b.fogDensity - a.fogDensity) * blend) * (3.65 + 1.52 * dayFactor);
+    airDensity = (a.fogDensity + (b.fogDensity - a.fogDensity) * blend) * (2.15 + 1.5 * dayFactor);
     fog.density=airDensity;
     renderer.toneMappingExposure = exposure;
     renderer.setClearColor(fogColour, 1);
@@ -381,11 +383,11 @@ export function createLightingRig(
     sky.visible = !interior;
     if (interior) {
       // Cooler daylight from the windows gives way to warmer electric light.
-      hemisphere.intensity = 1.03+.32*dayFactor;
+      hemisphere.intensity = .86+.28*dayFactor;
       hemisphere.color.setHex(0xffdfbe).lerp(tmpColour.setHex(0xecf4ff),dayFactor);
       hemisphere.groundColor.setHex(0xab9b89);
       sun.intensity *= 0.05;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.0;
       (scene.fog as THREE.FogExp2).density = 0.00001;
     }
   }

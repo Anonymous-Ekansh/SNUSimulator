@@ -105,23 +105,36 @@ const stone = `
   vec2 aa=max(fwidth(plane)*vec2(.74,1.96),vec2(.001));
   vec2 joints=(1.-smoothstep(vec2(0.),aa+.007,seam))*min(vec2(1.),.012/aa);
   float courseTint=texture2D(uGrain,(floor(course)+.5)/256.).g-.5;
-  float nearFade=1.-smoothstep(22.,75.,length(vViewPosition));
+  float nearFade=1.-smoothstep(36.,115.,length(vViewPosition));
   float patina=1.-smoothstep(.08,1.55,vCampus.y+.45*mineral);
-  diffuseColor.rgb*=1.+.22*mineral+.145*aggregate+.08*(grit.r-.5);
-  diffuseColor.rgb*=1.+skin*nearFade*(.09*courseTint-.31*max(joints.x,joints.y));
-  diffuseColor.rgb*=1.-patina*(.26+.17*bed.a)*(1.-wallN.y);
-  diffuseColor.rgb+=warm*skin*mineral*vec3(.035,.018,.006);
+  diffuseColor.rgb*=1.+.30*mineral+.20*aggregate+.11*(grit.r-.5);
+  diffuseColor.rgb*=vec3(1.018,1.004,.978);
+  diffuseColor.rgb*=1.+skin*nearFade*(.26*courseTint-.62*max(joints.x,joints.y));
+  diffuseColor.rgb*=1.-patina*(.32+.20*bed.a)*(1.-wallN.y);
+  diffuseColor.rgb+=warm*skin*mineral*vec3(.04,.021,.007);
+  float streak=texture2D(uGrain,plane*vec2(.19,.012)).r-.5;
+  diffuseColor.rgb*=1.+skin*(.25*streak+.18*mineral);
+  normal=normalize(normal+.065*skin*vec3(dFdx(mineral),dFdy(mineral),0.));
   roughnessFactor=clamp(roughnessFactor+.16*mineral+.07*aggregate,.23,1.);
 `;
 
 const reflection = `
   vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-  vec2 horizonUV=ray.xz*vec2(.94,1.36)+vCampus.xz*.002;
+  // Project the reflected direction onto the surrounding footprint mask.
+  vec2 along=normalize(ray.xz+vec2(.0001));
+  vec2 origin=(vCampus.xz-uExtent.xy)*uExtent.zw;
+  float nearby=texture2D(uSite,origin+along*24.*uExtent.zw,1.).r;
+  float distant=texture2D(uSite,origin+along*68.*uExtent.zw,1.5).r;
+  vec2 horizonUV=along*vec2(1.37,1.62)+vCampus.xz*.009;
   vec4 skyline=texture2D(uGrain,horizonUV);
   float ridge=.085*(skyline.a-.45)+.13*(skyline.r-.5)+.02*(skyline.g-.5);
+  float roof=max(.22*nearby,.092*distant);
+  ridge+=.046;
   float over=smoothstep(ridge-.014,ridge+.032,ray.y);
   vec3 haze=mix(uHorizon,uZenith,smoothstep(.0,.67,ray.y));
   vec3 reflectedSky=mix(vec3(.045,.063,.034)*(.55+skyline.r),haze,over);
+  reflectedSky=mix(reflectedSky,vec3(.37,.335,.28)*(.74+.41*skyline.r),
+    (1.-smoothstep(roof-.01,roof+.012,ray.y))*smoothstep(-.055,.01,ray.y)*smoothstep(.02,.08,roof));
   float angle=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   float rim=angle*angle*angle*angle;
 `;
@@ -131,8 +144,12 @@ const glazing = `
   float shade=texture2D(uGrain,(room+.5)/256.).g;
   float blind=step(.54,shade)*smoothstep(.72,.73,fract(panel.y/3.65));
   float warmth=step(.53,shade)*uLamps;
-  vec3 pane=outgoingLight*.47 + reflectedSky*(.18+.53*rim)*(.65+.45*shade)*uDay;
-  pane+=vec3(.83,.53,.28)*warmth*(.56+.44*shade)+blind*vec3(.052,.048,.038);
+  float facingSky=smoothstep(-.36,.24,ray.y);
+  float highLight=pow(max(dot(ray,uDirection),0.),180.);
+  vec3 pane=outgoingLight*.30 + reflectedSky*(.36+.46*rim)*(.72+.36*shade)*(.14+.86*uDay);
+  pane+=uDay*(vec3(.022,.052,.064)*facingSky+highLight*vec3(1.3,1.12,.88));
+  pane*=.78+.24*smoothstep(.02,.42,1.-fract(panel.y/3.65));
+  pane+=vec3(.72,.45,.23)*warmth*(.32+.3*shade)+blind*vec3(.048,.044,.036);
   outgoingLight=mix(outgoingLight,pane,glassAmount);
 `;
 
@@ -178,7 +195,11 @@ export function applyFinishes(materials: MaterialLibrary, index: LandscapeIndex)
         surface = `
           float occlusion=texture2D(uSite,(vCampus.xz-uExtent.xy)*uExtent.zw,1.).r;
           vec4 wear=texture2D(uGrain,vCampus.xz*.16);
-          diffuseColor.rgb*=(1.-.62*occlusion)*(.87+.23*wear.r+.09*(wear.g-.5));
+          vec4 grit=texture2D(uGrain,vCampus.xz*.685);
+          float asphalt=1.-smoothstep(.09,.23,diffuseColor.r);
+          float weather=texture2D(uGrain,vCampus.xz*.021).r-.5;
+          diffuseColor.rgb*=(1.-.62*occlusion)*(.86+.27*wear.r+.24*(grit.g-.5)+weather*(.24+.52*asphalt));
+          diffuseColor.rgb+=vec3(.024,.017,.011)*smoothstep(.59,.86,grit.a)*asphalt;
           roughnessFactor=clamp(roughnessFactor-.19*wear.r,.59,1.);
           normal=normalize(normal+.045*vec3(dFdx(wear.g),dFdy(wear.g),0.));
         `;
@@ -187,21 +208,22 @@ export function applyFinishes(materials: MaterialLibrary, index: LandscapeIndex)
         surface = `
           vec2 flow=vec2(uFlow,-uFlow*.42);
           vec2 lake=vCampus.xz;
-          vec4 a=texture2D(uGrain,lake*vec2(.056,.143)+flow);
-          vec4 b=texture2D(uGrain,lake.yx*vec2(.082,.034)-flow*.76);
-          float depth=smoothstep(.43,.985,texture2D(uSite,(lake-uExtent.xy)*uExtent.zw,1.7).g);
-          vec2 slope=(a.ra+b.ar-1.)*vec2(.115,.19);
-          normal=normalize(mat3(viewMatrix)*vec3(slope.x,1.,slope.y));
-          diffuseColor.rgb=mix(vec3(.098,.12,.065),vec3(.017,.079,.077),depth)*(.85+.28*a.r);
-          roughnessFactor=.32-.135*depth;
+          vec4 a=texture2D(uGrain,lake*vec2(.041,.092)+flow);
+          vec4 b=texture2D(uGrain,lake.yx*vec2(.071,.029)-flow*.72);
+          float depth=smoothstep(.44,.985,texture2D(uSite,(lake-uExtent.xy)*uExtent.zw,1.6).g);
+          vec2 slope=(a.ra+b.ar-1.)*vec2(.032,.056);
+          normal=normalize(normal+vec3(slope.x,0.,slope.y));
+          diffuseColor.rgb=mix(vec3(.112,.126,.078),vec3(.017,.068,.068),depth)*(.9+.16*a.r+.08*b.r);
+          roughnessFactor=.14+.16*(1.-depth);
         `;
-        lightPass =
-          reflection +
-          `
-          float glitter=pow(max(0.,dot(ray,uDirection)),380.);
-          float fresnel=.13+.66*rim;
-          outgoingLight=mix(outgoingLight,reflectedSky*(.18+.7*uDay),fresnel)
-              +glitter*vec3(1.5,1.32,.94)*uDay;
+        lightPass = `
+          vec3 V=normalize(vViewPosition);
+          float fres=pow(1.-clamp(dot(normal,V),0.,1.),4.0);
+          vec3 lightDirV=normalize((viewMatrix*vec4(uDirection,0.)).xyz);
+          vec3 reflSky=mix(uHorizon,uZenith,.5);
+          outgoingLight=mix(outgoingLight,reflSky*(.48+.18*fres),clamp(.05+.42*fres,0.,.48));
+          float spec=pow(max(dot(reflect(-V,normal),lightDirV),0.),180.);
+          outgoingLight+=vec3(1.3,1.14,.86)*spec*.85*uDay;
         `;
       }
       shader.fragmentShader = shader.fragmentShader

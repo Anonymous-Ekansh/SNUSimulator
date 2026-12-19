@@ -71,7 +71,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   const parts: THREE.BufferGeometry[] = [];
   const glass: THREE.BufferGeometry[] = [];
   const stone = materials.libraryWall.color.clone().lerp(new THREE.Color(0xedcdb0), 0.66);
-  const white = materials.concrete.color;
+  const white = materials.concrete.color.clone().lerp(new THREE.Color(0xd8d0c0), 0.42);
   const steel = 0x3c4a4a;
   const add = (geo: THREE.BufferGeometry, tint: THREE.ColorRepresentation, shade?: (y: number, i: number) => number) => {
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -115,7 +115,7 @@ export function buildCentralLibrary(ring: Position2[], materials: LandmarkMateri
   })));
   add(extrudeRings([closed], soffit), stone, y => y > 5 ? 0.91 : 1.06);
   add(extrudeRings(scaledRingOffset(closed, centre, 0.09), 1.43), materials.libraryBase.color);
-  add(extrudeRings([canopy], slab - 0.09, soffit), white, y => y > soffit + 0.1 ? 1 : 0.69);
+  add(extrudeRings([canopy], slab - 0.09, soffit), white, y => y > soffit + 0.1 ? 0.88 : 0.62);
   add(extrudeRings(scaledRingOffset(canopy, centre, 0.11), 0.09, soffit + slab - 0.09), white);
   add(extrudeRings([parapet], 0.77, soffit + slab), stone);
   add(extrudeRings(scaledRingOffset(parapet, centre, 0.12), 0.12, 11.38), white);

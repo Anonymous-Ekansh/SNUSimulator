@@ -269,3 +269,12 @@ These brief samples exclude initial construction, input and UI costs. They do no
 - **Estimated from supplied photos.** The UAC/SARC Food Court footprint remains the mapped candidate `way/1283357960`; the updated facade uses warm stone bands, dark glazing, a deep roof edge, and a shaded colonnade. The supplied food-court photo informs the interior. Outlet names Quench and Anna's Cafe are assigned to the two ends as directed; precise shop positions and the building's equivalence to UAC remain unverified.
 - **Unresolved.** The supplied sixth image depicts a covered walkway and does not show a tower route. The current research extract has no Tower 6/9 footprints, and no separate placements for Towers 7/8. Do not construct or position these buildings until usable footprint/location evidence is available.
 - **Amphitheatre constraint.** It remains a full circle at an estimated 19.53 m outer radius. The mapped parking boundary is the controlling clearance; enlarging it would intersect that boundary. Verify the parking relation before increasing the radius.
+
+## Graphics refinement pass recorded on 19 December 2026
+
+- **Shader surfaces are presentation only.** Stone jointing, patina, aggregate grain, glazing reflection, water ripple, lawn mottling and interior material wear are procedural shader effects layered on existing materials. They add no coordinates, footprints, floors, openings or surveyed facts.
+- **Water rendering:** the lake shader uses the existing OSM water polygons and site mask for depth colour, with a low-amplitude ripple normal and a clamped fresnel reflection. Earlier patchy white reflections came from the reflection mask and were removed.
+- **Lighting and atmosphere:** daylight keyframes now lower hemisphere fill and reduce fog density so shadows and aerial perspective read clearly. The interior lighting model is unchanged in structure. Fog and exposure remain art-directed.
+- **Foliage:** tree species, placement, crown sizes and trunk forms are unchanged. Leaf-card density, colour range, branch thickness and bark tone were adjusted for a more natural silhouette; they remain rule-based estimates.
+- **Avatar:** face sculpting, cloth weave shading and finer bicycle spokes are presentation refinements of the original procedural character. No real person, uniform or bicycle model is represented.
+- **Post pass:** a high-quality exterior-only camera pass adds corner darkening and colour grading. It is disabled indoors and on coarse-pointer devices. Frame times vary with machine load.

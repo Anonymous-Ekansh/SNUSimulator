@@ -347,7 +347,8 @@ export function table(
   const leg = opts.legHex ?? PAL.metal;
   sec.contact(x, z, w * 1.65, d * 1.95);
   sec.box(w - 0.11, 0.047, d - 0.11, x, h - 0.05, z, leg);
-  sec.box(w, 0.06, d, x, h, z, hex);
+  sec.box(w, 0.038, d, x, h + .011, z, hex);
+  sec.box(w - .012, .022, d - .012, x, h - .019, z, leg);
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
       sec.box(0.06, h, 0.06, x + sx * (w / 2 - 0.09), h / 2, z + sz * (d / 2 - 0.09), leg);
@@ -370,11 +371,15 @@ export function computer(
   const dx = facing === 'e' ? 0.14 : facing === 'w' ? -0.14 : 0;
   const dz = facing === 's' ? 0.14 : facing === 'n' ? -0.14 : 0;
   sec.box(0.56, 0.34, 0.045, x + dx * 0.4, y + 0.34, z + dz * 0.4, PAL.dark, yaw);
-  sec.emissive(0.5, 0.28, 0.02, x + dx * 0.62, y + 0.34, z + dz * 0.62, opts.screen ?? PAL.screen, yaw);
+  sec.emissive(0.5, 0.28, 0.02, x + dx * 0.2, y + 0.34, z + dz * 0.2, opts.screen ?? PAL.screen, yaw);
   sec.box(0.06, 0.16, 0.06, x + dx * 0.4, y + 0.1, z + dz * 0.4, PAL.dark);
   sec.box(0.3, 0.02, 0.22, x + dx * 0.4, y + 0.015, z + dz * 0.4, PAL.dark, yaw);
   // Keyboard.
-  sec.box(0.42, 0.025, 0.15, x - dx * 0.45, y + 0.145, z - dz * 0.45, PAL.pale, yaw);
+  sec.box(0.42, 0.018, 0.15, x - dx * .92, y + .009, z - dz * .92, PAL.dark, yaw);
+  for (let row = 0; row < 4; row++) {
+    const offset = .64 + row * .19;
+    sec.box(.39, .009, .019, x - dx * offset, y + .022, z - dz * offset, PAL.metal, yaw);
+  }
   if (opts.tower !== false) {
     const tx = x + (facing === 'e' ? 0 : facing === 'w' ? 0 : 0.34);
     const tz = z + (facing === 'n' || facing === 's' ? 0 : 0);

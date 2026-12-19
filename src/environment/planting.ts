@@ -86,17 +86,22 @@ export function prepareLawns(materials: MaterialLibrary, bounds: BBox, site:THRE
         vec2 field=mat2(.83,.56,-.56,.83)*p;
         float moisture=texture2D(map,field*.0123).g-.60;
         vec3 turfPatch=texture2D(map,p*.062+moisture*.13).rgb;
+        float broad=texture2D(map,field*.0044+moisture*.05).r-.5;
+        turfPatch*=vec3(1.+.26*broad,1.+.11*broad,1.-.03*broad);
         vec2 uvSite=(p-extent.xy)*extent.zw;
         float shade=texture2D(rootShade,uvSite).r;
         vec2 edges=texture2D(siteMask,uvSite,1.25).rg;
         float mowing=sin(field.x*1.32+.48*moisture);
+        float dry=smoothstep(.025,.20,-moisture+.36*grain);
+        vec3 straw=vec3(.218,.167,.076)*(1.+grain);
         float moss=texture2D(map,field*.183).g-.62;
         float wear=smoothstep(.34,.98,shade+grain*.41);
-        diffuseColor.rgb *= turfPatch * (1.02+grain*.84+moisture*.64);
+        diffuseColor.rgb *= turfPatch * (1.01+grain*1.08+moisture*.42);
         diffuseColor.rgb *= vec3(1.-moisture*.62,1.,1.+moisture*.5);
+        diffuseColor.rgb=mix(diffuseColor.rgb,straw,dry*.33);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.145,.093,.052)*(1.+grain),wear*.86);
-        diffuseColor.rgb *= 1.-.52*shade-.54*edges.r;
-        diffuseColor.rgb *= vec3(1.+moss*.35,1.+moss*.26,1.-moss*.08)*(.99+.026*mowing);
+        diffuseColor.rgb *= 1.-.66*shade-.62*edges.r;
+        diffuseColor.rgb *= vec3(1.+moss*.35,1.+moss*.26,1.-moss*.08)*(.99+.052*mowing);
         diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.104,.093,.047)*(.95+grain),min(.8,edges.g*1.43));
       `,
           )

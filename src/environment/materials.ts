@@ -132,7 +132,7 @@ function brickPavingTexture(): THREE.CanvasTexture {
   const image = ctx.createImageData(size, size);
   const rng = mulberry32(771);
   const brickTone = new Float32Array(256);
-  for (let i = 0; i < brickTone.length; i += 1) brickTone[i] = 0.94 + rng() * 0.07;
+  for (let i = 0; i < brickTone.length; i += 1) brickTone[i] = 0.90 + rng() * 0.13;
   const cols = 8;
   const rows = 16;
   const bw = size / cols;
@@ -145,7 +145,8 @@ function brickPavingTexture(): THREE.CanvasTexture {
       const col = Math.floor(shifted / bw) % cols;
       const lx = shifted - Math.floor(shifted / bw) * bw;
       const joint = ly < 1 || lx < 1;
-      const tone = joint ? 0.78 : brickTone[(row * 13 + col * 7) % 256];
+      const bevel = lx === 1 || ly === 1 ? 1.055 : lx === bw-1 || ly === bh-1 ? .94 : 1;
+      const tone = joint ? 0.72 : brickTone[(row * 13 + col * 7) % 256] * bevel;
       const grain = 0.93 + rng() * 0.12;
       const i = (y * size + x) * 4;
       const v = Math.min(255, 236 * tone * grain);
@@ -367,10 +368,10 @@ export function createMaterialLibrary(): MaterialLibrary {
 
     brickPaving: new THREE.MeshStandardMaterial({ color: 0xb8ab98, map: brickTile, roughness: 0.93 }),
     paving: new THREE.MeshStandardMaterial({ color: 0xc8c2b6, map: slabTile, roughness: 0.92 }),
-    asphalt: new THREE.MeshStandardMaterial({ color: 0x575956, map: roadTile, roughness: 0.95 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x666766, map: roadTile, roughness: 0.95 }),
     parking: new THREE.MeshStandardMaterial({ color: 0x8a8f8f, map: roadTile, roughness: 0.96 }),
-    groundGrass: new THREE.MeshStandardMaterial({ color: 0x777b56, map: grassTile, roughness: 0.96 }),
-    lawn: new THREE.MeshStandardMaterial({ color: 0x687a48, map: lawnTile, roughness: 0.98 }),
+    groundGrass: new THREE.MeshStandardMaterial({ color: 0x6e7450, map: grassTile, roughness: 0.96 }),
+    lawn: new THREE.MeshStandardMaterial({ color: 0x5f7042, map: lawnTile, roughness: 0.98 }),
     denseGreen: new THREE.MeshStandardMaterial({ color: 0x4c6040, map: denseTile, roughness: 0.98 }),
     wetland: new THREE.MeshStandardMaterial({ color: 0x68684c, map: denseTile, roughness: 0.96 }),
     water,
@@ -441,27 +442,10 @@ export function mergeWithUv(parts: THREE.BufferGeometry[]): THREE.BufferGeometry
   return mergeGeometries(prepared, false) ?? prepared[0];
 }
 
-/**
- * Merge campus-scale horizontal surfaces with metre-based UVs. ShapeGeometry
- * emits normalized polygon UVs, which stretched each procedural ground tile
- * across an entire lawn or road. The shared materials set repeat in metres, so
- * horizontal surfaces need world X/Z coordinates for a consistent tile scale.
- */
-export function mergeGroundWithWorldUv(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const prepared = parts.map((part) => {
-    const g = part.index ? part.toNonIndexed() : part.clone();
-    for (const name of Object.keys(g.attributes)) {
-      if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
-    }
-    if (!g.attributes.normal) g.computeVertexNormals();
-    const position = g.attributes.position;
-    const uv = new Float32Array(position.count * 2);
-    for (let i = 0; i < position.count; i += 1) {
-      uv[i * 2] = position.getX(i);
-      uv[i * 2 + 1] = position.getZ(i);
-    }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    return g;
-  });
-  return mergeGeometries(prepared, false) ?? prepared[0];
+/** Use +Z for both polygon and ribbon UVs. ShapeGeometry uses -Z after rotation. */
+export function mergeGroundWithWorldUv(parts: THREE.BufferGeometry[]) {
+  const merged = mergeWithUv(parts);
+  const { position, uv } = merged.attributes;
+  for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i), position.getZ(i));
+  return merged;
 }

@@ -10,42 +10,43 @@ export function leafMaterial() {
   const rng = mulberry32(742);
   ctx.translate(128, 242);
   ctx.scale(0.91, 1);
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 17; i++) {
     ctx.save();
     const angle = (rng() - 0.5) * 1.95;
     const length = (185 - 68 * angle ** 2) * (0.65 + 0.35 * rng());
     ctx.rotate(angle);
-    ctx.strokeStyle = '#866c51';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#5d5444';
+    ctx.lineWidth = 1.05;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.quadraticCurveTo(8, -length * 0.6, 0, -length);
     ctx.stroke();
     // Smaller opposing leaflets follow secondary stems. The split midrib
     // highlight stays in the shared mask and disappears into the mip chain.
-    for (let j = 0; j < 12; j++) {
+    for (let j = 0; j < 15; j++) {
       const side = j % 2 ? -1 : 1;
-      const y = -length * (0.19 + 0.069 * j);
+      const y = -length * (0.17 + 0.057 * j);
       const reach = side * (13 + rng() * 21);
+      ctx.lineWidth = 0.72;
       ctx.beginPath();
       ctx.moveTo(2, y);
       ctx.lineTo(reach, y - 19);
       ctx.stroke();
-      for (let n = 0; n < 9; n++) {
-        const t = (n + rng()) / 9;
-        const v = Math.floor(114 + 76 * rng() - y * 0.25);
+      for (let n = 0; n < 10; n++) {
+        const t = (n + rng()) / 10;
+        const v = Math.floor(94 + 66 * rng() - y * 0.2);
         ctx.save();
         ctx.translate(reach * t, y - 19 * t);
         ctx.rotate(-Math.PI / 2 + side * (n % 2 ? 1.25 : -0.25) + rng() * 0.55);
-        const blade = 9 + rng() * 10,
-          w = 3 + rng() * 3;
+        const blade = 6 + rng() * 8,
+          w = 2.1 + rng() * 2.2;
         ctx.fillStyle = `rgb(${v},${v},${v * 0.91})`;
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.quadraticCurveTo(blade * 0.48, w, blade, 0);
         ctx.quadraticCurveTo(blade * 0.42, -w, 0, 0);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,249,215,.26)';
+        ctx.fillStyle = 'rgba(255,249,215,.20)';
         ctx.fillRect(0, 0, blade * 0.78, 0.72);
         ctx.restore();
       }
@@ -56,7 +57,7 @@ export function leafMaterial() {
     map: new THREE.CanvasTexture(canvas),
     vertexColors: true,
     side: THREE.DoubleSide,
-    alphaTest: 0.35,
+    alphaTest: 0.29,
   });
   // The two sides of a leafy volume share a curved outward normal. Allow
   // transmitted sunlight through backlit sprays without changing campus lighting.
@@ -94,14 +95,14 @@ export function sprays(tips: BranchTip[], material: THREE.Material, capacity: nu
       const a = phase + (j * Math.PI) / 2,
         c = Math.cos(a),
         s = Math.sin(a);
-      const width = (tall ? 0.12 : 0.18) * (0.8 + rng() * 0.32);
+      const width = (tall ? 0.105 : 0.155) * (0.8 + rng() * 0.32);
       const rise = 0.114 + rng() * 0.047,
         tilt = (rng() - 0.5) * 1.1;
       const base = points.length / 3;
       const tint = new THREE.Color().setHSL(
-        0.201 + rng() * 0.062,
-        0.21 + rng() * 0.115,
-        0.33 + 0.19 * (y - 0.45) + rng() * 0.085,
+        0.208 + rng() * 0.064,
+        0.17 + rng() * 0.095,
+        0.282 + 0.20 * (y - 0.45) + rng() * 0.09,
         THREE.SRGBColorSpace,
       );
       for (let v = -1; v <= 1; v++)

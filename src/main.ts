@@ -1,3 +1,4 @@
+import { createCameraPass } from './environment/cameraPass';
 import { storefront } from './landmarks/storefronts';
 import { walkers } from './environment/walkers';
 import { bindAmbience } from './environment/ambience';
@@ -191,6 +192,7 @@ async function start(): Promise<void> {
   app.append(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
+  const cameraPass = createCameraPass(renderer, coarse);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -1118,7 +1120,7 @@ async function start(): Promise<void> {
         lastShadow = now;
       }
     }
-    renderer.render(scene, camera);
+    cameraPass.render(scene, camera, quality === 'high' && !insideNow);
   }
 
   function renderFrame(): void {
@@ -1301,6 +1303,7 @@ async function start(): Promise<void> {
     cancelAnimationFrame(resizeFrame);
     controls.dispose();
     lighting.sun.shadow.dispose();
+    cameraPass.dispose();
     renderer.dispose();
   });
 

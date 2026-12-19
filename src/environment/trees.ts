@@ -53,7 +53,7 @@ export interface TreeSystem {
 // and unit crown scale, then instanced with (crown, height, crown).
 // ---------------------------------------------------------------------------
 
-const BARK = 0x765e49;
+const BARK = 0x594b3b;
 
 function limb(from: [number, number, number], to: [number, number, number], r: number, hex = BARK): THREE.BufferGeometry {
   const dir = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
@@ -145,11 +145,11 @@ function branchingTree(tall: boolean) {
         : start < 0.57
           ? [0.009 - (0.025 * (start - 0.35)) / 0.22, start, -0.004 + (0.02 * (start - 0.35)) / 0.22]
           : [-0.016 + (0.026 * (start - 0.56)) / 0.29, start, 0.016 - (0.016 * (start - 0.56)) / 0.29];
-    parts.push(limb(stem, fork, 0.012));
+    parts.push(limb(stem, fork, 0.0095));
     for (const side of [-1, 1]) {
       const a = angle + side * (0.16 + 0.34 * rng());
       const tip: BranchTip = [Math.cos(a) * reach, h + 0.041 * side, Math.sin(a) * reach];
-      parts.push(limb(fork, tip, 0.006));
+      parts.push(limb(fork, tip, 0.0045));
       tips.push(tip);
     }
     if (i % 3 === 0) tips.push([fork[0], h - 0.025, fork[2]]);
@@ -190,45 +190,47 @@ function palmSimple(): THREE.BufferGeometry {
   return mergeColored(parts);
 }
 
-/**
- * Mid-distance broadleaf silhouettes use a handful of irregular leaf masses
- * instead of intersecting flat cards. They retain gaps around the trunk and
- * share one instanced draw per species, so this improves the campus skyline
- * without adding per-tree objects or draw calls.
- */
-function clusteredCanopy(tall: boolean): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [
-    limb([0, 0, 0], [0.008, 0.25, 0], 0.029),
-    limb([0.008, 0.24, 0], [-0.006, 0.51, 0.004], 0.019),
-    limb([-0.006, 0.49, 0.004], [0.004, 0.77, 0], 0.012),
-  ];
-  const clusters: [number, number, number, number][] = tall
-    ? [[0, 0.82, 0, 0.17], [-0.1, 0.65, 0.01, 0.16], [0.1, 0.61, -0.04, 0.16], [0, 0.46, 0.03, 0.13]]
-    : [[0, 0.72, 0, 0.24], [-0.16, 0.64, 0.02, 0.22], [0.16, 0.65, -0.04, 0.22], [-0.08, 0.53, -0.15, 0.2], [0.09, 0.52, 0.15, 0.2], [0, 0.49, 0, 0.19]];
-  const palette = tall
-    ? [0x4a6043, 0x536b49, 0x40563c, 0x5d704c]
-    : [0x4a603e, 0x566d46, 0x42583a, 0x60764b, 0x4e6640];
-  clusters.forEach(([x, y, z, radius], i) => {
-    const geometry = new THREE.IcosahedronGeometry(1, 2);
-    const position = geometry.attributes.position;
-    const base = new THREE.Color(palette[i % palette.length]);
-    const colours = new Float32Array(position.count * 3);
-    for (let vertex = 0; vertex < position.count; vertex += 1) {
-      const px = position.getX(vertex), py = position.getY(vertex), pz = position.getZ(vertex);
-      const ripple = 1 + 0.075 * Math.sin(px * 9 + py * 7 + pz * 5 + i * 2.3);
-      position.setXYZ(vertex, px * ripple, py * ripple, pz * ripple);
-      const variation = 0.88 + 0.14 * Math.max(-0.4, py) + 0.045 * Math.sin(vertex * 12.989 + i * 78.23);
-      colours[vertex * 3] = base.r * variation;
-      colours[vertex * 3 + 1] = base.g * variation;
-      colours[vertex * 3 + 2] = base.b * variation;
+// Reuse the near-tree branch pattern at a distance. Each fan has a
+// raised centre so the crown has volume even looking down from flight.
+function middleCrown(tips: BranchTip[], tall: boolean) {
+  const xyz: number[] = [], uv: number[] = [], normals: number[] = [], colors: number[] = [];
+  const rng = mulberry32(249);
+  function vertex(x:number,y:number,z:number,u:number,v:number,tint:THREE.Color){
+    xyz.push(x,y,z);
+    uv.push(u,v);
+    const n = new THREE.Vector3(x,y-.5,z).normalize();
+    normals.push(n.x,n.y,n.z);
+    const k = .6+.59*v+.2*y;
+    colors.push(tint.r*k,tint.g*k,tint.b*k);
+  }
+  // Plain bark uses an opaque texel in the shared atlas.
+  for(let i=0;i<5;i++){
+    const point=(j:number,y:number)=>{
+      const r=.029-.024*y;
+      vertex(r*Math.sin(j*1.257),y,r*Math.cos(j*1.257),.5,.58,new THREE.Color(BARK));
+    };
+    point(i,0);point(i+1,0);point(i,.72);
+    point(i+1,0);point(i+1,.72);point(i,.72);
+  }
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  tips.forEach(([x,y,z],i)=>{
+    const a=i*2.4, w=(tall?.17:.255)*(.85+rng()*.28);
+    const tint=new THREE.Color([0x647851,0x738756,0x82955e,0x647947][i%4]);
+    function fan(u:number,v:number){
+      const offset=(v*.09+(u===0?.07:0))*(i%2?1:-1);
+      vertex(x*.89+w*u*Math.cos(a)-offset*Math.sin(a),y+v*.17,
+        z*.89+w*u*Math.sin(a)+offset*Math.cos(a),.5+.5*u,.5+.5*v,tint);
     }
-    geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-    geometry.computeVertexNormals();
-    geometry.scale(radius * (tall ? 0.77 : 1.15), radius * (tall ? 1.65 : 0.9), radius * (tall ? 0.77 : 1.15));
-    geometry.translate(x, y, z);
-    parts.push(geometry);
+    corners.forEach(([u,v],j)=>{
+      fan(u,v);fan(corners[(j+1)%4][0],corners[(j+1)%4][1]);fan(0,0);
+    });
   });
-  return mergeColored(parts);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  return g;
 }
 
 // Apply the same small lean to trunk and crown across all detail levels.
@@ -304,8 +306,8 @@ class SpacingGrid {
 function tintFor(rand: () => number, flowering: boolean): THREE.Color {
   if (flowering) {
     return rand() < 0.6
-      ? new THREE.Color(1.49, 0.88, 0.65) // Gulmohar-like orange
-      : new THREE.Color(1.22, 1.09, 0.68); // Amaltas-like yellow
+      ? new THREE.Color(1.16, 0.86, 0.68) // Gulmohar-like orange
+      : new THREE.Color(1.08, 1.0, 0.76); // Amaltas-like yellow
   }
   const v = 0.82 + rand() * 0.28;
   return new THREE.Color(v * (0.93 + rand() * 0.13), v, v * (0.88 + rand() * 0.12));
@@ -647,8 +649,8 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     palm: palmDetail(),
   };
   const simpleGeo: Record<TreeSpecies, THREE.BufferGeometry> = {
-    broadleaf: clusteredCanopy(false),
-    tall: clusteredCanopy(true),
+    broadleaf: middleCrown(broadleaf.tips,false),
+    tall: middleCrown(tall.tips,true),
     palm: palmSimple(),
   };
   const counts: Record<TreeSpecies, number> = { broadleaf: 0, tall: 0, palm: 0 };
@@ -693,7 +695,7 @@ export function createTreeSystem(trees: TreeDescriptor[], materials: MaterialLib
     near.frustumCulled = false;
     near.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     near.setColorAt(0, white);
-    const far = new THREE.InstancedMesh(simpleGeo[species], bark, Math.max(1, max));
+    const far = new THREE.InstancedMesh(simpleGeo[species], species === 'palm' ? bark : leaf, Math.max(1, max));
     far.name = `trees-${species}-simple`;
     far.castShadow = !view;
     far.receiveShadow = false;
