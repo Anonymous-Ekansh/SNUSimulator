@@ -84,12 +84,19 @@ test('campus materials, avatar and indoor lighting', async ({ page }) => {
         await new Promise(requestAnimationFrame);
         await new Promise(requestAnimationFrame);
         await new Promise((resolve) => setTimeout(resolve, 125));
-        return { code, ...(await d.bench(code === 'G100' ? 20 : 3)) };
+        const tip = document.querySelector('.gameplay-tip')!.getBoundingClientRect();
+        const indoor = document.querySelector('#indoor-bar')!.getBoundingClientRect();
+        return {
+          code,
+          hudClearance: indoor.top - tip.bottom,
+          ...(await d.bench(code === 'G100' ? 20 : 3)),
+        };
       },
       { id, code },
     );
     console.log(result);
     expect(result.glError).toBe(0);
+    expect(result.hudClearance).toBeGreaterThanOrEqual(0);
     await page.screenshot({ scale: 'css', path: 'research/screenshots/design-' + code + '.jpg', quality: 84 });
     await page.evaluate(() => window.__SNU_DEV__!.exitInterior());
   }

@@ -190,7 +190,7 @@ kbd {
 .gameplay-tip-key { display: flex; align-items: center; gap: 7px; color: #dfd2b9; font: 700 8px/1 var(--sans); letter-spacing: .16em; }
 .gameplay-tip-key kbd { padding: 3px 6px; border-color: #ffffff50; color: #fffaf2; background: #ffffff14; font-size: 9px; letter-spacing: .02em; }
 .tip-touch { display: none; }
-.hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 132px); left: var(--left); }
+.hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 160px); left: var(--left); }
 /* ---------- Indoor HUD, floor chips and building panel ---------- */
 .indoor-bar {
   position: absolute; top: calc(var(--top) + 48px); left: calc(var(--left) + 48px);
@@ -679,5 +679,5 @@ html, body, #app { overscroll-behavior: none; }
 @media (max-height: 500px) and (min-width: 500px) {
   .gameplay-tip { top: calc(var(--top) + 52px); width: min(290px, calc(100vw - var(--left) - var(--right))); padding: 6px 8px; font-size: 10px; }
   .gameplay-tip-key { display: none; }
-  .hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 94px); }
+  .hud:has(.gameplay-tip) .indoor-bar:not(.hidden) { top: calc(var(--top) + 142px); }
 }

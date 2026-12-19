@@ -209,17 +209,24 @@ function clusteredCanopy(tall: boolean): THREE.BufferGeometry {
     ? [0x4a6043, 0x536b49, 0x40563c, 0x5d704c]
     : [0x4a603e, 0x566d46, 0x42583a, 0x60764b, 0x4e6640];
   clusters.forEach(([x, y, z, radius], i) => {
-    const geometry = new THREE.IcosahedronGeometry(1, 1);
+    const geometry = new THREE.IcosahedronGeometry(1, 2);
     const position = geometry.attributes.position;
+    const base = new THREE.Color(palette[i % palette.length]);
+    const colours = new Float32Array(position.count * 3);
     for (let vertex = 0; vertex < position.count; vertex += 1) {
       const px = position.getX(vertex), py = position.getY(vertex), pz = position.getZ(vertex);
       const ripple = 1 + 0.075 * Math.sin(px * 9 + py * 7 + pz * 5 + i * 2.3);
       position.setXYZ(vertex, px * ripple, py * ripple, pz * ripple);
+      const variation = 0.88 + 0.14 * Math.max(-0.4, py) + 0.045 * Math.sin(vertex * 12.989 + i * 78.23);
+      colours[vertex * 3] = base.r * variation;
+      colours[vertex * 3 + 1] = base.g * variation;
+      colours[vertex * 3 + 2] = base.b * variation;
     }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
     geometry.computeVertexNormals();
     geometry.scale(radius * (tall ? 0.77 : 1.15), radius * (tall ? 1.65 : 0.9), radius * (tall ? 0.77 : 1.15));
     geometry.translate(x, y, z);
-    parts.push(paintGeometry(geometry, palette[i % palette.length]));
+    parts.push(geometry);
   });
   return mergeColored(parts);
 }

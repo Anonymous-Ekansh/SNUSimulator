@@ -72,7 +72,10 @@ test('touch layouts, gestures, swing, flight and seating', async ({ browser }) =
         await page.locator('.sheet:visible [data-close-sheet]').first().tap();
       }
     await page.evaluate(() => window.__SNU_DEV__!.startExplore('library-forecourt'));
-    await fit('.hud-btn,.touch-btn,.minimap-canvas-btn,.joystick,.place-banner');
+    await expect(page.locator('.gameplay-tip')).toBeVisible();
+    await expect(page.locator('.tip-touch')).toBeVisible();
+    await expect(page.locator('.tip-touch')).toContainText('on-screen buttons');
+    await fit('.hud-btn,.touch-btn,.minimap-canvas-btn,.joystick,.place-banner,.gameplay-tip');
     await page.tap('#hud-map');
     await page.waitForTimeout(100);
     await fit('.map-shell,.map-head,.map-side,#fullmap');

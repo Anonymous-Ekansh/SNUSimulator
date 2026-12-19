@@ -165,7 +165,7 @@ function tube(
 
 // Smooth elliptical cross sections. Offsetting each ring in depth lets the
 // same mesh describe a jawline, shoe last or tapered sleeve without seams.
-function contour(hex: number, rings: [number, number, number, number?][], sides = 12) {
+function contour(hex: number, rings: [number, number, number, number?][], sides = 18) {
   const points: number[] = [],
     indices: number[] = [];
   rings.forEach(([y, w, d, z = 0], i) => {
@@ -231,7 +231,7 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
         [0.905, 0.068, 0.075],
         [0.92, 0, 0],
       ],
-      28,
+      32,
     ),
     contour(
       c.skin,
@@ -241,7 +241,7 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
         [0.76, 0.012, 0.016, 0.115],
         [0.81, 0.008, 0.009, 0.105],
       ],
-      8,
+      12,
     ),
   ];
   // Offset the parting and comb the crown back in shallow ridges.
@@ -383,7 +383,7 @@ export function buildArmGeometry(c: CharacterColors) {
         [0.054, 0.045, 0.061],
         [0.061, 0, 0],
       ],
-      10,
+      14,
     ),
     contour(
       c.skin,
