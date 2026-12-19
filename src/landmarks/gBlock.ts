@@ -79,6 +79,13 @@ export function gBlock(ring: Position2[], material: THREE.Material, requests: La
   p.box(30.4, H + 0.32, -depth / 2 + 0.25, 53.2, 0.6, depth + 0.5, SLAB);
   p.box(-20, H + 0.3, -depth / 2 + 0.15, 48.4, 0.55, depth + 0.3, SLAB);
   p.box(-50.35, H + 0.3, -depth / 2 - 4.5, 13.1, 0.55, depth - 8.6, SLAB);
+  // Deep projecting eaves with a dark soffit and dentil blocks.
+  p.box(30.4, H - 0.18, 0.95, 53.6, 0.16, 2.5, DARK);
+  p.box(-20, H - 0.18, 0.85, 48.8, 0.16, 2.3, DARK);
+  p.box(30.4, H + 0.66, 0.5, 53.9, 0.16, 1.9, SLAB);
+  p.box(-20, H + 0.62, 0.45, 49.2, 0.14, 1.7, SLAB);
+  for (let x = 4.7; x <= 56; x += 1.65) p.box(x, H - 0.17, 2.14, 0.34, 0.24, 0.32, SLAB);
+  for (let x = -43.6; x <= 3.6; x += 1.65) p.box(x, H - 18.2, 1.98, 0.34, 0.24, 0.32, SLAB);
 
   // Two-storey blue curtain wall of the centre hall.
   for (const [x, col] of [[-36, GLASS], [-20, GLASS_DEEP], [-4, GLASS]] as const) {
@@ -106,6 +113,18 @@ export function gBlock(ring: Position2[], material: THREE.Material, requests: La
   for (const x of [11.5, 22, 33, 44]) {
     tallWindow(p, x, 6.7, 3.9, 0.05);
     tallWindow(p, x, 10.9, 3.1, 0.05);
+  }
+  // Full-height stone piers with reveals and plinths break the long wing.
+  for (const x of [9.8, 19.7, 29.6, 39.5, 49.4]) {
+    p.box(x, 10.45, 0.28, 0.92, 20.5, 0.52, PALE);
+    p.box(x + 0.68, 10.45, 0.22, 0.18, 20.3, 0.4, 0x9d8c76);
+    p.box(x, 0.62, 0.36, 1.12, 1.24, 0.62, SAND_DEEP);
+    p.box(x, 20.4, 0.38, 1.08, 0.38, 0.66, SLAB);
+  }
+  // Projecting sunshades with drip edges over the ribbon windows.
+  for (const [y, x0, x1] of [[4.06, 6.2, 54.4], [15.16, 16.4, 54.4], [19.8, 6.2, 54.4]] as const) {
+    p.box((x0 + x1) / 2, y, 0.44, x1 - x0, 0.14, 0.8, SLAB);
+    p.box((x0 + x1) / 2, y - 0.09, 0.82, x1 - x0, 0.06, 0.06, SEAM);
   }
   p.box(30.4, H + 0.02, 0.55, 53.8, 0.52, 1.5, SLAB);
   for (let x = 8; x <= 54; x += 2) p.box(x, 22.1, -0.9, 0.16, 0.24, 3.6, RAIL);
@@ -148,6 +167,19 @@ export function gBlock(ring: Position2[], material: THREE.Material, requests: La
   letterG(p, -40.5, 20.0, 0.11, 2.0, DARK);
   p.box(-28, 22.1, -30, 7, 1.5, 5.4, 0xeeeae0);
   p.box(24, 22.4, -44, 6, 1.9, 4.6, 0xeeeae0);
+  // Rooftop plant with louvred bands, caps and a steel water tank.
+  p.box(-28, 22.25, -27.26, 6.0, 0.62, 0.1, WIN);
+  p.box(-28, 23.0, -30, 7.9, 0.24, 6.1, SLAB);
+  p.box(24, 22.6, -41.66, 5.1, 0.7, 0.1, WIN);
+  p.box(24, 23.5, -44, 6.9, 0.26, 5.3, SLAB);
+  p.box(42, 22.25, -22, 3.6, 1.5, 2.8, 0x8a867b);
+  for (let s = 0; s < 3; s += 1) p.box(42, 21.92 + s * 0.36, -20.55, 3.1, 0.07, 0.12, 0x2f3436);
+  const tank = new THREE.CylinderGeometry(1.45, 1.45, 2.4, 14);
+  tank.translate(50, 23.35, -52);
+  p.add(tank, 0x9c9b94);
+  const tankCap = new THREE.CylinderGeometry(0.15, 1.55, 0.5, 14);
+  tankCap.translate(50, 24.8, -52);
+  p.add(tankCap, 0x7f7f7a);
 
   for (let z = -76; z <= -12; z += 3.3) p.box(-56.73, 10.5, z, 0.04, 20.6, 0.045, SEAM);
   for (const y of [4.2, 8.4, 12.6, 16.8, 20.3]) p.box(-56.73, y, -44.35, 0.04, 0.045, 70.4, SEAM);

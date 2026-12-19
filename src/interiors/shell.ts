@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { FloorWriter, RoomKind } from './builder';
 import { section } from './builder';
 import type { RectLike } from './types';
@@ -112,6 +113,13 @@ export interface RoomShell {
 
 const WALL_T = 0.14;
 
+/** Darken or lighten a packed colour for shallow mouldings and seams. */
+function tone(hex: number, factor: number): number {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(factor);
+  return c.getHex();
+}
+
 /** Builds the room shell: floor, ceiling, walls, corridor-side door and sign. */
 export function roomShell(sec: FloorWriter, a: RoomArgs): RoomShell {
   const { w, d, H, doorX } = a;
@@ -145,11 +153,39 @@ export function roomShell(sec: FloorWriter, a: RoomArgs): RoomShell {
   sec.box(0.04, 0.12, d - 0.2, w / 2 - wt - 0.02, 0.06, 0, PAL.skirting);
   sec.box(w - 0.2, 0.12, 0.04, 0, 0.06, -d / 2 + wt + 0.02, PAL.skirting);
 
-  // Optional dado panelling.
+  // Optional dado panelling with a projecting cap rail and panel battens.
   if (a.dado !== undefined) {
+    const dadoTone = tone(a.dado, 0.86);
     sec.box(0.05, 1.0, d - 0.3, -w / 2 + wt + 0.025, 0.62, 0, a.dado);
     sec.box(0.05, 1.0, d - 0.3, w / 2 - wt - 0.025, 0.62, 0, a.dado);
     sec.box(w - 0.3, 1.0, 0.05, 0, 0.62, -d / 2 + wt + 0.025, a.dado);
+    for (const side of [-1, 1]) {
+      const sx = side * (w / 2 - wt - 0.065);
+      sec.box(0.07, 0.075, d - 0.3, sx, 1.14, 0, PAL.woodDark);
+      for (let z = -d / 2 + 0.8; z < d / 2 - 0.4; z += 0.92) {
+        sec.box(0.028, 0.96, 0.045, sx, 0.62, z, dadoTone);
+      }
+    }
+    const bz = -d / 2 + wt + 0.065;
+    sec.box(w - 0.3, 0.075, 0.07, 0, 1.14, bz, PAL.woodDark);
+    for (let x = -w / 2 + 0.8; x < w / 2 - 0.4; x += 0.92) {
+      sec.box(0.045, 0.96, 0.028, x, 0.62, bz, dadoTone);
+    }
+  }
+
+  // Perimeter cornice and shallow wall seams above the dado.
+  const upper = a.dado !== undefined ? 1.16 : 0.12;
+  const corniceTone = tone(ceil, 0.94);
+  sec.box(w - 0.24, 0.14, 0.1, 0, H - 0.07, -d / 2 + wt + 0.05, corniceTone);
+  for (const side of [-1, 1]) sec.box(0.1, 0.14, d - 0.24, side * (w / 2 - wt - 0.05), H - 0.07, 0, corniceTone);
+  const seamTone = tone(wall, Math.max(wall) > 0x606060 ? 0.94 : 1.1);
+  for (let z = -d / 2 + 1.3; z < d / 2 - 0.9; z += 1.55) {
+    for (const side of [-1, 1]) {
+      sec.box(0.014, H - upper - 0.2, 0.05, side * (w / 2 - wt - 0.007), (H + upper) / 2 - 0.06, z, seamTone);
+    }
+  }
+  for (let x = -w / 2 + 1.5; x < w / 2 - 1.0; x += 1.7) {
+    sec.box(0.05, H - upper - 0.2, 0.014, x, (H + upper) / 2 - 0.06, -d / 2 + wt + 0.007, seamTone);
   }
 
   // Door frame and interactive leaf.
@@ -190,26 +226,46 @@ export function roomShell(sec: FloorWriter, a: RoomArgs): RoomShell {
     sec.box(1.31, 0.535, 0.035, doorX, 2.48, d / 2 + 0.017, 0xad8659);
   }
 
-  // Windows.
+  // Windows with pelmets, part-lowered blinds and reveals.
   const win = a.backWindows ?? 'pair';
   if (win !== 'none') {
     const count = win === 'wide' ? Math.max(1, Math.floor((w - 1.6) / 2.7)) : 2;
     const spacing = (w - 1.8) / count;
     const ww = Math.min(win === 'tall' ? 1.5 : 1.9, spacing - 0.7);
     const wh = win === 'tall' ? 2.0 : 1.55;
+    const pelmet = tone(a.accent ?? PAL.wallWoodDark, 0.94);
     for (let i = 0; i < count; i += 1) {
       const wx = -w / 2 + 0.9 + spacing * (i + 0.5);
       windowPanel(sec, wx, 1.68, -d / 2 + wt + 0.03, ww, wh);
+      sec.box(ww + 0.34, 0.14, 0.16, wx, 1.68 + wh / 2 + 0.16, -d / 2 + wt + 0.12, pelmet);
+      if (win === 'tall') {
+        for (const side of [-1, 1]) {
+          sec.box(0.28, wh + 0.28, 0.1, wx + side * (ww / 2 + 0.2), 1.68, -d / 2 + wt + 0.15, 0xa99c86);
+        }
+      } else if (i % 2 === 0) {
+        sec.box(ww - 0.04, wh * 0.24, 0.03, wx, 1.68 + wh / 2 - wh * 0.12 + 0.02, -d / 2 + wt + 0.15, 0xd6cfbe);
+        sec.box(ww - 0.04, 0.035, 0.05, wx, 1.68 + wh / 2 - wh * 0.24 + 0.02, -d / 2 + wt + 0.16, 0x8f8a7d);
+      }
     }
   }
   if (a.sideWindows) {
     const count = Math.max(1, Math.floor((d - 1.8) / 3.2));
+    const sx = -w / 2 + wt + 0.03;
     for (let i = 0; i < count; i += 1) {
       const wz = -d / 2 + 1.0 + ((d - 2.0) / count) * (i + 0.5);
-      sec.box(0.05, 1.5, 1.6, -w / 2 + wt + 0.02, 1.68, wz, PAL.glassFrame);
-      sec.emissive(0.035, 1.34, 1.44, -w / 2 + wt + 0.055, 1.68, wz, PAL.glassPane);
+      sec.box(0.05, 1.5, 1.6, sx + 0.01, 1.68, wz, PAL.glassFrame);
+      sec.emissive(0.035, 1.34, 1.44, sx + 0.04, 1.68, wz, PAL.glassPane);
+      // Sill, header and jambs on the side wall.
+      sec.box(0.18, 0.07, 1.86, sx + 0.06, 0.9, wz, PAL.pale);
+      sec.box(0.14, 0.12, 1.84, sx + 0.05, 2.5, wz, tone(a.wall ?? PAL.wallWhite, 0.92));
+      for (const side of [-1, 1]) sec.box(0.13, 1.62, 0.08, sx + 0.05, 1.68, wz + side * 0.84, PAL.pale);
+      sec.box(0.03, 1.4, 0.04, sx + 0.06, 1.68, wz, PAL.glassFrame);
     }
   }
+
+  // Entry mat inside the door.
+  sec.box(Math.max(0.8, doorW - 0.08), 0.022, 0.62, doorX, 0.012, d / 2 - 0.52, 0x6c675c);
+  sec.box(Math.max(0.86, doorW), 0.016, 0.68, doorX, 0.008, d / 2 - 0.52, 0x4f4b43);
 
   if (a.register !== false) {
     sec.walkRect(-w / 2 + wt, -d / 2 + wt, w / 2 - wt, d / 2 - wt);

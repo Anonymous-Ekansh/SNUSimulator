@@ -354,7 +354,7 @@ export function createMaterialLibrary(): MaterialLibrary {
 
   return {
     creamPlaster: std(0xf0e5d0, 0.95),
-    creamTrim: std(0xfaf4e8, 0.92),
+    creamTrim: std(0xe6d6bb, 0.92),
     redBrick: std(0xb2513a, 0.93),
     sandstone: std(0xdcba9c, 0.9),
     sandstoneBase: std(0xb2533c, 0.9),

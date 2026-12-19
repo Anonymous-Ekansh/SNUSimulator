@@ -54,6 +54,14 @@ function gridDesks(
         chairHex: opts.chairHex,
         seat: opts.seats !== false,
       });
+      // Notebooks, pencil cases and a water bottle on a few desks.
+      if ((r + c) % 2 === 0) {
+        sec.box(0.24, 0.022, 0.17, x + opts.deskW * 0.8, 0.79, z - 0.05, [0x2f6570, 0x9d3b32, 0xcf9a3f][(r + c) % 3], 0.08);
+        sec.box(0.2, 0.016, 0.03, x + opts.deskW * 0.28, 0.786, z + 0.02, 0x30454d);
+      } else {
+        sec.box(0.22, 0.03, 0.16, x - opts.deskW * 0.32, 0.794, z + 0.04, [0x3f6b50, 0x2d3e5c][(r + c) % 2], -0.06);
+        sec.cyl(0.033, 0.036, 0.2, x + opts.deskW * 0.32, 0.84, z - 0.12, 0x7fa5b5, 8);
+      }
     }
   }
 }
@@ -120,6 +128,13 @@ export function standardClassroom(sec: FloorWriter, a: RoomArgs): void {
     backSpace: 1.5,
   });
   noticeBoard(sec, a.w * 0.3, 1.65, a.d / 2 - 0.18, 1.5, 0.85, Math.PI, a.seed);
+  // Cork boards and a timber display shelf on the window-free side wall.
+  noticeBoard(sec, a.w / 2 - 0.24, 1.78, -a.d * 0.14, 1.9, 0.95, -Math.PI / 2, a.seed + 3);
+  noticeBoard(sec, a.w / 2 - 0.24, 1.78, a.d * 0.12, 1.7, 0.9, -Math.PI / 2, a.seed + 7);
+  sec.box(0.24, 0.045, 2.2, a.w / 2 - 0.27, 1.12, -a.d * 0.32, PAL.wood);
+  for (let i = 0; i < 5; i += 1) {
+    sec.box(0.16, 0.026, 0.2, a.w / 2 - 0.27, 1.16, -a.d * 0.32 - 0.8 + i * 0.34, [0x9d3b32, 0x2f6570, 0xcf9a3f, 0x3f6b50, 0x2d3e5c][i]);
+  }
   extinguisher(sec, -a.w / 2 + 0.35, a.d / 2 - 0.35);
   sec.light(0, 0, a.H - 0.4, 0xfff1da, 26, Math.max(a.w, a.d) + 8);
 }

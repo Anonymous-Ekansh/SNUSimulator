@@ -228,75 +228,93 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
   const parts = [
     contour(c.trousers, [
       [-0.065, 0, 0],
-      [-0.04, 0.164, 0.101],
-      [0.045, 0.19, 0.134],
-      [0.15, 0.165, 0.12],
+      [-0.04, 0.158, 0.098],
+      [0.045, 0.178, 0.126],
+      [0.15, 0.158, 0.114],
     ]),
     contour(c.shirt, [
-      [0.032, 0.161, 0.113],
-      [0.037, 0.204, 0.144],
-      [0.065, 0.204, 0.144],
-      [0.098, 0.19, 0.133],
-      [0.124, 0.195, 0.139],
-      [0.15, 0.183, 0.132],
-      [0.25, 0.177, 0.118],
-      [0.46, 0.207, 0.14, 0.008],
-      [0.52, 0.242, 0.124],
-      [0.558, 0.213, 0.106],
-      [0.608, 0.085, 0.076],
+      [0.032, 0.152, 0.108],
+      [0.037, 0.188, 0.136],
+      [0.065, 0.188, 0.136],
+      [0.098, 0.175, 0.126],
+      [0.124, 0.178, 0.129],
+      [0.15, 0.167, 0.121],
+      [0.25, 0.16, 0.113],
+      [0.44, 0.175, 0.127, 0.006],
+      [0.505, 0.198, 0.117],
+      [0.552, 0.185, 0.097, 0.004],
+      [0.608, 0.079, 0.07],
     ]),
     contour(trim, [
-      [0.59, 0.116, 0.089],
-      [0.612, 0.091, 0.079],
-      [0.613, 0.068, 0.063],
+      [0.59, 0.106, 0.084],
+      [0.612, 0.084, 0.074],
+      [0.613, 0.063, 0.059],
     ]),
     contour(c.skin, [
-      [0.56, 0.081, 0.074],
-      [0.641, 0.064, 0.068],
-      [0.742, 0.068, 0.076],
+      [0.555, 0.075, 0.07],
+      [0.641, 0.061, 0.064],
+      [0.72, 0.058, 0.066],
     ]),
-    sculptFace(c.skin, portrait),
   ];
-  // Offset the parting and comb the crown back in shallow ridges.
+  // Head pieces are built in the original adult proportions, then scaled down
+  // about the neck so the figure reads closer to seven heads tall.
+  const head: THREE.BufferGeometry[] = [sculptFace(c.skin, portrait)];
+  // Shorter tapered back and sides with a fuller, swept crown.
   const hair = contour(
     c.hair,
     [
-      [0.705, 0.041, 0.038, -0.063],
-      [0.742, 0.095, 0.071, -0.059],
-      [0.802, 0.113, 0.092, -0.034],
-      [0.846, 0.114, 0.123, -0.006],
-      [0.868, 0.114, 0.125],
-      [0.894, 0.109, 0.123, 0.007],
-      [0.919, 0.092, 0.105, 0.014],
-      [0.939, 0.066, 0.081, 0.019],
-      [0.951, 0.028, 0.042, 0.022],
-      [0.952, 0, 0],
+      [0.7, 0.022, 0.02, -0.061],
+      [0.736, 0.08, 0.06, -0.058],
+      [0.786, 0.104, 0.086, -0.036],
+      [0.836, 0.112, 0.108, -0.008],
+      [0.862, 0.114, 0.117, 0.004],
+      [0.886, 0.112, 0.118, 0.014],
+      [0.913, 0.098, 0.106, 0.022],
+      [0.936, 0.071, 0.081, 0.027],
+      [0.949, 0.035, 0.047, 0.029],
+      [0.952, 0, 0, 0.03],
     ],
-    40,
+    42,
   );
   const { position, color } = hair.attributes;
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       y = position.getY(i),
       z = position.getZ(i);
-    const crest = THREE.MathUtils.smoothstep(y, 0.814, 0.926);
+    const crest = THREE.MathUtils.smoothstep(y, 0.808, 0.93);
     const sweep = x + 0.45 * (y - 0.85) - 0.32 * z;
     const ridge = Math.cos(sweep * 224) * 0.5 + 0.5;
-    const hairline = Math.max(0, z) * Math.exp(-(((y - 0.844) / 0.026) ** 2));
+    const hairline = Math.max(0, z) * Math.exp(-(((y - 0.842) / 0.024) ** 2));
     position.setXYZ(
       i,
-      x - 0.022 * crest,
-      y + crest * (0.008 * ridge - 0.08 * x) + hairline * (0.07 * Math.sin(45 * x) - 0.12),
-      z + 0.006 * ridge * crest,
+      x - 0.02 * crest,
+      y + crest * (0.006 * ridge - 0.06 * x) + hairline * (0.026 * Math.sin(43 * x + 0.6) - 0.022),
+      z + 0.004 * ridge * crest,
     );
-    const shade = 0.82 + crest * (0.16 + 1.25 * ridge);
+    const shade = 0.86 + crest * (0.12 + 0.55 * ridge);
     color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade);
   }
   hair.computeVertexNormals();
-  parts.push(hair);
+  head.push(hair);
+  // Layered swept fringe, temple wisps and sideburns break the helmet outline.
+  const hairLight = new THREE.Color(c.hair).lerp(new THREE.Color(0xffffff), 0.035).getHex();
+  const hairMid = new THREE.Color(c.hair).lerp(new THREE.Color(0xffffff), 0.015).getHex();
+  const hairDark = new THREE.Color(c.hair).multiplyScalar(0.88).getHex();
+  const fringe: [number, number, number, number, number, number][] = [
+    [-0.084, 0.856, 0.079, 0.023, 0.66, hairDark],
+    [-0.06, 0.87, 0.095, 0.027, 0.58, hairMid],
+    [-0.03, 0.878, 0.104, 0.029, 0.55, hairLight],
+    [0.004, 0.875, 0.108, 0.027, 0.58, hairMid],
+    [0.036, 0.864, 0.1, 0.024, 0.64, hairLight],
+    [0.094, 0.824, 0.042, 0.021, 0.82, hairMid],
+    [-0.097, 0.824, 0.044, 0.021, 0.82, hairDark],
+  ];
+  for (const [x, y, z, r, sy, hex] of fringe) {
+    head.push(sphere(r, x, y, z, hex, 1.22, sy, 0.92));
+  }
   for (const side of [-1, 1]) {
-    parts.push(
-      sphere(0.019, 0.101 * side, 0.768, -0.006, c.skin, 0.66, 1.57, 0.87),
+    head.push(
+      sphere(0.017, 0.099 * side, 0.773, -0.004, c.skin, 0.6, 1.42, 0.8),
       sphere(0.0115, 0, 0, 0, 0xd4bfa8, 1.36, 0.48, 0.5)
         .rotateY(0.43 * side)
         .translate(0.042 * side, 0.785, 0.1),
@@ -308,15 +326,16 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
       tube(0.023 * side, 0.806, 0.114, 0.049 * side, 0.81, 0.104, 0.0026, c.hair),
       tube(0.049 * side, 0.81, 0.104, 0.061 * side, 0.808, 0.097, 0.0022, c.hair),
       tube(0.061 * side, 0.808, 0.097, 0.074 * side, 0.802, 0.085, 0.0023, c.hair),
+      tube(0.092 * side, 0.814, 0.03, 0.09 * side, 0.768, 0.045, 0.011, hairDark),
       tube(0, 0.714, 0.114, 0.017 * side, 0.715, 0.113, 0.0014, 0x733e38),
       tube(0.017 * side, 0.715, 0.113, 0.025 * side, 0.717, 0.109, 0.0011, 0x693733),
     );
     if (style.backpack)
       parts.push(
         tube(0.13 * side, 0.537, -0.16, 0.13 * side, 0.59, 0.059, 0.023, 0x222f38),
-        tube(0.13 * side, 0.59, 0.059, 0.146 * side, 0.47, 0.117, 0.022, 0x293744),
-        tube(0.146 * side, 0.47, 0.117, 0.173 * side, 0.225, 0.05, 0.021, 0x293744),
-        tube(0.173 * side, 0.225, 0.05, 0.146 * side, 0.189, -0.155, 0.016, 0x222f38),
+        tube(0.13 * side, 0.59, 0.059, 0.142 * side, 0.47, 0.112, 0.022, 0x293744),
+        tube(0.142 * side, 0.47, 0.112, 0.158 * side, 0.225, 0.05, 0.021, 0x293744),
+        tube(0.158 * side, 0.225, 0.05, 0.13 * side, 0.189, -0.15, 0.016, 0x222f38),
       );
   }
   if (style.backpack)
@@ -361,7 +380,7 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
       ]),
     );
   if (style.hairStyle === 'long')
-    parts.push(
+    head.push(
       contour(c.hair, [
         [0.405, 0, 0, -0.133],
         [0.46, 0.098, 0.061, -0.124],
@@ -370,9 +389,9 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
         [0.835, 0.112, 0.094, -0.043],
       ]),
     );
-  if (style.hairStyle === 'bun') parts.push(sphere(0.072, 0, 0.903, -0.1, c.hair));
+  if (style.hairStyle === 'bun') head.push(sphere(0.072, 0, 0.903, -0.1, c.hair));
   if (style.hairStyle === 'cap')
-    parts.push(
+    head.push(
       contour(c.shirt, [
         [0.83, 0.122, 0.132],
         [0.858, 0.124, 0.136],
@@ -382,6 +401,13 @@ export function buildBodyGeometry(c: CharacterColors, style: CharacterStyle = DE
       ]),
       sphere(0.108, 0, 0.837, 0.122, c.shirt, 1, 0.064, 0.74),
     );
+  const HEAD_PIVOT = 0.655;
+  for (const g of head) {
+    g.translate(0, -HEAD_PIVOT, 0);
+    g.scale(0.87, 0.87, 0.87);
+    g.translate(0, HEAD_PIVOT + 0.007, 0);
+    parts.push(g);
+  }
   return mergeColored(parts);
 }
 
@@ -605,7 +631,7 @@ export function createCharacter(
 
   const makeArm = (side: -1 | 1): THREE.Group => {
     const pivot = new THREE.Group();
-    pivot.position.set(side * 0.222, 0.5, 0);
+    pivot.position.set(side * 0.197, 0.5, 0);
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.castShadow = true;
     pivot.add(mesh);

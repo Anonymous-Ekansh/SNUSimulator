@@ -43,6 +43,19 @@ export function auditorium(sec: FloorWriter, a: RoomArgs): void {
       sec.emissive(0.05, 0.14, 0.26, side * (w / 2 - 0.3), 2.15, z, 0xffe0a6);
     }
   }
+  // Acoustic fabric panels and timber battens above the wood dado.
+  for (const side of [-1, 1]) {
+    const wallX = side * (w / 2 - 0.2);
+    for (let z = -d / 2 + 2.2; z < d / 2 - 2.2; z += 2.4) {
+      sec.box(0.07, 1.5, 1.5, wallX, 3.65, z, z % 4.8 > 2 ? 0x2f3c40 : 0x3a2f29);
+      sec.box(0.1, 0.09, 1.62, wallX - side * 0.01, 4.45, z, 0x1f2426);
+      sec.box(0.1, 0.09, 1.62, wallX - side * 0.01, 2.85, z, 0x1f2426);
+    }
+    // Vertical timber battens between the acoustic panels.
+    for (let z = -d / 2 + 1.0; z < d / 2 - 1.0; z += 0.66) {
+      sec.box(0.055, 1.5, 0.16, side * (w / 2 - 0.17), 3.65, z, 0x4b372a);
+    }
+  }
   // Stage platform, apron and access steps.
   const stageZ0 = -d / 2 + 0.24;
   const stageDepth = Math.max(3.4, Math.min(4.4, d * 0.3));
@@ -228,12 +241,17 @@ export function diningHall(sec: FloorWriter, a: RoomArgs): void {
     doorOpen: true,
     backWindows: 'none',
     sideWindows: false,
-    wall: PAL.wallWhite,
+    wall: PAL.wallCream,
     floor: PAL.floorTileLight,
     ceiling: 0xd8d5cc,
-    dado: undefined,
+    dado: 0xb39468,
   });
   floorGrid(sec, w, d, 1.8, 0xc1bcb0);
+  // Timber slat feature wall above the serving counter.
+  for (let x = -w / 2 + 0.5; x < w / 2 - 0.4; x += 0.24) {
+    sec.box(0.11, 2.5, 0.07, x, H - 1.95, -d / 2 + 0.25, Math.round(x / 0.24) % 2 ? 0x9d7c54 : 0x8a6b47);
+  }
+  sec.box(w - 0.8, 0.12, 0.12, 0, H - 0.72, -d / 2 + 0.3, 0x6f5338);
   // High clerestory windows on both side walls.
   for (const side of [-1, 1]) {
     for (let z = -d / 2 + 3.0; z < d / 2 - 2.5; z += 4.2) {
@@ -324,6 +342,13 @@ export function diningHall(sec: FloorWriter, a: RoomArgs): void {
     for (let c = 0; c < cols; c += 1) {
       const x = startX + c * 3.5 + (c < cols / 2 ? -0.7 : 0.7);
       table(sec, x, z, tableW, tableD, PAL.deskTop, { h: 0.75, legHex: PAL.steel });
+      // Trays, glasses and a steel water jug on the tabletops.
+      if ((r + c) % 2 === 0) {
+        for (const off of [-0.72, 0.1, 0.78]) {
+          sec.box(0.36, 0.022, 0.27, x + off, 0.795, z, [0x8fa5aa, 0x9aa3a5, 0x7d989b][Math.round(off * 3 + 2) % 3]);
+          sec.cyl(0.032, 0.028, 0.11, x + off + 0.09, 0.86, z + 0.02, 0xbfd3d8, 7);
+        }
+      }
       for (const side of [-1, 1]) {
         const count = 4;
         for (let k = 0; k < count; k += 1) {
@@ -779,10 +804,33 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
     color: 0xfff8ec,
     longAxis: 'x',
   });
-  // Beige structural columns.
+  // Timber ceiling beams between the light rows and a perimeter cornice.
+  const lightRows = Math.max(2, Math.round(d / 4.4));
+  for (let r = 1; r < lightRows; r += 1) {
+    const bz = -d / 2 + (r / lightRows) * d;
+    sec.box(w - 1.0, 0.28, 0.22, 0, H - 0.14, bz, 0x94754f);
+    sec.box(w - 1.0, 0.08, 0.32, 0, H - 0.31, bz, 0x7b5f40);
+  }
+  sec.box(w - 0.5, 0.18, 0.16, 0, H - 0.09, -d / 2 + 0.24, 0xd2c5ad);
+  // Pilasters between the windows, timber rail and skirting on the end wall.
+  const bayCount = count;
+  for (let i = 0; i <= bayCount; i += 1) {
+    const px = (i - bayCount / 2) * spacing;
+    if (Math.abs(px) > w / 2 - 0.7) continue;
+    sec.box(0.34, H, 0.13, px, H / 2, -d / 2 + wt + 0.065, 0xdccbb0);
+    sec.box(0.42, 0.9, 0.15, px, 0.45, -d / 2 + wt + 0.075, 0xb08f66);
+    sec.box(0.42, 0.16, 0.17, px, H - 0.1, -d / 2 + wt + 0.085, 0xc6b596);
+  }
+  sec.box(w - 0.5, 0.07, 0.08, 0, 0.88, -d / 2 + wt + 0.09, 0x8a6a4a);
+  sec.box(w - 0.4, 0.16, 0.08, 0, 0.08, -d / 2 + wt + 0.09, 0x6f5a45);
+  // Beige structural columns with plinths, shafts and capitals.
   for (let x = -w / 2 + 10; x < w / 2 - 4; x += 14) {
     for (const z of [-d / 4, d / 4]) {
       sec.box(0.78, H, 0.78, x, H / 2, z, 0xe3c9a8);
+      sec.box(0.96, 0.52, 0.96, x, 0.26, z, 0x9a8163);
+      sec.box(0.9, 0.22, 0.9, x, H - 0.11, z, 0xcfb996);
+      sec.box(0.72, 1.15, 0.82, x, 0.7, z, 0xb6976f);
+      sec.box(0.84, 0.06, 0.86, x, 1.3, z, 0x8d704f);
       sec.wall(x - 0.42, z - 0.42, x + 0.42, z + 0.42);
     }
   }
@@ -818,6 +866,14 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
   const tablesCols = ground ? 0 : Math.max(2, Math.floor((w - 4) / 4.6));
   const tablesRows = Math.max(1, Math.min(2, Math.floor((d - 11) / 4.6)));
   const tx0 = -((tablesCols - 1) * 4.6) / 2;
+  if (tablesCols > 0) {
+    // Woven reading-area rugs anchor the table groups.
+    for (let r = 0; r < tablesRows; r += 1) {
+      const rz = -d / 2 + 4.4 + r * 4.7;
+      sec.box((tablesCols - 1) * 4.6 + 4.2, 0.016, 3.6, 0, 0.014, rz, 0x6f6053);
+      sec.box((tablesCols - 1) * 4.6 + 3.8, 0.018, 3.2, 0, 0.018, rz, 0x81705f);
+    }
+  }
   for (let r = 0; r < tablesRows; r += 1) {
     const z = -d / 2 + 4.4 + r * 4.7;
     for (let c = 0; c < tablesCols; c += 1) {
@@ -831,6 +887,16 @@ export function libraryFloor(sec: FloorWriter, a: RoomArgs): void {
       sec.box(tw, 0.05, 0.06, x, 0.75, z, 0xa9c79b);
       sec.box(0.5, 0.02, 0.16, x, 0.76, z + 0.1, PAL.dark);
       for (let k = 0; k < 3; k += 1) sec.box(0.06, 0.02, 0.05, x - 0.16 + k * 0.16, 0.775, z + 0.1, 0xd9d9d4);
+      // Open books, a laptop and a reading lamp on each table.
+      for (const side of [-1, 1]) {
+        sec.box(0.3, 0.025, 0.22, x - 0.7 + (side + 1) * 0.7, 0.792, z + side * 0.36, side < 0 ? 0x9d3b32 : 0x2f6570, side * 0.12);
+        sec.box(0.22, 0.014, 0.16, x - 0.68 + (side + 1) * 0.7, 0.808, z + side * 0.36, 0xe8dfc9, side * 0.12);
+      }
+      sec.box(0.36, 0.02, 0.25, x + 0.72, 0.795, z - 0.46, 0x39424a, -0.1);
+      sec.box(0.36, 0.24, 0.018, x + 0.72, 0.9, z - 0.545, 0x303a42, -0.1);
+      sec.cyl(0.1, 0.13, 0.025, x + 0.1, 0.79, z - 0.44, 0x2c2f31, 10);
+      sec.cyl(0.018, 0.018, 0.3, x + 0.1, 0.95, z - 0.44, 0x2c2f31, 6);
+      sec.cyl(0.11, 0.15, 0.16, x + 0.1, 1.16, z - 0.44, 0xd6c38f, 10);
       for (const side of [-1, 1]) {
         for (let k = 0; k < 3; k += 1) {
           const cx = x - 0.82 + k * 0.82;
@@ -927,6 +993,16 @@ function bookshelfBlocks(
   const w = alongZ ? depth : length;
   const d = alongZ ? length : depth;
   sec.box(w, height, d, x, height / 2, z, frame);
+  // Plinth, projecting crown and timber end posts frame each shelf run.
+  if (alongZ) {
+    sec.box(depth + 0.08, 0.14, length + 0.06, x, 0.07, z, 0x4a3426);
+    sec.box(depth + 0.14, 0.1, length + 0.14, x, height + 0.05, z, 0x6f4d33);
+    for (const side of [-1, 1]) sec.box(depth + 0.1, height, 0.075, x, height / 2, z + side * (length / 2 - 0.035), 0x6a4931);
+  } else {
+    sec.box(length + 0.06, 0.14, depth + 0.08, x, 0.07, z, 0x4a3426);
+    sec.box(length + 0.14, 0.1, depth + 0.14, x, height + 0.05, z, 0x6f4d33);
+    for (const side of [-1, 1]) sec.box(0.075, height, depth + 0.1, x + side * (length / 2 - 0.035), height / 2, z, 0x6a4931);
+  }
   const shelves = Math.floor(height / 0.46);
   for (let row = 0; row < shelves; row += 1) {
     const y = 0.34 + row * ((height - 0.45) / shelves);

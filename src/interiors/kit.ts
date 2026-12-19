@@ -201,8 +201,9 @@ export function createInteriorMaterials(
       vec4 detail=texture2D(uWeave,st*vec2(.58,1.35));
       float wood=smoothstep(.085,.22,diffuseColor.r-diffuseColor.b);
       float cloth=1.-smoothstep(.05,.27,diffuseColor.g);
-      float relief=(detail.r-.5)*.18+(detail.g-.5)*(.15+cloth*.37)+(detail.b-.5)*wood*.22;
-      diffuseColor.rgb*=(1.+relief)*(1.-.17*edge*(1.-N.y))*((1.-.73*floorShade)*(1.-.48*underDesk));
+      float relief=(detail.r-.5)*.21+(detail.g-.5)*(.15+cloth*.37)+(detail.b-.5)*wood*.24;
+      float broad=.5+.5*sin(p.x*.33+sin(p.z*.27)*1.7)*sin(p.z*.29+p.y*.73);
+      diffuseColor.rgb*=(1.+relief+.045*(broad-.5))*(1.-.17*edge*(1.-N.y))*((1.-.73*floorShade)*(1.-.48*underDesk));
       diffuseColor.rgb*=vec3(.78,.78,.79)+field.b*vec3(.37,.304,.225)+field.g*daylight*vec3(.49,.64,.78);
       roughnessFactor=clamp(.79+cloth*.15-.23*wood-.28*N.y*(1.-cloth)+.15*(detail.r-.5),.32,1.);
       `,
@@ -236,10 +237,10 @@ export function createInteriorMaterials(
   });
   const glass = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.18,
-    metalness: 0.05,
+    roughness: 0.12,
+    metalness: 0.08,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.34,
     depthWrite: false,
   });
   const emissive = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
@@ -265,11 +266,14 @@ export function createInteriorMaterials(
       if(diffuseColor.r<.001 && diffuseColor.b>.99){
         float h=diffuseColor.g;
         vec4 trees=texture2D(uWeave,vec2(panePos.x+panePos.z,panePos.y)*.19);
+        vec4 clouds=texture2D(uWeave,vec2(panePos.x+panePos.z,panePos.y)*vec2(.06,.11)+.27);
         float horizon=smoothstep(.27,.5,h+.32*(trees.r-.5));
-        vec3 sky=mix(vec3(.77,.88,.91),vec3(.31,.58,.76),h);
-        vec3 garden=mix(vec3(.045,.086,.034),vec3(.49,.55,.27),trees.r);
+        vec3 sky=mix(vec3(.8,.9,.92),vec3(.29,.55,.75),h);
+        sky=mix(sky,vec3(.96,.95,.91),smoothstep(.52,.72,clouds.r)*smoothstep(.35,.75,h)*.55);
+        sky+=vec3(1.,.83,.62)*.22*pow(max(0.,1.-abs(h-.3)*2.4),4.);
+        vec3 garden=mix(vec3(.04,.08,.032),vec3(.49,.55,.27),trees.r);
         vec3 scene=mix(garden,sky,horizon);
-        diffuseColor.rgb=mix(vec3(.013,.028,.064),scene,daylight)*(.78+.24*h);
+        diffuseColor.rgb=mix(vec3(.012,.026,.06),scene,daylight)*(.8+.24*h);
       }`,
       );
   };

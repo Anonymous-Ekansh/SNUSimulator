@@ -367,11 +367,19 @@ export function hostelRoom(sec: FloorWriter, a: RoomArgs): void {
   ceilingLights(sec, w, d, H, { cols: 1, rows: 1, color: 0xfff7e8 });
   ceilingFan(sec, 0, H, -0.4);
 
-  // Curtains on the back-wall windows and a pelmet.
-  sec.box(w - 0.8, 0.12, 0.1, 0, 2.68, -d / 2 + 0.2, PAL.wallWoodDark);
-  for (const cx of [-w * 0.32, w * 0.32]) {
-    sec.box(0.42, 2.1, 0.06, cx, 1.55, -d / 2 + 0.3, 0x7a6d5a);
+  // Pleated curtains on the back-wall windows under a timber pelmet.
+  sec.box(w - 0.8, 0.14, 0.12, 0, 2.68, -d / 2 + 0.21, PAL.wallWoodDark);
+  for (const side of [-1, 1]) {
+    const cx = side * w * 0.32;
+    sec.box(0.44, 0.025, 0.025, cx, 2.6, -d / 2 + 0.27, 0x5e5345);
+    for (let f = 0; f < 5; f += 1) {
+      sec.box(0.1, 2.1, 0.045 + (f % 2) * 0.03, cx - 0.2 + f * 0.1, 1.55, -d / 2 + 0.3, f % 2 ? 0x8a7c66 : 0x6f6352);
+    }
   }
+  // Framed print and a bedside shelf on the wall by the bed.
+  sec.box(0.05, 0.64, 0.86, -w / 2 + 0.18, 1.86, -d / 2 + 1.7, PAL.woodDark);
+  sec.box(0.03, 0.52, 0.72, -w / 2 + 0.205, 1.86, -d / 2 + 1.7, 0x7f9587);
+  sec.box(0.22, 0.045, 0.56, -w / 2 + 0.26, 1.34, -d / 2 + 1.7, PAL.wood);
 
   const bedW = 0.98,
     bedL = 2.0;

@@ -108,9 +108,55 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
     box(0.06, 0.9, HALF_D * 2, HALF_W - 0.03, 0.45, 0, 0x7a5c40),
     box(HALF_W * 2, 0.9, 0.06, 0, 0.45, -(HALF_D - 0.03), 0x7a5c40),
   );
+  // Floor tile joints, cornice and timber ceiling beams.
+  for (let x = -HALF_W + 2.0; x < HALF_W - 0.5; x += 2.2) {
+    solid.push(box(0.022, 0.012, HALF_D * 2 - 0.8, x, 0.008, 0, 0xb6a991));
+  }
+  for (let z = -HALF_D + 2.0; z < HALF_D - 0.5; z += 2.2) {
+    solid.push(box(HALF_W * 2 - 0.8, 0.012, 0.022, 0, 0.008, z, 0xb6a991));
+  }
+  solid.push(
+    box(HALF_W * 2, 0.2, 0.14, 0, HEIGHT - 0.1, -HALF_D + 0.08, 0xd8cfbd),
+    box(HALF_W * 2, 0.2, 0.14, 0, HEIGHT - 0.1, HALF_D - 0.08, 0xd8cfbd),
+    box(0.14, 0.2, HALF_D * 2, -HALF_W + 0.08, HEIGHT - 0.1, 0, 0xd8cfbd),
+    box(0.14, 0.2, HALF_D * 2, HALF_W - 0.08, HEIGHT - 0.1, 0, 0xd8cfbd),
+  );
+  for (const bx of [-10.8, -4.6, 4.6, 10.8]) {
+    solid.push(
+      box(0.24, 0.34, HALF_D * 2 - 0.2, bx, HEIGHT - 0.17, 0, 0x9a7b58),
+      box(0.34, 0.09, HALF_D * 2 - 0.2, bx, HEIGHT - 0.38, 0, 0x7d6145),
+    );
+  }
+  // Stone pilasters with timber caps mark the structural bays.
+  for (const side of [-1, 1]) {
+    for (const pz of [-6.0, -2.0, 2.0, 6.0]) {
+      const px = side * (HALF_W - 0.11);
+      solid.push(
+        box(0.22, HEIGHT, 0.56, px, HEIGHT / 2, pz, 0xdfd3bd),
+        box(0.26, 0.92, 0.62, px, 0.46, pz, 0x7a5c40),
+        box(0.28, 0.18, 0.66, px, HEIGHT - 0.09, pz, 0xcbbfa9),
+      );
+    }
+  }
+  for (const px of [-9.0, -3.0, 3.0, 9.0]) {
+    const pz = -HALF_D + 0.1;
+    solid.push(
+      box(0.52, HEIGHT, 0.2, px, HEIGHT / 2, pz, 0xdfd3bd),
+      box(0.58, 0.92, 0.24, px, 0.46, pz, 0x7a5c40),
+    );
+  }
+  // Wool rug under the reading tables with a woven border.
+  solid.push(
+    box(8.7, 0.018, 5.9, 0.5, 0.01, 0.15, 0x6c564c),
+    box(8.2, 0.02, 5.4, 0.5, 0.014, 0.15, 0x7f6758),
+    box(7.6, 0.022, 4.8, 0.5, 0.018, 0.15, 0x75604f),
+  );
   glass.push(
     box(3.2, 3.1, 0.09, 0, 1.6, HALF_D + 0.12, 0x9cc6c2),
     box(0.09, 3.1, 0.09, 0, 1.6, HALF_D + 0.12, 0x3a3f42),
+    box(3.24, 0.07, 0.11, 0, 1.6, HALF_D + 0.12, 0x3a3f42),
+    box(0.07, 3.12, 0.11, -0.8, 1.6, HALF_D + 0.12, 0x3a3f42),
+    box(0.07, 3.12, 0.11, 0.8, 1.6, HALF_D + 0.12, 0x3a3f42),
   );
 
   // ---- Structural columns ----
@@ -251,12 +297,40 @@ export function buildLibraryInterior(): LibraryInteriorHandle {
   // ---- Ceiling lights ----
   for (const lz of [-5, -1.7, 1.7, 5]) {
     for (const lx of [-7.5, 0, 7.5]) {
-      light.push(box(4.6, 0.07, 0.42, lx, HEIGHT - 0.05, lz, 0xfff3d6));
+      solid.push(box(4.78, 0.05, 0.58, lx, HEIGHT - 0.03, lz, 0x8f887a));
+      light.push(box(4.56, 0.05, 0.4, lx, HEIGHT - 0.07, lz, 0xfff3d6));
+    }
+  }
+  // Framed study prints on the front wall either side of the entrance.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2; i += 1) {
+      const px = side * (7.4 + i * 2.2);
+      solid.push(box(1.5, 1.05, 0.05, px, 2.15, HALF_D - 0.14, 0x5c4030));
+      solid.push(box(1.32, 0.87, 0.03, px, 2.15, HALF_D - 0.165, [0x475f63, 0x806b4e, 0x5b6b4c, 0x735a55][i + (side > 0 ? 2 : 0)]));
     }
   }
 
   // ---- Meshes ----
-  const shellMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
+  const shellMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 });
+  shellMaterial.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vLibPos;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n vLibPos = position;',
+    );
+    shader.fragmentShader = 'varying vec3 vLibPos;\n' + shader.fragmentShader
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float libGrain = sin(vLibPos.x*41.0+sin(vLibPos.z*17.0)*1.6)*sin(vLibPos.y*47.0+cos(vLibPos.x*13.0)*1.4);
+        float libBroad = sin(vLibPos.x*.23+vLibPos.z*.17)*sin(vLibPos.y*.37+.5);
+        diffuseColor.rgb *= .965+.04*libGrain+.03*libBroad;`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+.06*libGrain-.04*smoothstep(.08,.2,diffuseColor.r-diffuseColor.b),.35,1.);`,
+      );
+  };
   const shell = new THREE.Mesh(mergeColored(solid), shellMaterial);
   shell.name = 'library-interior-shell';
   const glassMaterial = new THREE.MeshStandardMaterial({
